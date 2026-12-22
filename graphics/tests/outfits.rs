@@ -72,6 +72,7 @@ fn garments_follow_the_same_deformed_anatomy_not_static_neutral_coordinates() {
         }
         let scene = character_scene(e.character()).unwrap();
         let skin = part(&scene.parts, "Skin palette");
+        let original = formwright_geometry::standing_body(e.character());
         // Every clothing vertex is a body vertex with positive clearance
         // along its deformed skin normal. Precompute exact float bit keys.
         use std::collections::BTreeSet;
@@ -86,23 +87,31 @@ fn garments_follow_the_same_deformed_anatomy_not_static_neutral_coordinates() {
                 })
                 .collect();
             let garment = part(&scene.parts, name);
+            let edges = common::AnchorEdges::new(&original, 0.);
+            let original_offsets: BTreeSet<_> = original
+                .positions
+                .iter()
+                .zip(&original.normals)
+                .map(|(p, n)| {
+                    std::array::from_fn::<_, 3, _>(|j| (p[j] + n[j] * clearance).to_bits())
+                })
+                .collect();
             let mut clipped = 0;
-            for &p in &garment.mesh.positions {
-                if !expected.contains(&p.map(f32::to_bits)) {
-                    assert_eq!(name, "Fitted top", "only neckline may interpolate");
+            for (&p, &n) in garment.mesh.positions.iter().zip(&garment.mesh.normals) {
+                assert!(
+                    expected.contains(&p.map(f32::to_bits)),
+                    "no identical skin anchor for {name}"
+                );
+                if !original_offsets.contains(&p.map(f32::to_bits)) {
+                    let anchor = std::array::from_fn(|j| p[j] - n[j] * clearance);
                     assert!(
-                        common::clipped_anchor(&skin.mesh, p, clearance).is_some(),
-                        "clipped neckline lost its body edge"
+                        edges.find(anchor).is_some(),
+                        "clipped garment lost its original body edge"
                     );
                     clipped += 1;
                 }
             }
-            if name == "Fitted top" {
-                assert!(
-                    clipped > 20,
-                    "neckline must contain shared interpolated edges"
-                );
-            }
+            assert!(clipped > 20, "{name} must contain shared interpolated hems");
         }
     }
 }
@@ -129,4 +138,45 @@ fn jersey_has_a_curved_neckline_that_covers_the_shoulders() {
         outer_shoulder - front_center > 0.028,
         "flat collar: center {front_center} outer {outer_shoulder}"
     );
+}
+
+#[test]
+fn subdivided_skin_has_no_open_edges_below_eye_apertures() {
+    use std::collections::BTreeMap;
+    for outfit in 0..Appearance::Outfit.count() {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetAppearance(Appearance::Outfit, outfit))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let mut vertices = BTreeMap::new();
+        let ids: Vec<_> = skin
+            .positions
+            .iter()
+            .map(|p| {
+                let next = vertices.len();
+                *vertices.entry(p.map(f32::to_bits)).or_insert(next)
+            })
+            .collect();
+        let mut edges = BTreeMap::<(usize, usize), (usize, i32)>::new();
+        for t in skin.indices.as_chunks::<3>().0 {
+            for j in 0..3 {
+                let (a, b) = (t[j] as usize, t[(j + 1) % 3] as usize);
+                if skin.positions[a][1] >= 1.55 || skin.positions[b][1] >= 1.55 {
+                    continue;
+                }
+                let (a, b) = (ids[a], ids[b]);
+                assert_ne!(a, b, "collapsed split skin edge");
+                let e = edges.entry((a.min(b), a.max(b))).or_default();
+                e.0 += 1;
+                e.1 += if a < b { 1 } else { -1 };
+            }
+        }
+        let bad = edges.values().filter(|e| **e != (2, 0)).count();
+        assert_eq!(
+            bad, 0,
+            "open or misoriented edges below eyes, outfit {outfit}"
+        );
+    }
 }

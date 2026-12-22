@@ -505,8 +505,8 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         append(&mut lids.mesh, eyelid(&patch, center)?);
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
-    let garments = crate::outfit::outfit_parts(&skin, character);
     let hair = crate::hair::hair_part(&skin, character);
+    let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
     let skin = eye_openings(&skin, distance, y);
     let tints = Some(skin_tints(&skin, character));
     lids.tints = Some(skin_tints(&lids.mesh, character));

@@ -110,3 +110,21 @@ Three serial alternating rounds on the same host; prior 6aa4d39 skin-tone revisi
 | hands / rigged_glb | 3.944 / 4.013 | 4.107 / 4.202 | +4.1% |
 
 [Raw results](evidence/neckline-benchmark/) include exact fixture fingerprint, geometry counts, output bytes and process metrics.
+
+## Full garment hem and shared skin anchor cost
+
+Three serial alternating rounds, cd56cd1 curved-neckline parent vs complete clipped hems with incident-skin subdivision. This preserves pose clearance but increases topology and processing.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 2.921 / 2.971 | 4.625 / 4.690 | +58.3% |
+| neutral / static_glb | 3.522 / 3.603 | 5.210 / 5.273 | +47.9% |
+| neutral / rigged_glb | 4.024 / 4.112 | 5.855 / 5.942 | +45.5% |
+| common / scene | 3.912 / 3.966 | 5.637 / 5.706 | +44.1% |
+| common / static_glb | 4.555 / 4.614 | 6.393 / 6.488 | +40.4% |
+| common / rigged_glb | 4.122 / 4.186 | 5.820 / 5.955 | +41.2% |
+| hands / scene | 3.860 / 3.938 | 5.645 / 5.703 | +46.2% |
+| hands / static_glb | 4.529 / 4.626 | 6.380 / 6.448 | +40.9% |
+| hands / rigged_glb | 4.150 / 4.215 | 5.907 / 5.980 | +42.3% |
+
+[Raw results](evidence/garment-hems-benchmark/) include process metrics and exact fingerprints. The measured slowdown warrants follow-up optimization rather than relaxing the bend/anchor tests.
