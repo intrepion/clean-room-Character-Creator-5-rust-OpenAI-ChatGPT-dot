@@ -3,16 +3,34 @@ from PIL import Image, ImageDraw
 from pathlib import Path
 
 def load(path):
-    data=Path(path).read_bytes(); n=struct.unpack_from('<I',data,12)[0]; d=json.loads(data[20:20+n]); b=data[28+n:]; out=[]
-    for idx, shape, dtype in [(0,3,'<f4'),(1,3,'<f4'),(3,3,'<u4')]:
-        a=d['accessors'][idx];v=d['bufferViews'][a['bufferView']];count=a['count']*(shape if idx!=3 else 1);out.append(np.frombuffer(b,dtype=dtype,count=count,offset=v['byteOffset']).reshape(-1,shape))
-    return *out,np.array(d['materials'][0]['pbrMetallicRoughness']['baseColorFactor'][:3])
+    data = Path(path).read_bytes()
+    n = struct.unpack_from('<I', data, 12)[0]
+    document = json.loads(data[20:20+n])
+    binary = data[28+n:]
+    positions, normals, indices, colors = [], [], [], []
+    offset = 0
+    def accessor(index, dtype, shape):
+        a = document['accessors'][index]
+        view = document['bufferViews'][a['bufferView']]
+        count = a['count'] * (shape if a['type'] != 'SCALAR' else 1)
+        return np.frombuffer(binary, dtype=dtype, count=count, offset=view['byteOffset']).reshape(-1, shape)
+    for primitive in document['meshes'][0]['primitives']:
+        p = accessor(primitive['attributes']['POSITION'], '<f4', 3)
+        normal = accessor(primitive['attributes']['NORMAL'], '<f4', 3)
+        index = accessor(primitive['indices'], '<u4', 3)
+        color = document['materials'][primitive['material']]['pbrMetallicRoughness']['baseColorFactor'][:3]
+        positions.append(p)
+        normals.append(normal)
+        indices.append(index + offset)
+        colors.append(np.tile(color, (len(index), 1)))
+        offset += len(p)
+    return tuple(np.concatenate(a, axis=0) for a in (positions, normals, indices, colors))
 
 def render(path, angle, center_y, scale):
     p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([0,center_y,0]))@rot.T; norm=n@rot.T
     size=368; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
     light=np.array([-.38,.57,.73]); light/=np.linalg.norm(light)
-    for ids in tri:
+    for ids,col in zip(tri,col):
         xy=screen[ids]; lo=np.maximum(np.floor(xy.min(0)).astype(int),0); hi=np.minimum(np.ceil(xy.max(0)).astype(int),size-1)
         if np.any(hi<lo):continue
         xx,yy=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5); x,y=xx-xy[0,0],yy-xy[0,1]; u=xy[1]-xy[0];v=xy[2]-xy[0];det=u[0]*v[1]-u[1]*v[0]
@@ -22,7 +40,7 @@ def render(path, angle, center_y, scale):
         nn=w0[...,None]*norm[ids[0]]+w1[...,None]*norm[ids[1]]+w2[...,None]*norm[ids[2]];nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-12); l=np.clip(nn@light,0,1);rgb=(np.clip((.22+.78*l[...,None])*col,0,1)**(1/2.2)*255).astype(np.uint8); img[lo[1]:hi[1]+1,lo[0]:hi[0]+1][mask]=rgb[mask];patch[mask]=zs[mask]
     return Image.fromarray(img)
 
-base=Path(sys.argv[1]); full_body=len(sys.argv)>2 and sys.argv[2]=='--body'; center_y,scale=(0.90,190) if full_body else (1.56,700); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
+base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''; center_y,scale={'--body':(0.90,190),'--head':(1.66,1450)}.get(mode,(1.56,700)); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
 for r,p in enumerate(['neutral','variant']):
  for c,a in enumerate([0,40,90]):
   out.paste(render(base/(p+'.glb'),a,center_y,scale),(c*368,r*398+30));draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')

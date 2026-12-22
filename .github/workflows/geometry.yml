@@ -53,6 +53,11 @@ jobs:
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_body -- target/geometry-ci/variant.formwright target/geometry-ci/variant-body.glb
           node graphics/validation/validate.mjs target/geometry-ci/neutral-body.glb target/geometry-ci/variant-body.glb > target/geometry-ci/body-validator.jsonl
           cat target/geometry-ci/body-validator.jsonl
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/neutral.formwright target/geometry-ci/neutral-character.glb
+          cargo run --locked -q -p formwright-headless -- set-appearance target/geometry-ci/variant.formwright eyes 1
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/variant-character.glb
+          node graphics/validation/validate.mjs target/geometry-ci/neutral-character.glb target/geometry-ci/variant-character.glb > target/geometry-ci/character-validator.jsonl
+          cat target/geometry-ci/character-validator.jsonl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: original-bust-pilot

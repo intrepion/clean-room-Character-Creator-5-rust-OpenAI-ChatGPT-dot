@@ -216,32 +216,25 @@ pub fn body_glb(character: &Character) -> Vec<u8> {
 }
 
 fn encode_glb(character: &Character, mesh: &Mesh, label: &str, name: &str) -> Vec<u8> {
-    let mut bin = Vec::new();
-    let mut min = [f32::INFINITY; 3];
-    let mut max = [f32::NEG_INFINITY; 3];
-    for p in &mesh.positions {
-        for j in 0..3 {
-            min[j] = min[j].min(p[j]);
-            max[j] = max[j].max(p[j]);
-            bin.extend(p[j].to_le_bytes());
-        }
-    }
-    let normal_offset = bin.len();
-    for n in &mesh.normals {
-        for v in n {
-            bin.extend(v.to_le_bytes());
-        }
-    }
-    let uv_offset = bin.len();
-    for uv in &mesh.uvs {
-        for v in uv {
-            bin.extend(v.to_le_bytes());
-        }
-    }
-    let idx_offset = bin.len();
-    for i in &mesh.indices {
-        bin.extend(i.to_le_bytes());
-    }
+    let material = Material {
+        name: "Skin palette",
+        color: skin_color(character),
+        roughness: 0.66,
+    };
+    scene::encode_parts(
+        &format!("Formwright original {label}"),
+        name,
+        [(mesh, &material)],
+    )
+}
+
+mod body;
+pub use body::standing_body;
+
+mod scene;
+pub use scene::{Material, Part, Scene, character_glb, character_scene};
+
+fn skin_color(character: &Character) -> [f32; 3] {
     // Original neutral studio palette (linear RGB). Texture and subsurface
     // scattering are later work; do not copy proprietary material values.
     const SKIN: [[f32; 3]; 8] = [
@@ -254,31 +247,5 @@ fn encode_glb(character: &Character, mesh: &Mesh, label: &str, name: &str) -> Ve
         [0.13, 0.055, 0.030],
         [0.68, 0.51, 0.39],
     ];
-    let [r, g, b] = SKIN[character.appearance(Appearance::Skin) as usize];
-    let n = mesh.positions.len();
-    let count = mesh.indices.len();
-    let size = bin.len();
-    let json = format!(
-        r#"{{"asset":{{"version":"2.0","generator":"Formwright original {label}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2}},"indices":3,"material":0}}]}}],"materials":[{{"name":"Skin palette","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":0.66}}}}],"buffers":[{{"byteLength":{size}}}],"bufferViews":[{{"buffer":0,"byteOffset":0,"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{normal_offset},"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{uv_offset},"byteLength":{},"target":34962}},{{"buffer":0,"byteOffset":{idx_offset},"byteLength":{},"target":34963}}],"accessors":[{{"bufferView":0,"componentType":5126,"count":{n},"type":"VEC3","min":{min:?},"max":{max:?}}},{{"bufferView":1,"componentType":5126,"count":{n},"type":"VEC3"}},{{"bufferView":2,"componentType":5126,"count":{n},"type":"VEC2"}},{{"bufferView":3,"componentType":5125,"count":{count},"type":"SCALAR"}}]}}"#,
-        idx_offset - uv_offset,
-        size - idx_offset
-    );
-    let mut json = json.into_bytes();
-    while !json.len().is_multiple_of(4) {
-        json.push(b' ');
-    }
-    let mut out = Vec::with_capacity(28 + json.len() + bin.len());
-    out.extend(b"glTF");
-    out.extend(2u32.to_le_bytes());
-    out.extend(((28 + json.len() + bin.len()) as u32).to_le_bytes());
-    out.extend((json.len() as u32).to_le_bytes());
-    out.extend(b"JSON");
-    out.extend(json);
-    out.extend((bin.len() as u32).to_le_bytes());
-    out.extend(b"BIN\0");
-    out.extend(bin);
-    out
+    SKIN[character.appearance(Appearance::Skin) as usize]
 }
-
-mod body;
-pub use body::standing_body;
