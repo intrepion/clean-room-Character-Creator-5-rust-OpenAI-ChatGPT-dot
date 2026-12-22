@@ -12,6 +12,25 @@ pub struct Material {
     pub color: [f32; 3],
     pub roughness: f32,
 }
+impl Material {
+    pub fn has_vertex_tint(&self) -> bool {
+        self.name == "Original sculpted hair"
+    }
+    /// Quantized linear color multiplier shared by preview and GLB.
+    pub fn vertex_tint(&self, [u, v]: [f32; 2]) -> [u8; 4] {
+        if !self.has_vertex_tint() {
+            return [255; 4];
+        }
+        let u = u.rem_euclid(1.);
+        // Smooth grouped locks following the stable scalp atlas. The
+        // integer angular frequencies meet exactly across the UV seam.
+        let phase = TAU * (17. * u + 2.2 * v + 0.16 * (TAU * (3. * u + v)).sin());
+        let lock = (0.5 + 0.5 * phase.cos()).powi(2);
+        let broad = 0.5 + 0.5 * (TAU * (5. * u - 1.4 * v)).cos();
+        let tint = ((0.67 + 0.27 * lock + 0.06 * broad) * 255.).round() as u8;
+        [tint, tint, tint, 255]
+    }
+}
 #[derive(Clone, Debug)]
 pub struct Part {
     pub mesh: Mesh,
@@ -584,6 +603,21 @@ fn encode_parts_inner(
         ));
         let [r, g, b] = material.color;
         materials.push(format!(r#"{{"name":"{}","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":{}}}}}"#,material.name,material.roughness));
+        let tint = if material.has_vertex_tint() {
+            let color = views.len();
+            let offset = data.len();
+            for &uv in &m.uvs {
+                data.extend(material.vertex_tint(uv));
+            }
+            views.push(format!(
+                r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+                data.len() - offset
+            ));
+            accessors.push(format!(r#"{{"bufferView":{color},"componentType":5121,"normalized":true,"count":{},"type":"VEC4"}}"#,m.positions.len()));
+            format!(r#","COLOR_0":{color}"#)
+        } else {
+            String::new()
+        };
         let extra = if let Some(rig) = rig {
             let weights: Vec<_> = m
                 .positions
@@ -625,7 +659,7 @@ fn encode_parts_inner(
         } else {
             String::new()
         };
-        primitives.push(format!(r#"{{"attributes":{{"POSITION":{base},"NORMAL":{},"TEXCOORD_0":{}{extra}}},"indices":{},"material":{i}}}"#,base+1,base+2,base+3));
+        primitives.push(format!(r#"{{"attributes":{{"POSITION":{base},"NORMAL":{},"TEXCOORD_0":{}{tint}{extra}}},"indices":{},"material":{i}}}"#,base+1,base+2,base+3));
     }
     let mut json = String::new();
     if let Some(rig) = rig {

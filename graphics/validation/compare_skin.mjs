@@ -13,10 +13,10 @@ function load(path){
     const a=doc.accessors[id],v=doc.bufferViews[a.bufferView];
     const size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type];
     const start=(v.byteOffset??0)+(a.byteOffset??0);
-    const width={5123:2,5125:4,5126:4}[a.componentType];
+    const width={5121:1,5123:2,5125:4,5126:4}[a.componentType];
     const result=Array.from({length:a.count},(_,i)=>Array.from({length:size},(_,j)=>{
       const offset=start+i*(v.byteStride??size*width)+j*width;
-      return a.componentType===5126?binary.readFloatLE(offset):a.componentType===5123?binary.readUInt16LE(offset):binary.readUInt32LE(offset);
+      return a.componentType===5126?binary.readFloatLE(offset):a.componentType===5123?binary.readUInt16LE(offset):a.componentType===5121?binary.readUInt8(offset):binary.readUInt32LE(offset);
     }));
     return result;
   }
@@ -65,6 +65,7 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
   assert.deepEqual(rig.accessor(r.indices),stat.accessor(s.indices));
   assert.deepEqual(rig.accessor(rs.TEXCOORD_0),stat.accessor(ss.TEXCOORD_0));
   assert.equal(pos.length,sp.length);
+  if(rs.COLOR_0!==undefined){assert.deepEqual(rig.accessor(rs.COLOR_0),stat.accessor(ss.COLOR_0));}
   for(let j=0;j<pos.length;j++){
     assert.ok(Math.abs(weights[j].reduce((a,b)=>a+b,0)-1)<1e-6);
     let p=[0,0,0],n=[0,0,0];

@@ -69,6 +69,8 @@ pub fn prepare(scene: &Scene) -> Option<Prepared> {
     for part in &scene.parts {
         let mesh = &part.mesh;
         if mesh.positions.len() != mesh.normals.len()
+            || mesh.positions.len() != mesh.uvs.len()
+            || mesh.uvs.iter().flatten().any(|v| !v.is_finite())
             || !mesh.indices.len().is_multiple_of(3)
             || !part
                 .material
@@ -78,8 +80,12 @@ pub fn prepare(scene: &Scene) -> Option<Prepared> {
         {
             return None;
         }
-        for (p, n) in mesh.positions.iter().zip(&mesh.normals) {
-            for x in p.iter().chain(n).chain(&part.material.color) {
+        for ((p, n), uv) in mesh.positions.iter().zip(&mesh.normals).zip(&mesh.uvs) {
+            let tint = part.material.vertex_tint(*uv);
+            let color = std::array::from_fn::<_, 3, _>(|i| {
+                part.material.color[i] * (f32::from(tint[i]) / 255.)
+            });
+            for x in p.iter().chain(n).chain(&color) {
                 if !x.is_finite() {
                     return None;
                 }

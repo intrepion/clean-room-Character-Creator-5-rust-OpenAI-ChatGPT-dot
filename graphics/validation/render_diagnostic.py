@@ -22,7 +22,10 @@ def load(path):
         positions.append(p)
         normals.append(normal)
         indices.append(index + offset)
-        colors.append(np.tile(color, (len(index), 1)))
+        tint = np.ones((len(p),3))
+        if 'COLOR_0' in primitive['attributes']:
+            tint=accessor(primitive['attributes']['COLOR_0'],'u1',4)[:,:3]/255.
+        colors.append(tint*np.array(color))
         offset += len(p)
     return tuple(np.concatenate(a, axis=0) for a in (positions, normals, indices, colors))
 
@@ -30,14 +33,14 @@ def render(path, angle, center_y, scale, center_x=0, center_z=0, pitch=0):
     p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); b=np.deg2rad(pitch); tilt=np.array([[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]]); rot=tilt@rot; pos=(p-np.array([center_x,center_y,center_z]))@rot.T; norm=n@rot.T
     size=368; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
     light=np.array([-.38,.57,.73]); light/=np.linalg.norm(light)
-    for ids,col in zip(tri,col):
+    for ids in tri:
         xy=screen[ids]; lo=np.maximum(np.floor(xy.min(0)).astype(int),0); hi=np.minimum(np.ceil(xy.max(0)).astype(int),size-1)
         if np.any(hi<lo):continue
         xx,yy=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5); x,y=xx-xy[0,0],yy-xy[0,1]; u=xy[1]-xy[0];v=xy[2]-xy[0];det=u[0]*v[1]-u[1]*v[0]
         if abs(det)<1e-9:continue
         w1=(x*v[1]-y*v[0])/det; w2=(u[0]*y-u[1]*x)/det;w0=1-w1-w2; zs=w0*z[ids[0]]+w1*z[ids[1]]+w2*z[ids[2]]; patch=depth[lo[1]:hi[1]+1,lo[0]:hi[0]+1]; mask=(w0>=0)&(w1>=0)&(w2>=0)&(zs>patch)
         if not np.any(mask):continue
-        nn=w0[...,None]*norm[ids[0]]+w1[...,None]*norm[ids[1]]+w2[...,None]*norm[ids[2]];nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-12); l=np.clip(nn@light,0,1);rgb=(np.clip((.22+.78*l[...,None])*col,0,1)**(1/2.2)*255).astype(np.uint8); img[lo[1]:hi[1]+1,lo[0]:hi[0]+1][mask]=rgb[mask];patch[mask]=zs[mask]
+        nn=w0[...,None]*norm[ids[0]]+w1[...,None]*norm[ids[1]]+w2[...,None]*norm[ids[2]];nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-12); l=np.clip(nn@light,0,1); color=w0[...,None]*col[ids[0]]+w1[...,None]*col[ids[1]]+w2[...,None]*col[ids[2]];rgb=(np.clip((.22+.78*l[...,None])*color,0,1)**(1/2.2)*255).astype(np.uint8); img[lo[1]:hi[1]+1,lo[0]:hi[0]+1][mask]=rgb[mask];patch[mask]=zs[mask]
     return Image.fromarray(img)
 
 base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''

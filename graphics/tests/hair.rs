@@ -149,3 +149,32 @@ fn hairline_clips_the_atlas_at_interpolated_edges_and_clears_ear_rim() {
         );
     }
 }
+
+#[test]
+fn authored_hair_tint_is_varied_bounded_seamless_and_exported() {
+    let scene = character_scene(&formwright_engine::Character::default()).unwrap();
+    let hair = hair(&scene.parts);
+    let tint: Vec<_> = hair
+        .mesh
+        .uvs
+        .iter()
+        .map(|uv| hair.material.vertex_tint(*uv))
+        .collect();
+    assert!(
+        tint.iter()
+            .all(|v| v[3] == 255 && v[..3].iter().all(|&t| t >= 165))
+    );
+    assert!(tint.iter().any(|t| t[0] < 190));
+    assert!(tint.iter().any(|t| t[0] > 240));
+    for v in [0., 0.7, 1.] {
+        assert_eq!(
+            hair.material.vertex_tint([0., v]),
+            hair.material.vertex_tint([1., v])
+        );
+    }
+    assert_eq!(scene.parts[0].material.vertex_tint([0.4, 0.7]), [255; 4]);
+    let glb = character_glb(&formwright_engine::Character::default()).unwrap();
+    let n = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&glb[20..20 + n]).unwrap();
+    assert!(json.contains("\"COLOR_0\"") && json.contains("\"normalized\":true"));
+}
