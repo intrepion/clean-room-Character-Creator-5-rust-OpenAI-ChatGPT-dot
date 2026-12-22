@@ -1,0 +1,412 @@
+//! Original ocular geometry with distinct sclera, iris, pupil and lids. This
+//! pilot renders the eyes in the standing control cage, not a finished face.
+use crate::{Mesh, add, cross, g, morph, skin_color, standing_body, sub, unit, vertical_position};
+use formwright_engine::{Appearance, Character, Morph};
+use std::f32::consts::{PI, TAU};
+use std::fmt::Write as _;
+
+#[derive(Clone, Debug)]
+pub struct Material {
+    pub name: &'static str,
+    pub color: [f32; 3],
+    pub roughness: f32,
+}
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub mesh: Mesh,
+    pub material: Material,
+}
+#[derive(Clone, Debug)]
+pub struct Scene {
+    pub parts: Vec<Part>,
+}
+const SIDES: usize = 48;
+const RADIUS: f32 = 0.0125;
+fn empty() -> Mesh {
+    Mesh {
+        positions: Vec::new(),
+        normals: Vec::new(),
+        uvs: Vec::new(),
+        indices: Vec::new(),
+    }
+}
+fn part(name: &'static str, color: [f32; 3], roughness: f32) -> Part {
+    Part {
+        mesh: empty(),
+        material: Material {
+            name,
+            color,
+            roughness,
+        },
+    }
+}
+fn append(target: &mut Mesh, source: Mesh) {
+    let offset = target.positions.len() as u32;
+    target.positions.extend(source.positions);
+    target.normals.extend(source.normals);
+    target.uvs.extend(source.uvs);
+    target
+        .indices
+        .extend(source.indices.into_iter().map(|i| i + offset));
+}
+fn body_y(character: &Character, y: f32) -> f32 {
+    let height = 1.0 + 0.10 * morph(character, Morph::Height);
+    let y = y / height;
+    let delta = 0.08 * morph(character, Morph::LegLength);
+    (y + delta * (1.79 - y).max(0.0) / (1.79 - 0.91)) * height
+}
+// Find the front-most skin surface using actual sampled triangles. This
+// anchors the geometry to the deformed cage rather than a static face position.
+fn face_patch(mesh: &Mesh, x: f32, y: f32) -> Vec<[[f32; 3]; 3]> {
+    mesh.indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|tri| tri.map(|i| mesh.positions[i as usize]))
+        .filter(|tri| {
+            tri.iter().any(|p| p[0] >= x - 0.018)
+                && tri.iter().any(|p| p[0] <= x + 0.018)
+                && tri.iter().any(|p| p[1] >= y - 0.012)
+                && tri.iter().any(|p| p[1] <= y + 0.012)
+        })
+        .collect()
+}
+fn front_surface(patch: &[[[f32; 3]; 3]], x: f32, y: f32) -> Option<f32> {
+    let mut best: Option<f32> = None;
+    for &[a, b, c] in patch {
+        let ux = b[0] - a[0];
+        let uy = b[1] - a[1];
+        let vx = c[0] - a[0];
+        let vy = c[1] - a[1];
+        let det = ux * vy - uy * vx;
+        if det.abs() < 1e-12 {
+            continue;
+        }
+        let px = x - a[0];
+        let py = y - a[1];
+        let u = (px * vy - py * vx) / det;
+        let v = (ux * py - uy * px) / det;
+        if u >= -1e-5 && v >= -1e-5 && u + v <= 1.0 + 1e-5 {
+            let z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+            best = Some(best.map_or(z, |p| p.max(z)));
+        }
+    }
+    best
+}
+fn vertex(mesh: &mut Mesh, p: [f32; 3], n: [f32; 3], uv: [f32; 2]) -> u32 {
+    let i = mesh.positions.len() as u32;
+    mesh.positions.push(p);
+    mesh.normals.push(n);
+    mesh.uvs.push(uv);
+    i
+}
+fn angle(side: usize) -> (f32, f32) {
+    if side == 0 || side == SIDES {
+        (0.0, 1.0)
+    } else {
+        (TAU * side as f32 / SIDES as f32).sin_cos()
+    }
+}
+// A band on the globe. Adjacent material regions meet at exact positions;
+// polar caps are triangle fans, not degenerate latitude rings.
+fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
+    let mut mesh = empty();
+    let stride = SIDES + 1;
+    let start = usize::from(first == 0.0);
+    let end = steps - usize::from(last == PI);
+    let north = if first == 0.0 {
+        Some(vertex(
+            &mut mesh,
+            [center[0], center[1], center[2] + RADIUS],
+            [0., 0., 1.],
+            [0.5, 0.],
+        ))
+    } else {
+        None
+    };
+    let ring_start = mesh.positions.len() as u32;
+    for i in start..=end {
+        let t = if i == 0 {
+            first
+        } else if i == steps {
+            last
+        } else {
+            first + (last - first) * i as f32 / steps as f32
+        };
+        let (s, c) = t.sin_cos();
+        for j in 0..=SIDES {
+            let (v, u) = angle(j);
+            let n = [s * u, s * v, c];
+            let p = add(center, n.map(|a| a * RADIUS));
+            vertex(&mut mesh, p, n, [j as f32 / SIDES as f32, t / PI]);
+        }
+    }
+    if let Some(pole) = north {
+        for j in 0..SIDES as u32 {
+            mesh.indices
+                .extend([pole, ring_start + j, ring_start + j + 1]);
+        }
+    }
+    for i in 0..end - start {
+        for j in 0..SIDES {
+            let a = ring_start + (i * stride + j) as u32;
+            let b = a + 1;
+            let c = a + stride as u32;
+            let d = c + 1;
+            mesh.indices.extend([a, c, b, b, c, d]);
+        }
+    }
+    if last == PI {
+        let pole = vertex(
+            &mut mesh,
+            [center[0], center[1], center[2] - RADIUS],
+            [0., 0., -1.],
+            [0.5, 1.],
+        );
+        let base = ring_start + ((end - start) * stride) as u32;
+        for j in 0..SIDES as u32 {
+            mesh.indices.extend([base + j, pole, base + j + 1]);
+        }
+    }
+    mesh
+}
+// Lid annulus: almond aperture over the globe, outer rim lies on the sampled
+// skin. Its preliminary seam is explicit; later weld it to face topology.
+fn eyelid(skin: &[[[f32; 3]; 3]], center: [f32; 3]) -> Option<Mesh> {
+    const ROWS: usize = 4;
+    let mut mesh = empty();
+    let stride = SIDES + 1;
+    for row in 0..=ROWS {
+        let t = row as f32 / ROWS as f32;
+        for j in 0..=SIDES {
+            let (s, c) = angle(j);
+            let inner_x = 0.0112 * c;
+            let inner_y = 0.0046 * s * (0.75 + 0.25 * s.abs());
+            let dx = inner_x + (0.017 * c - inner_x) * t;
+            let dy = inner_y + (0.011 * s - inner_y) * t;
+            let x = center[0] + dx;
+            let y = center[1] + dy;
+            let face = front_surface(skin, x, y)? + 0.0003;
+            let radial = RADIUS * RADIUS - dx * dx - dy * dy;
+            let ball = center[2] + radial.max(0.0).sqrt() + 0.00045;
+            let z = if radial > 0.0 { face.max(ball) } else { face };
+            vertex(
+                &mut mesh,
+                [x, y, z],
+                [0., 0., 1.],
+                [j as f32 / SIDES as f32, t],
+            );
+        }
+    }
+    for row in 0..ROWS {
+        for j in 0..SIDES {
+            let a = (row * stride + j) as u32;
+            let b = a + 1;
+            let c = a + stride as u32;
+            let d = c + 1;
+            mesh.indices.extend([a, c, b, b, c, d]);
+        }
+    }
+    let mut normals = vec![[0.; 3]; mesh.positions.len()];
+    for tri in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = tri.map(|i| i as usize);
+        let n = cross(
+            sub(mesh.positions[b], mesh.positions[a]),
+            sub(mesh.positions[c], mesh.positions[a]),
+        );
+        for j in [a, b, c] {
+            normals[j] = add(normals[j], n);
+        }
+    }
+    for row in 0..=ROWS {
+        let a = row * stride;
+        let b = a + SIDES;
+        let n = add(normals[a], normals[b]);
+        normals[a] = n;
+        normals[b] = n;
+    }
+    mesh.normals = normals.into_iter().map(unit).collect();
+    Some(mesh)
+}
+pub fn character_scene(character: &Character) -> Option<Scene> {
+    let skin = standing_body(character);
+    let color = skin_color(character);
+    let mut sclera = part("Sclera", [0.91, 0.86, 0.80], 0.25);
+    // Linear RGB palette: hazel/brown, blue, grey, green, amber, dark brown.
+    const EYES: [[f32; 3]; 6] = [
+        [0.22, 0.12, 0.055],
+        [0.075, 0.21, 0.37],
+        [0.24, 0.27, 0.29],
+        [0.13, 0.24, 0.13],
+        [0.37, 0.23, 0.065],
+        [0.075, 0.034, 0.016],
+    ];
+    let mut iris = part(
+        "Iris",
+        EYES[character.appearance(Appearance::Eyes) as usize],
+        0.35,
+    );
+    let mut pupil = part("Pupil", [0.008, 0.006, 0.004], 0.20);
+    let mut lids = part("Eyelid skin", color, 0.66);
+    let reference_y = 1.666;
+    let y = body_y(character, vertical_position(character, reference_y));
+    let width = 1.0
+        + 0.18 * morph(character, Morph::HeadWidth) * g(reference_y, 1.675, 0.108)
+        + 0.23 * morph(character, Morph::JawWidth) * g(reference_y, 1.585, 0.035)
+        + 0.25 * morph(character, Morph::ShoulderWidth) * g(reference_y, 1.37, 0.053);
+    let distance = (0.034 + 0.006 * morph(character, Morph::EyeSpacing)) * width;
+    for sign in [-1.0, 1.0] {
+        let x = sign * distance;
+        let patch = face_patch(&skin, x, y);
+        let z = front_surface(&patch, x, y)? - 0.0081;
+        let center = [x, y, z];
+        append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
+        append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
+        append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
+        append(&mut lids.mesh, eyelid(&patch, center)?);
+    }
+    Some(Scene {
+        parts: vec![
+            Part {
+                mesh: skin,
+                material: Material {
+                    name: "Skin palette",
+                    color,
+                    roughness: 0.66,
+                },
+            },
+            sclera,
+            iris,
+            pupil,
+            lids,
+        ],
+    })
+}
+
+/// Export scene of independently editable material primitives. All names are
+/// fixed authored strings, and numeric input is bounded by the engine.
+pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
+    let scene = character_scene(character)?;
+    Some(encode_parts(
+        "Formwright ocular pilot",
+        "Original character",
+        scene.parts.iter().map(|p| (&p.mesh, &p.material)),
+    ))
+}
+pub(crate) fn encode_parts<'a>(
+    generator: &str,
+    name: &str,
+    parts: impl IntoIterator<Item = (&'a Mesh, &'a Material)>,
+) -> Vec<u8> {
+    let mut data = Vec::new();
+    let mut views = Vec::new();
+    let mut accessors = Vec::new();
+    let mut materials = Vec::new();
+    let mut primitives = Vec::new();
+    for (i, (m, material)) in parts.into_iter().enumerate() {
+        let base = i * 4;
+        let mut min = [f32::INFINITY; 3];
+        let mut max = [f32::NEG_INFINITY; 3];
+        let offset = data.len();
+        for v in &m.positions {
+            for j in 0..3 {
+                min[j] = min[j].min(v[j]);
+                max[j] = max[j].max(v[j]);
+                data.extend(v[j].to_le_bytes());
+            }
+        }
+        views.push(format!(
+            r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+            data.len() - offset
+        ));
+        accessors.push(format!(r#"{{"bufferView":{base},"componentType":5126,"count":{},"type":"VEC3","min":{min:?},"max":{max:?}}}"#,m.positions.len()));
+        for (index, values) in [
+            (
+                base + 1,
+                m.normals
+                    .iter()
+                    .flat_map(|v| v.iter().copied())
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                base + 2,
+                m.uvs
+                    .iter()
+                    .flat_map(|v| v.iter().copied())
+                    .collect::<Vec<_>>(),
+            ),
+        ] {
+            let offset = data.len();
+            for v in values {
+                data.extend(v.to_le_bytes());
+            }
+            views.push(format!(
+                r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+                data.len() - offset
+            ));
+            accessors.push(format!(
+                r#"{{"bufferView":{index},"componentType":5126,"count":{},"type":"{}"}}"#,
+                m.positions.len(),
+                if index == base + 1 { "VEC3" } else { "VEC2" }
+            ));
+        }
+        let offset = data.len();
+        for v in &m.indices {
+            data.extend(v.to_le_bytes());
+        }
+        views.push(format!(
+            r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34963}}"#,
+            data.len() - offset
+        ));
+        accessors.push(format!(
+            r#"{{"bufferView":{},"componentType":5125,"count":{},"type":"SCALAR"}}"#,
+            base + 3,
+            m.indices.len()
+        ));
+        let [r, g, b] = material.color;
+        materials.push(format!(r#"{{"name":"{}","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":{}}}}}"#,material.name,material.roughness));
+        primitives.push(format!(r#"{{"attributes":{{"POSITION":{base},"NORMAL":{},"TEXCOORD_0":{}}},"indices":{},"material":{i}}}"#,base+1,base+2,base+3));
+    }
+    let mut json = String::new();
+    write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+    let mut json = json.into_bytes();
+    while !json.len().is_multiple_of(4) {
+        json.push(b' ');
+    }
+    let mut out = Vec::with_capacity(28 + json.len() + data.len());
+    out.extend(b"glTF");
+    out.extend(2u32.to_le_bytes());
+    out.extend(((28 + json.len() + data.len()) as u32).to_le_bytes());
+    out.extend((json.len() as u32).to_le_bytes());
+    out.extend(b"JSON");
+    out.extend(json);
+    out.extend((data.len() as u32).to_le_bytes());
+    out.extend(b"BIN\0");
+    out.extend(data);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn surface_sampler_ignores_degenerate_projection_and_picks_front() {
+        let degenerate = [[0., 0., 5.], [1., 0., 5.], [2., 0., 5.]];
+        let back = [[0., 0., -1.], [1., 0., -1.], [0., 1., -1.]];
+        let front = [[0., 0., 2.], [1., 0., 2.], [0., 1., 2.]];
+        assert_eq!(
+            front_surface(&[degenerate, back, front], 0.2, 0.2),
+            Some(2.)
+        );
+        assert_eq!(front_surface(&[degenerate, front], 2., 2.), None);
+    }
+    #[test]
+    fn scene_construction_uses_sampler_in_same_instrumented_binary() {
+        let scene = character_scene(&Character::default()).unwrap();
+        assert_eq!(scene.parts.len(), 5);
+    }
+    #[test]
+    fn missing_skin_surface_refuses_lid_construction() {
+        assert!(eyelid(&[], [0., 0., 0.]).is_none());
+    }
+}
