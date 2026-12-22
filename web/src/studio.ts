@@ -14,7 +14,8 @@ let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
 let studio: BrowserStudio | undefined;
 let yaw=0,pitch=0,distance=3.4;
-let scheduled=false, pending=false, retry=0;
+let scheduled=false, pending=false, retry=0, recovering=false;
+let resizeObserver:ResizeObserver|undefined;
 let previous:string|null=null;
 let saved='';
 let storeUsable=true;
@@ -62,7 +63,10 @@ function schedule(){
         canvas.dataset.frame=String(Number(canvas.dataset.frame??0)+1);
         retry=0;
       }else if(retry++<2){schedule();}
-    }catch(error){backend.textContent='Render failed: '+String(error);}
+    }catch(error){
+      if(studio?.backend()==='WebGPU')void fallbackToGL(error);
+      else backend.textContent='Render failed: '+String(error);
+    }
     finally{scheduled=false;if(pending)schedule();}
   });
 }
@@ -91,7 +95,50 @@ function attachCanvas(){
     }
     e.preventDefault();
   });
-  new ResizeObserver(()=>schedule()).observe(canvas);
+  resizeObserver?.disconnect();
+  resizeObserver=new ResizeObserver(()=>schedule());resizeObserver.observe(canvas);
+}
+
+async function createWithDeadline(target:HTMLCanvasElement,webgl:boolean){
+  let timedOut=false;
+  let timer:number|undefined;
+  const building=BrowserStudio.create(target,webgl).then(created=>{
+    if(timedOut){created.free();throw new Error('Renderer startup expired');}
+    return created;
+  });
+  try{
+    return await Promise.race([building,new Promise<never>((_,reject)=>{
+      timer=window.setTimeout(()=>{timedOut=true;reject(new Error('Renderer startup timed out'));},8000);
+    })]);
+  }finally{if(timer!==undefined)window.clearTimeout(timer);}
+}
+async function fallbackToGL(reason:unknown){
+  if(recovering)return;
+  recovering=true;
+  backend.textContent='WebGPU unavailable; recovering with WebGL2…';
+  try{
+    resizeObserver?.disconnect();
+    dragging=false;
+    studio?.free();studio=undefined;
+    const focused=document.activeElement===canvas;
+    // A lost GPU process can temporarily reject even a new WebGL context.
+    // Bound retries and use a fresh canvas each time; never touch the model.
+    let last:unknown;
+    for(const delay of [0,250,1000]){
+      if(delay)await new Promise(resolve=>window.setTimeout(resolve,delay));
+      const fresh=canvas.cloneNode(false) as HTMLCanvasElement;
+      delete fresh.dataset.rendered;delete fresh.dataset.frame;
+      canvas.replaceWith(fresh);canvas=fresh;size();
+      if(focused)canvas.focus();
+      try{studio=await createWithDeadline(canvas,true);break;}
+      catch(error){last=error;}
+    }
+    if(!studio)throw last??new Error('WebGL2 unavailable');
+    backend.textContent='WebGL2 (WebGPU unavailable)';
+    attachCanvas();retry=0;schedule();
+  }catch(error){backend.textContent='Renderer unavailable: '+String(error);}
+  finally{recovering=false;}
+  console.info('Formwright WebGPU fallback:',String(reason));
 }
 async function save(){
   const button=field<HTMLButtonElement>('save');
@@ -193,15 +240,10 @@ async function main(){
   const experimentalWebGPU=new URLSearchParams(location.search).get('backend')==='webgpu';
   try{
     if(!experimentalWebGPU||!('gpu' in navigator)){
-      studio=await BrowserStudio.create(canvas,true);
+      studio=await createWithDeadline(canvas,true);
     }else{
-      try{studio=await BrowserStudio.create(canvas,false);}
-      catch{
-        // A canvas that acquired a WebGPU context cannot be reused as WebGL.
-        const fresh=canvas.cloneNode(false) as HTMLCanvasElement;
-        canvas.replaceWith(fresh);canvas=fresh;size();
-        studio=await BrowserStudio.create(canvas,true);
-      }
+      try{studio=await createWithDeadline(canvas,false);}
+      catch(error){await fallbackToGL(error);update(loadNotice);return;}
     }
     backend.textContent=studio.backend()+(studio.backend()==='WebGPU'?' (experimental)':'');
     attachCanvas();
