@@ -137,3 +137,56 @@ fn simultaneous_extreme_controls_keep_connected_finite_surface() {
         validate(&mesh);
     }
 }
+
+// A horizontal section in the lower digit band must intersect four separate
+// fingers per hand, rather than a mitten. Count connected crossings by the
+// exact indexed edges; the torso and legs are outside the lateral filter.
+fn hand_sections(mesh: &formwright_geometry::Mesh, y: f32, sign: f32) -> usize {
+    let mut graph = BTreeMap::<(u32, u32), Vec<(u32, u32)>>::new();
+    for t in mesh.indices.as_chunks::<3>().0 {
+        if !t
+            .iter()
+            .all(|&i| mesh.positions[i as usize][0] * sign > 0.24)
+        {
+            continue;
+        }
+        let mut crossed = Vec::new();
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            if (mesh.positions[a as usize][1] < y) != (mesh.positions[b as usize][1] < y) {
+                crossed.push((a.min(b), a.max(b)));
+            }
+        }
+        if let [a, b] = crossed.as_slice() {
+            graph.entry(*a).or_default().push(*b);
+            graph.entry(*b).or_default().push(*a);
+        }
+    }
+    let mut count = 0;
+    while let Some((&start, _)) = graph.first_key_value() {
+        count += 1;
+        let mut pending = vec![start];
+        while let Some(edge) = pending.pop() {
+            if let Some(neighbors) = graph.remove(&edge) {
+                pending.extend(neighbors);
+            }
+        }
+    }
+    count
+}
+#[test]
+fn both_hands_have_four_distinct_finger_sections_and_a_thumb() {
+    let mesh = standing_body(&Character::default());
+    for sign in [-1., 1.] {
+        assert_eq!(
+            hand_sections(&mesh, 0.785, sign),
+            4,
+            "four separated fingers at {sign}"
+        );
+        assert_eq!(
+            hand_sections(&mesh, 0.842, sign),
+            2,
+            "thumb separated from palm at {sign}"
+        );
+    }
+    validate(&mesh);
+}

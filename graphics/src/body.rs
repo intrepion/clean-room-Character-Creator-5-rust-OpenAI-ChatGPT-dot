@@ -117,7 +117,7 @@ fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
     mesh.normals = normals.into_iter().map(unit).collect();
 }
 /// Connected full-body topology pilot with shared pelvis and shoulder edges.
-/// Hands and feet are simple closed forms, not detailed digit anatomy.
+/// Hands have connected individual digits; feet remain simple closed forms.
 pub fn standing_body(character: &Character) -> Mesh {
     let mut mesh = bust(character);
     let stride = SIDES + 1;
@@ -222,9 +222,9 @@ fn shoulder_boundary(rows: &[u32], lo: u32) -> Vec<u32> {
     boundary.extend((1..7).map(|r| rows[r] + lo));
     boundary
 }
-// Upper arm, elbow, forearm, wrist, and closed palm guide, descending A-pose.
-// (centre X, Y, breadth across arm, depth). Digits not yet separated.
-const ARM: [[f32; 4]; 10] = [
+// Upper arm, elbow, forearm, wrist and palm guide, descending A-pose.
+// (centre X, Y, breadth across arm, depth).
+const ARM: [[f32; 4]; 11] = [
     [0.193, 1.309, 0.052, 0.048],
     [0.218, 1.249, 0.047, 0.043],
     [0.239, 1.169, 0.039, 0.038],
@@ -233,8 +233,9 @@ const ARM: [[f32; 4]; 10] = [
     [0.292, 1.003, 0.032, 0.028],
     [0.313, 0.951, 0.022, 0.021],
     [0.326, 0.915, 0.020, 0.019],
-    [0.342, 0.872, 0.029, 0.020],
-    [0.356, 0.828, 0.022, 0.014],
+    [0.335, 0.890, 0.027, 0.017],
+    [0.342, 0.872, 0.032, 0.018],
+    [0.356, 0.828, 0.035, 0.012],
 ];
 fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
     let height = 1.0 + 0.1 * morph(character, Morph::Height);
@@ -259,10 +260,14 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
         .sum();
     let start = plane[0][1].atan2(plane[0][0]);
     let mut previous = boundary.to_vec();
-    for [cx, y, rx, rz] in ARM {
+    for (row, [cx, y, rx, rz]) in ARM.into_iter().enumerate() {
         let mut next = Vec::with_capacity(boundary.len());
         for i in 0..boundary.len() {
-            let angle = start + signed_area.signum() * TAU * i as f32 / boundary.len() as f32;
+            // Align the palm to a fixed, mirrored index atlas; only the
+            // proximal ring orientation depends on shoulder morphology.
+            let blend = ((row as f32 - 5.) / 2.).clamp(0., 1.);
+            let phase = start + blend * (sign * TAU * 15. / 38. - start);
+            let angle = phase + signed_area.signum() * TAU * i as f32 / boundary.len() as f32;
             let (s, c) = angle.sin_cos();
             next.push(push(
                 mesh,
@@ -274,19 +279,153 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
                 [i as f32 / boundary.len() as f32, y / 1.8],
             ));
         }
-        join(mesh, &previous, &next);
+        if row == 9 {
+            // Leave a four-edge socket on the medial palm for the thumb.
+            // The new boundary follows precisely the removed quad winding.
+            for j in 0..previous.len() {
+                if (2..6).contains(&j) {
+                    continue;
+                }
+                let k = (j + 1) % previous.len();
+                let [a, b, c, d] = [previous[j], previous[k], next[j], next[k]];
+                mesh.indices.extend([a, b, c, b, d, c]);
+            }
+            let mut socket = previous[2..=6].to_vec();
+            socket.extend(next[2..=6].iter().rev().copied());
+            let direction = unit([-sign * 0.60, -0.73, 0.32]);
+            digit(
+                mesh,
+                &socket,
+                direction,
+                unit(cross(direction, [0., 0., 1.])),
+                0.013 * mass,
+                0.0115 * mass,
+                0.057 * mass,
+            );
+        } else {
+            join(mesh, &previous, &next);
+        }
         previous = next;
     }
-    let cap = push(
-        mesh,
-        [sign * 0.362 * shoulder, 0.81 * height, 0.0],
-        [0.5, 0.45],
-    );
-    for j in 0..previous.len() {
-        mesh.indices
-            .extend([cap, previous[j], previous[(j + 1) % previous.len()]]);
+    previous.rotate_left(23);
+    // Four finger sockets share three front-to-back interdigital web edges.
+    // The alternating loop orientation closes each shared web exactly once.
+    let subdivisions = [0, 6, 10, 13, 19];
+    let mut bridges: Vec<Vec<u32>> = Vec::new();
+    for j in subdivisions {
+        let a = previous[j];
+        let b = previous[(38 - j) % 38];
+        if a == b {
+            bridges.push(vec![a]);
+        } else {
+            let front = mesh.positions[a as usize];
+            let back = mesh.positions[b as usize];
+            bridges.push(vec![
+                a,
+                push(
+                    mesh,
+                    std::array::from_fn(|k| (front[k] + back[k]) * 0.5),
+                    [0.5, 0.46],
+                ),
+                b,
+            ]);
+        }
+    }
+    let breadth = [sign * 0.93, 0.37, 0.];
+    let down = [sign * 0.37, -0.93, 0.];
+    for (i, (length, spread)) in [
+        (0.068, 0.11),
+        (0.081, 0.035),
+        (0.084, -0.035),
+        (0.074, -0.09),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let lo = subdivisions[i];
+        let hi = subdivisions[i + 1];
+        let mut root = previous[lo..=hi].to_vec();
+        root.extend(bridges[i + 1].iter().skip(1).copied());
+        root.extend(((lo + 1)..hi).rev().map(|j| previous[38 - j]));
+        root.extend(bridges[i].iter().rev().take(bridges[i].len() - 1).copied());
+        let direction = unit(add(down, breadth.map(|x| x * spread)));
+        let across = unit(cross(direction, [0., 0., 1.]));
+        let across = across.map(|x| x * sign);
+        digit(
+            mesh,
+            &root,
+            direction,
+            across,
+            0.0095 * mass,
+            0.010 * mass,
+            length * mass,
+        );
     }
 }
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a.into_iter().zip(b).map(|(a, b)| a * b).sum()
+}
+/// Connect an anatomical socket to successively tapered phalanx profiles.
+fn digit(
+    mesh: &mut Mesh,
+    boundary: &[u32],
+    direction: [f32; 3],
+    across: [f32; 3],
+    width: f32,
+    depth: f32,
+    length: f32,
+) {
+    let other = unit(cross(direction, across));
+    let center = boundary
+        .iter()
+        .map(|i| mesh.positions[*i as usize])
+        .fold([0.; 3], add)
+        .map(|v| v / boundary.len() as f32);
+    let angles: Vec<_> = boundary
+        .iter()
+        .map(|i| {
+            let p = sub(mesh.positions[*i as usize], center);
+            dot(p, other).atan2(dot(p, across))
+        })
+        .collect();
+    let mut prev = boundary.to_vec();
+    for (distance, scale) in [
+        (0.23, 1.0),
+        (0.46, 0.87),
+        (0.61, 0.92),
+        (0.82, 0.76),
+        (0.94, 0.53),
+    ] {
+        let midpoint = add(center, direction.map(|v| v * length * distance));
+        let next: Vec<_> = angles
+            .iter()
+            .enumerate()
+            .map(|(j, a)| {
+                let (s, c) = a.sin_cos();
+                let p = add(
+                    midpoint,
+                    add(
+                        across.map(|v| v * width * scale * c),
+                        other.map(|v| v * depth * scale * s),
+                    ),
+                );
+                push(mesh, p, [j as f32 / angles.len() as f32, 0.43])
+            })
+            .collect();
+        join(mesh, &prev, &next);
+        prev = next;
+    }
+    let tip = push(
+        mesh,
+        add(center, direction.map(|v| v * length)),
+        [0.5, 0.42],
+    );
+    for j in 0..prev.len() {
+        mesh.indices
+            .extend([tip, prev[j], prev[(j + 1) % prev.len()]]);
+    }
+}
+
 fn compact(mesh: &mut Mesh, seams: &mut [(usize, usize)]) {
     // Removing shoulder holes leaves interior grid vertices unused. Compact
     // the surface and remap seams before normals; no dangling vertices.
