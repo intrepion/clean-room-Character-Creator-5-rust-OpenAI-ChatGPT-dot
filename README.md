@@ -57,6 +57,10 @@ skin/eye/hair/outfit selectors, pose sliders, orbit/zoom controls, undo/redo and
 canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md).
 The WebGPU backend is experimental with a checked startup probe and verified WebGL2 fallback; WebGL2 is the default. See [GPU recovery evidence](docs/browser-webgpu-fallback.md). Offline installation and portable project opening are verified locally. The same static build is deployed to GitHub Pages after browser checks pass. See [offline and update behavior](docs/browser-offline-pilot.md).
 
+## Native mobile editing bridge
+
+The [native bridge pilot](docs/mobile-bridge-pilot.md) provides real Swift and Kotlin/JNI host interoperability using the shared editor and GLB exporter. Mobile UI and device runtime verification remain unfinished.
+
 ## Checks
 
 ```sh

@@ -1,0 +1,163 @@
+//! Native mobile ABI. Domain validation and history stay in the Rust engine.
+//! Handles are uniquely owned and must be used on one serialized host thread.
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph, PROJECT_BYTES};
+use std::{ptr, slice};
+
+pub struct Model(Editor);
+pub struct Blob(Vec<u8>);
+
+#[unsafe(no_mangle)]
+pub extern "C" fn fw_abi_version() -> u32 {
+    1
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn fw_max_project_bytes() -> usize {
+    PROJECT_BYTES
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn fw_new() -> *mut Model {
+    Box::into_raw(Box::new(Model(Editor::default())))
+}
+
+/// # Safety
+/// Null or a live uniquely owned model returned by fw_new. Do not reuse it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_free(model: *mut Model) {
+    if !model.is_null() {
+        // SAFETY: caller transfers the unique allocation back once.
+        drop(unsafe { Box::from_raw(model) });
+    }
+}
+
+/// # Safety
+/// Null or a live model, with no concurrent access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_get(model: *const Model, kind: u32, index: u32) -> i32 {
+    // SAFETY: borrowed only for this call by the serialized owner.
+    let Some(model) = (unsafe { model.as_ref() }) else {
+        return i32::MIN;
+    };
+    let c = model.0.character();
+    match kind {
+        0 => Morph::ALL
+            .get(index as usize)
+            .map(|&k| i32::from(c.morph(k))),
+        1 => Appearance::ALL
+            .get(index as usize)
+            .map(|&k| i32::from(c.appearance(k))),
+        2 => Joint::ALL
+            .get(index as usize)
+            .map(|&k| i32::from(c.joint(k))),
+        _ => None,
+    }
+    .unwrap_or(i32::MIN)
+}
+
+fn command(kind: u32, index: u32, value: i32) -> Option<Command> {
+    Some(match kind {
+        0 => Command::SetMorph(*Morph::ALL.get(index as usize)?, i16::try_from(value).ok()?),
+        1 => Command::SetAppearance(
+            *Appearance::ALL.get(index as usize)?,
+            u8::try_from(value).ok()?,
+        ),
+        2 => Command::SetJoint(*Joint::ALL.get(index as usize)?, i16::try_from(value).ok()?),
+        _ => return None,
+    })
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_set(model: *mut Model, kind: u32, index: u32, value: i32) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    let Some(command) = command(kind, index, value) else {
+        return -1;
+    };
+    model.0.apply(command).map_or(-1, i32::from)
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_undo(model: *mut Model) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    unsafe { model.as_mut() }.map_or(-1, |m| i32::from(m.0.undo()))
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_redo(model: *mut Model) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    unsafe { model.as_mut() }.map_or(-1, |m| i32::from(m.0.redo()))
+}
+
+/// # Safety
+/// Null or a live model with exclusive access; for a non-null bytes pointer
+/// and accepted length, bytes must be readable for len and not alias the model.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_restore(model: *mut Model, bytes: *const u8, len: usize) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    if bytes.is_null() || len == 0 || len > PROJECT_BYTES {
+        return -1;
+    }
+    // SAFETY: caller guarantees a readable nonaliasing buffer; size is bounded.
+    let Ok(character) = Character::decode(unsafe { slice::from_raw_parts(bytes, len) }) else {
+        return -1;
+    };
+    model.0 = Editor::new(character);
+    1
+}
+
+/// # Safety
+/// Null or a live model, with no concurrent access. The result is independently owned.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_export(model: *const Model, kind: u32) -> *mut Blob {
+    // SAFETY: caller guarantees a live read-only handle.
+    let Some(model) = (unsafe { model.as_ref() }) else {
+        return ptr::null_mut();
+    };
+    let c = model.0.character();
+    let bytes = match kind {
+        0 => Some(c.encode()),
+        1 => formwright_geometry::character_glb(c),
+        2 => formwright_geometry::rigged_character_glb(c),
+        _ => None,
+    };
+    bytes.map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))
+}
+
+/// # Safety
+/// Null or a live blob returned by fw_export. Pointer is valid until blob is freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_blob_data(blob: *const Blob) -> *const u8 {
+    // SAFETY: caller guarantees live ownership.
+    unsafe { blob.as_ref() }.map_or(ptr::null(), |b| b.0.as_ptr())
+}
+
+/// # Safety
+/// Null or a live blob returned by fw_export.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_blob_len(blob: *const Blob) -> usize {
+    // SAFETY: caller guarantees live ownership.
+    unsafe { blob.as_ref() }.map_or(0, |b| b.0.len())
+}
+
+/// # Safety
+/// Null or a live uniquely owned blob returned by fw_export. Free exactly once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_blob_free(blob: *mut Blob) {
+    if !blob.is_null() {
+        // SAFETY: caller transfers the unique allocation back once.
+        drop(unsafe { Box::from_raw(blob) });
+    }
+}
+
+#[cfg(test)]
+mod tests;

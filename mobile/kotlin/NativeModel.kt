@@ -1,0 +1,34 @@
+package org.formwright
+
+/** Owns Rust editor state. Access is serialized; close at lifecycle end. */
+class NativeModel : AutoCloseable {
+    private var model: Long = create()
+    init { check(model != 0L) }
+    private fun live(): Long = model.also { check(it != 0L) { "Editor closed" } }
+
+    @Synchronized fun get(kind: Int, index: Int): Int = read(live(), kind, index)
+    @Synchronized fun set(kind: Int, index: Int, value: Int): Int =
+        write(live(), kind, index, value)
+    @Synchronized fun undo(): Int = step(live(), false)
+    @Synchronized fun redo(): Int = step(live(), true)
+    @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
+    @Synchronized fun export(kind: Int): ByteArray? = save(live(), kind)
+    @Synchronized override fun close() {
+        if (model != 0L) {
+            destroy(model)
+            model = 0
+        }
+    }
+
+    private external fun create(): Long
+    private external fun destroy(handle: Long)
+    private external fun read(handle: Long, kind: Int, index: Int): Int
+    private external fun write(handle: Long, kind: Int, index: Int, value: Int): Int
+    private external fun step(handle: Long, redo: Boolean): Int
+    private external fun load(handle: Long, bytes: ByteArray): Int
+    private external fun save(handle: Long, kind: Int): ByteArray?
+
+    companion object {
+        init { System.loadLibrary("formwright_jni") }
+    }
+}
