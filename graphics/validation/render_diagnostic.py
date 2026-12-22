@@ -8,9 +8,9 @@ def load(path):
         a=d['accessors'][idx];v=d['bufferViews'][a['bufferView']];count=a['count']*(shape if idx!=3 else 1);out.append(np.frombuffer(b,dtype=dtype,count=count,offset=v['byteOffset']).reshape(-1,shape))
     return *out,np.array(d['materials'][0]['pbrMetallicRoughness']['baseColorFactor'][:3])
 
-def render(path, angle):
-    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([0,1.56,0]))@rot.T; norm=n@rot.T
-    size=368; scale=700; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
+def render(path, angle, center_y, scale):
+    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([0,center_y,0]))@rot.T; norm=n@rot.T
+    size=368; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
     light=np.array([-.38,.57,.73]); light/=np.linalg.norm(light)
     for ids in tri:
         xy=screen[ids]; lo=np.maximum(np.floor(xy.min(0)).astype(int),0); hi=np.minimum(np.ceil(xy.max(0)).astype(int),size-1)
@@ -22,8 +22,8 @@ def render(path, angle):
         nn=w0[...,None]*norm[ids[0]]+w1[...,None]*norm[ids[1]]+w2[...,None]*norm[ids[2]];nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-12); l=np.clip(nn@light,0,1);rgb=(np.clip((.22+.78*l[...,None])*col,0,1)**(1/2.2)*255).astype(np.uint8); img[lo[1]:hi[1]+1,lo[0]:hi[0]+1][mask]=rgb[mask];patch[mask]=zs[mask]
     return Image.fromarray(img)
 
-base=Path(sys.argv[1]); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
+base=Path(sys.argv[1]); full_body=len(sys.argv)>2 and sys.argv[2]=='--body'; center_y,scale=(0.90,190) if full_body else (1.56,700); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
 for r,p in enumerate(['neutral','variant']):
  for c,a in enumerate([0,40,90]):
-  out.paste(render(base/(p+'.glb'),a),(c*368,r*398+30));draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')
+  out.paste(render(base/(p+'.glb'),a,center_y,scale),(c*368,r*398+30));draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')
 out.save(base/'bust-preview.png')

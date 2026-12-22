@@ -47,6 +47,12 @@ jobs:
           sha256sum -c target/geometry-ci/neutral.sha256
           node graphics/validation/validate.mjs target/geometry-ci/neutral.glb target/geometry-ci/variant.glb > target/geometry-ci/validator.jsonl
           cat target/geometry-ci/validator.jsonl
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_body -- target/geometry-ci/neutral.formwright target/geometry-ci/neutral-body.glb
+          cargo run --locked -q -p formwright-headless -- set-morph target/geometry-ci/variant.formwright waist-width 800
+          cargo run --locked -q -p formwright-headless -- set-morph target/geometry-ci/variant.formwright leg-length -500
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_body -- target/geometry-ci/variant.formwright target/geometry-ci/variant-body.glb
+          node graphics/validation/validate.mjs target/geometry-ci/neutral-body.glb target/geometry-ci/variant-body.glb > target/geometry-ci/body-validator.jsonl
+          cat target/geometry-ci/body-validator.jsonl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: original-bust-pilot

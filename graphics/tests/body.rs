@@ -1,0 +1,139 @@
+use formwright_engine::{Character, Command, Editor, Morph};
+use formwright_geometry::{bust, standing_body};
+use std::collections::BTreeMap;
+fn validate(mesh: &formwright_geometry::Mesh) {
+    let mut points = BTreeMap::new();
+    let mut ids = Vec::new();
+    assert_eq!(mesh.positions.len(), mesh.normals.len());
+    assert_eq!(mesh.positions.len(), mesh.uvs.len());
+    assert!(mesh.uvs.iter().flatten().all(|v| (0.0..=1.0).contains(v)));
+    for p in &mesh.positions {
+        assert!(p.iter().all(|v| v.is_finite()));
+        let count = points.len();
+        ids.push(*points.entry(p.map(f32::to_bits)).or_insert(count));
+    }
+    let mut edges = BTreeMap::<(usize, usize), (usize, i32)>::new();
+    let mut volume = 0.0;
+    for t in mesh.indices.as_chunks::<3>().0 {
+        let [p, q, r] = t.map(|i| mesh.positions[i as usize]);
+        let u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+        let v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+        let cross = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        assert!(cross.iter().map(|x| x * x).sum::<f32>() > 1e-20);
+        volume += p.iter().zip(cross).map(|(x, y)| x * y).sum::<f32>();
+        let [a, b, c] = t.map(|i| ids[i as usize]);
+        assert!(a != b && b != c && a != c);
+        for (a, b) in [(a, b), (b, c), (c, a)] {
+            let (key, s) = if a < b { ((a, b), 1) } else { ((b, a), -1) };
+            let e = edges.entry(key).or_default();
+            e.0 += 1;
+            e.1 += s;
+        }
+    }
+    assert!(edges.values().all(|e| *e == (2, 0)));
+    assert!(volume > 0.0);
+    let mut adjacency = vec![Vec::new(); points.len()];
+    for &(a, b) in edges.keys() {
+        adjacency[a].push(b);
+        adjacency[b].push(a);
+    }
+    let mut visited = vec![false; points.len()];
+    let mut stack = vec![0];
+    visited[0] = true;
+    while let Some(a) = stack.pop() {
+        for &b in &adjacency[a] {
+            if !visited[b] {
+                visited[b] = true;
+                stack.push(b);
+            }
+        }
+    }
+    assert!(visited.iter().all(|b| *b));
+    assert_eq!(
+        points.len() as i64 - edges.len() as i64 + mesh.indices.len() as i64 / 3,
+        2
+    );
+    assert!(
+        mesh.normals
+            .iter()
+            .all(|n| (n.iter().map(|x| x * x).sum::<f32>() - 1.0).abs() < 0.001)
+    );
+}
+#[test]
+fn lower_body_connects_hips_and_legs_to_bust() {
+    let c = Character::default();
+    let mesh = standing_body(&c);
+    assert!(mesh.indices.len() > bust(&c).indices.len());
+    assert!(mesh.positions.iter().any(|p| p[1] < 0.05 && p[0] < -0.04));
+    assert!(mesh.positions.iter().any(|p| p[1] < 0.05 && p[0] > 0.04));
+    validate(&mesh);
+}
+#[test]
+fn body_controls_change_shape_while_preserving_connectivity() {
+    let neutral = standing_body(&Character::default());
+    for m in [
+        Morph::WaistWidth,
+        Morph::HipWidth,
+        Morph::BodyMass,
+        Morph::LegLength,
+    ] {
+        for v in [-1000, 1000] {
+            let mut e = Editor::default();
+            e.apply(Command::SetMorph(m, v)).unwrap();
+            let other = standing_body(e.character());
+            assert_eq!(other.indices, neutral.indices);
+            assert!(
+                other.positions != neutral.positions,
+                "{m:?} did not alter geometry"
+            );
+            validate(&other);
+        }
+    }
+}
+
+#[test]
+fn shoulder_junctions_connect_two_arms_and_hands() {
+    let mesh = standing_body(&Character::default());
+    for sign in [-1.0, 1.0] {
+        assert!(
+            mesh.positions
+                .iter()
+                .any(|p| sign * p[0] > 0.30 && (0.75..0.95).contains(&p[1]))
+        );
+    }
+    validate(&mesh);
+}
+
+#[test]
+fn body_glb_snapshot_changes_with_body_morphs() {
+    let mut editor = Editor::default();
+    let neutral = formwright_geometry::body_glb(editor.character());
+    assert_eq!(&neutral[..4], b"glTF");
+    assert_eq!(
+        u32::from_le_bytes(neutral[8..12].try_into().unwrap()) as usize,
+        neutral.len()
+    );
+    editor
+        .apply(Command::SetMorph(Morph::LegLength, 750))
+        .unwrap();
+    let other = formwright_geometry::body_glb(editor.character());
+    assert!(neutral != other);
+}
+
+#[test]
+fn simultaneous_extreme_controls_keep_connected_finite_surface() {
+    let neutral = standing_body(&Character::default());
+    for value in [-1000, 1000] {
+        let mut e = Editor::default();
+        for field in Morph::ALL {
+            e.apply(Command::SetMorph(field, value)).unwrap();
+        }
+        let mesh = standing_body(e.character());
+        assert!(mesh.indices == neutral.indices);
+        validate(&mesh);
+    }
+}
