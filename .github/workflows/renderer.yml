@@ -1,0 +1,54 @@
+name: Raw studio renderer
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  renderer-compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --manifest-path graphics/render/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path graphics/render/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path graphics/render/Cargo.toml --locked
+      - name: Compile Wasm renderer library (not browser runtime)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --manifest-path graphics/render/Cargo.toml --locked --lib --target wasm32-unknown-unknown
+  renderer-pixels-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install software Vulkan on ephemeral hosted runner
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+      - name: Raw wgpu pixel checks and branch coverage (Mesa CPU)
+        env:
+          WGPU_BACKEND: vulkan
+        run: |
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -n "$VK_DRIVER_FILES"
+          cargo +nightly-2026-12-18 llvm-cov --manifest-path graphics/render/Cargo.toml --locked --branch --json --output-path renderer-coverage.json -- --include-ignored
+      - run: python3 graphics/render/scripts/check_coverage.py renderer-coverage.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: renderer-coverage
+          path: renderer-coverage.json
+  renderer-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file graphics/render/Cargo.lock
+      - run: python3 graphics/render/scripts/check_licenses.py

@@ -1,0 +1,102 @@
+//! Raw wgpu studio renderer. Host owns surface, device and pacing;
+//! immutable model uploads are reused for camera changes.
+use formwright_geometry::Scene;
+mod gpu;
+pub use gpu::{Frame, Renderer, Uploaded};
+
+#[derive(Debug, Clone, Copy)]
+pub struct Camera {
+    pub yaw: f32,
+    pub pitch: f32,
+    pub distance: f32,
+    pub target_y: f32,
+}
+impl Default for Camera {
+    fn default() -> Self {
+        Self {
+            yaw: 0.,
+            pitch: 0.,
+            distance: 3.4,
+            target_y: 0.90,
+        }
+    }
+}
+impl Camera {
+    pub fn uniform(self, width: u32, height: u32) -> Option<[f32; 8]> {
+        if width == 0
+            || height == 0
+            || ![self.yaw, self.pitch, self.distance, self.target_y]
+                .iter()
+                .all(|x| x.is_finite())
+        {
+            return None;
+        }
+        let (s, c) = self.yaw.sin_cos();
+        let (sp, cp) = self.pitch.clamp(-1.45, 1.45).sin_cos();
+        Some([
+            s,
+            c,
+            sp,
+            cp,
+            self.distance.clamp(0.18, 8.0),
+            self.target_y.clamp(-0.2, 2.2),
+            width as f32 / height as f32,
+            2.4142137,
+        ])
+    }
+}
+#[derive(Debug)]
+pub struct Prepared {
+    pub vertices: Vec<u8>,
+    pub indices: Vec<u8>,
+    pub index_count: u32,
+}
+/// Pack bounded, material-colored vertices and indices into one draw.
+pub fn prepare(scene: &Scene) -> Option<Prepared> {
+    let mut vertex_count = 0usize;
+    let mut index_count = 0usize;
+    for part in &scene.parts {
+        vertex_count = vertex_count.checked_add(part.mesh.positions.len())?;
+        index_count = index_count.checked_add(part.mesh.indices.len())?;
+    }
+    if vertex_count == 0 || index_count == 0 || vertex_count > 1_000_000 || index_count > 6_000_000
+    {
+        return None;
+    }
+    let mut vertices = Vec::with_capacity(vertex_count * 36);
+    let mut indices = Vec::with_capacity(index_count * 4);
+    let mut base = 0u32;
+    for part in &scene.parts {
+        let mesh = &part.mesh;
+        if mesh.positions.len() != mesh.normals.len()
+            || !mesh.indices.len().is_multiple_of(3)
+            || !part
+                .material
+                .color
+                .iter()
+                .all(|x| x.is_finite() && (0.0..=1.0).contains(x))
+        {
+            return None;
+        }
+        for (p, n) in mesh.positions.iter().zip(&mesh.normals) {
+            for x in p.iter().chain(n).chain(&part.material.color) {
+                if !x.is_finite() {
+                    return None;
+                }
+                vertices.extend(x.to_le_bytes());
+            }
+        }
+        for &index in &mesh.indices {
+            if index as usize >= mesh.positions.len() {
+                return None;
+            }
+            indices.extend((base + index).to_le_bytes());
+        }
+        base += mesh.positions.len() as u32;
+    }
+    Some(Prepared {
+        vertices,
+        indices,
+        index_count: index_count as u32,
+    })
+}
