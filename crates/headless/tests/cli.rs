@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 3 default\n".to_vec(),
+        b"formwright-replay 4 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -195,4 +195,34 @@ fn pose_cli_checks_bounds_and_replay_v2() {
     let a = run(&dir, &["replay", "pose.txt"]);
     assert!(a.status.success());
     assert_eq!(a.stdout, run(&dir, &["replay", "pose.txt"]).stdout);
+}
+
+#[test]
+fn replay_and_save_support_v3_but_reject_lower_joints_in_v2() {
+    let dir = Scratch::new();
+    fs::write(
+        dir.0.join("lower.txt"),
+        "formwright-replay 2 default\njoint left-hip-flex 400\n",
+    )
+    .unwrap();
+    assert!(!run(&dir, &["replay", "lower.txt"]).status.success());
+    fs::write(
+        dir.0.join("lower.txt"),
+        "formwright-replay 3 default\njoint left-hip-flex 400\njoint spine-yaw 100\n",
+    )
+    .unwrap();
+    assert!(run(&dir, &["replay", "lower.txt"]).status.success());
+    assert!(run(&dir, &["new", "lower.formwright"]).status.success());
+    assert!(
+        run(
+            &dir,
+            &["set-joint", "lower.formwright", "left-hip-flex", "400"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(
+        &fs::read(dir.0.join("lower.formwright")).unwrap()[..8],
+        b"FWRIGHT3"
+    );
 }

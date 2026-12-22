@@ -14,6 +14,7 @@ const TILE: [f32; 3] = [0.045, 0.065, 0.09];
 pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
+    TogglePosePage,
     ResetJoint(Joint),
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
@@ -30,6 +31,7 @@ pub struct Layout {
     size: [u32; 2],
     scale: f32,
     origin: [f32; 2],
+    lower_pose: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -47,7 +49,7 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
-fn controls(f: impl FnMut(Rect, Command)) {
+fn controls(lower_pose: bool, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     for (i, m) in Morph::ALL.into_iter().enumerate() {
         let y = 67. + i as f32 * 24.;
@@ -63,7 +65,9 @@ fn controls(f: impl FnMut(Rect, Command)) {
         Rect::new(114., 498., 102., 30.),
         Command::Cycle(Appearance::Hair),
     );
-    for (i, j) in Joint::ALL.into_iter().enumerate() {
+    f(Rect::new(8., 532., 208., 16.), Command::TogglePosePage);
+    let start = if lower_pose { 5 } else { 0 };
+    for (i, j) in Joint::ALL[start..start + 5].iter().copied().enumerate() {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
         f(Rect::new(155., y, 31., 22.), Command::AdjustJoint(j, -150));
@@ -94,7 +98,12 @@ impl Layout {
             size,
             scale,
             origin: [size[0] as f32 - W * scale, 0.],
+            lower_pose: false,
         })
+    }
+    pub fn with_pose_page(mut self, lower: bool) -> Self {
+        self.lower_pose = lower;
+        self
     }
     /// Width of the scene region adjacent to the panel, never behind it.
     pub fn viewport_width(self) -> u32 {
@@ -122,7 +131,7 @@ impl Layout {
     pub fn command(self, point: [f32; 2]) -> Option<Command> {
         let p = self.local(point);
         let mut hit = None;
-        controls(|rect, cmd| {
+        controls(self.lower_pose, |rect, cmd| {
             if rect.contains(p) {
                 hit = Some(cmd);
             }
@@ -263,8 +272,7 @@ pub fn build(
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
     c.text(12., 38., "CHARACTER STUDIO", 1., MUTED, 32);
     c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
-    c.text(12., 535., "POSE / DEGREES - RESET LABEL", 1., ACCENT, 32);
-    controls(|r, cmd| {
+    controls(layout.lower_pose, |r, cmd| {
         let active = matches!(cmd,Command::Select(m) if m==selected);
         c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
         let color = if active { ACCENT } else { TEXT };
@@ -288,6 +296,18 @@ pub fn build(
                 TEXT,
                 1,
             ),
+            Command::TogglePosePage => c.text(
+                r.x + 5.,
+                r.y + 4.,
+                if layout.lower_pose {
+                    "LOWER POSE / P"
+                } else {
+                    "UPPER POSE / P"
+                },
+                1.,
+                ACCENT,
+                28,
+            ),
             Command::ResetJoint(j) => {
                 let name = match j {
                     Joint::HeadYaw => "HEAD YAW",
@@ -295,6 +315,11 @@ pub fn build(
                     Joint::RightArmRaise => "R ARM",
                     Joint::LeftElbowBend => "L ELBOW",
                     Joint::RightElbowBend => "R ELBOW",
+                    Joint::SpineYaw => "SPINE YAW",
+                    Joint::LeftHipFlex => "L HIP",
+                    Joint::RightHipFlex => "R HIP",
+                    Joint::LeftKneeBend => "L KNEE",
+                    Joint::RightKneeBend => "R KNEE",
                 };
                 c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                 c.text(

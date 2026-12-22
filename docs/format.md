@@ -13,3 +13,10 @@ state, and pose is part of optimistic save equality.
 Replay text begins `formwright-replay 1 default`, specifying version and neutral initial state, then one `morph FIELD VALUE` or `appearance FIELD VALUE` per line. The CLI emits one ordered fingerprint per command. Invalid inputs fail without changing a project; limit 64 KiB. Replay version 2 adds `joint FIELD VALUE`; version 1 explicitly rejects joint commands. Future formats will include arbitrary initial snapshots and explicit undo/redo events. The basic replay and checkpoints fixture is an exact v1 contract.
 
 Storage: cooperative create-new lock, expected canonical snapshot comparison before staging and publication, synced file data, same-directory atomic create-via-hardlink or rename update. Invalid files are never overwritten. No guarantee against non-cooperating external writers, malicious path changes, network filesystems, filesystem failure or power loss after publication before directory metadata becomes durable. Backups, platform-specific directory sync and stale-lock recovery are later work; v1 requires local filesystem supporting atomic publication.
+
+Version 3 adds five more joint values after the original five: spine yaw
+(-300..300), left and right hip flex (-200..600), left and right knee bend
+(0..950). Magic FWRIGHT3, 64 total bytes, checksum over first 56 bytes.
+It is emitted only if at least one new axis is nonzero; otherwise version 2
+or 1 is preserved exactly. Replay version 3 permits all ten joint axes.
+Versions 1 and 2 still reject their respective unsupported joint commands.

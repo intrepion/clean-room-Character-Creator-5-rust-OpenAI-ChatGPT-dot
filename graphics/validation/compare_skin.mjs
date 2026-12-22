@@ -36,7 +36,7 @@ const norm=a=>scale(a,1/Math.hypot(...a));
 const [staticPath, riggedPath]=process.argv.slice(2);
 const stat=load(staticPath),rig=load(riggedPath);
 const skin=rig.doc.skins[0],matrices=rig.accessor(skin.inverseBindMatrices),parent=new Map();
-assert.equal(skin.joints.length,6);
+assert.equal(skin.joints.length,11);
 for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
 function world(i,v,position){
   for(let id=i;id!==undefined;id=parent.get(id)){

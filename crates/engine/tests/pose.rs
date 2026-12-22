@@ -6,7 +6,7 @@ fn pose_commands_roundtrip_and_neutral_keeps_the_exact_v1_contract() {
     assert_eq!(old.len(), 44);
     assert_eq!(&old[..8], b"FWRIGHT1");
     let mut editor = Editor::new(Character::decode(&old).unwrap());
-    for (i, joint) in Joint::ALL.into_iter().enumerate() {
+    for (i, joint) in Joint::ALL.into_iter().take(5).enumerate() {
         let (lo, hi) = joint.range();
         let value = if i % 2 == 0 { hi } else { lo };
         editor.apply(Command::SetJoint(joint, value)).unwrap();
@@ -14,7 +14,7 @@ fn pose_commands_roundtrip_and_neutral_keeps_the_exact_v1_contract() {
     }
     let bytes = editor.character().encode();
     assert_eq!(&bytes[..8], b"FWRIGHT2");
-    assert_eq!(bytes.len(), 44 + 2 * Joint::ALL.len());
+    assert_eq!(bytes.len(), 54);
     assert_eq!(Character::decode(&bytes), Ok(editor.character().clone()));
     assert_ne!(
         editor.character().fingerprint(),
@@ -76,4 +76,27 @@ fn valid_checksum_rejects_out_of_range_pose_and_noncanonical_neutral_v2() {
     bad[36..38].copy_from_slice(&451i16.to_le_bytes());
     fix(&mut bad);
     assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+}
+
+#[test]
+fn lower_body_pose_uses_v3_and_downgrades_to_exact_v2() {
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::HeadYaw, 150)).unwrap();
+    let v2 = e.character().encode();
+    assert_eq!(&v2[..8], b"FWRIGHT2");
+    assert_eq!(v2.len(), 54);
+    for joint in Joint::ALL.into_iter().skip(5) {
+        e.apply(Command::SetJoint(joint, joint.range().1)).unwrap();
+    }
+    let v3 = e.character().encode();
+    assert_eq!(&v3[..8], b"FWRIGHT3");
+    assert_eq!(v3.len(), 64);
+    let mut bad = v3.clone();
+    bad[7] = b'9';
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+    assert_eq!(Character::decode(&v3), Ok(e.character().clone()));
+    for joint in Joint::ALL.into_iter().skip(5) {
+        e.apply(Command::SetJoint(joint, 0)).unwrap();
+    }
+    assert_eq!(e.character().encode(), v2);
 }

@@ -4,9 +4,11 @@ use std::fmt;
 
 const MAGIC: &[u8; 8] = b"FWRIGHT1";
 const MAGIC_POSED: &[u8; 8] = b"FWRIGHT2";
+const MAGIC_FULL_POSE: &[u8; 8] = b"FWRIGHT3";
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
 /// Maximum accepted canonical project size; neutral projects retain v1.
+pub const PROJECT_V2_BYTES: usize = PROJECT_V1_BYTES + 10;
 pub const PROJECT_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
 
 #[repr(u8)]
@@ -69,20 +71,35 @@ pub enum Joint {
     RightArmRaise,
     LeftElbowBend,
     RightElbowBend,
+    SpineYaw,
+    LeftHipFlex,
+    RightHipFlex,
+    LeftKneeBend,
+    RightKneeBend,
 }
 impl Joint {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 10] = [
         Self::HeadYaw,
         Self::LeftArmRaise,
         Self::RightArmRaise,
         Self::LeftElbowBend,
         Self::RightElbowBend,
+        Self::SpineYaw,
+        Self::LeftHipFlex,
+        Self::RightHipFlex,
+        Self::LeftKneeBend,
+        Self::RightKneeBend,
     ];
     pub const fn range(self) -> (i16, i16) {
         match self {
             Self::HeadYaw => (-450, 450),
             Self::LeftArmRaise | Self::RightArmRaise => (0, 750),
-            Self::LeftElbowBend | Self::RightElbowBend => (0, 950),
+            Self::LeftElbowBend
+            | Self::RightElbowBend
+            | Self::LeftKneeBend
+            | Self::RightKneeBend => (0, 950),
+            Self::SpineYaw => (-300, 300),
+            Self::LeftHipFlex | Self::RightHipFlex => (-200, 600),
         }
     }
 }
@@ -148,22 +165,28 @@ impl Character {
             }
         }
     }
-    fn posed(&self) -> bool {
-        self.joints.iter().any(|&v| v != 0)
+    fn pose_count(&self) -> usize {
+        if self.joints[5..].iter().any(|&v| v != 0) {
+            10
+        } else if self.joints[..5].iter().any(|&v| v != 0) {
+            5
+        } else {
+            0
+        }
     }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
-        let posed = self.posed();
-        let magic = if posed { MAGIC_POSED } else { MAGIC };
+        let count = self.pose_count();
+        let magic = match count {
+            10 => MAGIC_FULL_POSE,
+            5 => MAGIC_POSED,
+            _ => MAGIC,
+        };
         magic
             .iter()
             .copied()
             .chain(self.morphs.iter().flat_map(|v| v.to_le_bytes()))
             .chain(self.appearance)
-            .chain(
-                self.joints[..if posed { self.joints.len() } else { 0 }]
-                    .iter()
-                    .flat_map(|v| v.to_le_bytes()),
-            )
+            .chain(self.joints[..count].iter().flat_map(|v| v.to_le_bytes()))
     }
     pub fn encode(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(PROJECT_BYTES);
@@ -173,8 +196,9 @@ impl Character {
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
         let posed = match bytes.len() {
-            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => false,
-            PROJECT_BYTES if &bytes[..8] == MAGIC_POSED => true,
+            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => 0,
+            PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => 5,
+            PROJECT_BYTES if &bytes[..8] == MAGIC_FULL_POSE => 10,
             _ => return Err(Error::InvalidFile),
         };
         let payload_end = bytes.len() - 8;
@@ -195,7 +219,7 @@ impl Character {
                 .edit(Command::SetAppearance(*kind, *value))
                 .map_err(|_| Error::InvalidFile)?;
         }
-        if posed {
+        if posed > 0 {
             for (joint, pair) in Joint::ALL
                 .iter()
                 .zip(bytes[36..payload_end].as_chunks::<2>().0)
@@ -208,7 +232,7 @@ impl Character {
                     .map_err(|_| Error::InvalidFile)?;
             }
             // Exactly one canonical spelling of a neutral project.
-            if !character.posed() {
+            if character.pose_count() != posed {
                 return Err(Error::InvalidFile);
             }
         }
