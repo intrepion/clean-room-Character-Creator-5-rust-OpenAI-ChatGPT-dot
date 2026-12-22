@@ -1,0 +1,66 @@
+name: Geometry pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  geometry:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --manifest-path graphics/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path graphics/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path graphics/Cargo.toml --locked
+      - name: Wasm geometry compile
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --manifest-path graphics/Cargo.toml --locked --lib --target wasm32-unknown-unknown
+  glb-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: npm ci --ignore-scripts --prefix graphics/validation
+      - run: npm audit --audit-level=high --prefix graphics/validation
+      - name: Independent GLB validation and non-overwrite test
+        run: |
+          mkdir -p target/geometry-ci
+          cargo run --locked -q -p formwright-headless -- new target/geometry-ci/neutral.formwright
+          cargo run --locked -q -p formwright-headless -- new target/geometry-ci/variant.formwright
+          cargo run --locked -q -p formwright-headless -- set-morph target/geometry-ci/variant.formwright jaw-width -700
+          cargo run --locked -q -p formwright-headless -- set-appearance target/geometry-ci/variant.formwright skin 4
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_bust -- target/geometry-ci/neutral.formwright target/geometry-ci/neutral.glb
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_bust -- target/geometry-ci/variant.formwright target/geometry-ci/variant.glb
+          sha256sum target/geometry-ci/neutral.glb > target/geometry-ci/neutral.sha256
+          if cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_bust -- target/geometry-ci/variant.formwright target/geometry-ci/neutral.glb; then exit 1; fi
+          sha256sum -c target/geometry-ci/neutral.sha256
+          node graphics/validation/validate.mjs target/geometry-ci/neutral.glb target/geometry-ci/variant.glb > target/geometry-ci/validator.jsonl
+          cat target/geometry-ci/validator.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: original-bust-pilot
+          path: target/geometry-ci/
+  geometry-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+      - run: cargo +nightly-2026-12-18 llvm-cov --manifest-path graphics/Cargo.toml --locked --branch --json --output-path geometry-coverage.json
+      - run: python3 graphics/validation/check_coverage.py geometry-coverage.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: geometry-coverage
+          path: geometry-coverage.json

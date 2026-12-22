@@ -1,6 +1,6 @@
 # Formwright
 
-Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This initial **headless project foundation** is not yet a visual character editor. No mesh, renderer, GUI, mobile app, server or export is shipped yet.
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **headless and bust geometry pilot**, not yet a visual character editor. The original bust can be exported to GLB; full human anatomy, realistic eye/hair/clothing, renderer, GUI, mobile app and server remain unimplemented.
 
 ## Run the foundation
 
@@ -16,6 +16,16 @@ cargo run --locked -p formwright-headless -- replay fixtures/basic.replay
 ```
 
 `new` refuses an existing project. The project contains a versioned snapshot of 12 shape parameters and four appearance selections; the values are intent, not yet geometry. `inspect` prints all values and the canonical fingerprint. Work offline. Use a local filesystem supporting hard links and atomic rename (not a cloud-sync folder or network share). Keep copies of important work. If a crashed writer leaves a `.lock`, confirm no writer is active before removing that lock; don't delete or overwrite the project.
+
+## Export an original bust
+
+From the repository root after creating a project:
+
+```sh
+cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_bust -- person.formwright person.glb
+```
+
+The GLB is an independently validated static snapshot of a basic original head/neck/shoulders with eight active shape parameters and skin color. It deliberately does not yet meet photorealism or full-human acceptance. See [geometry pilot and diagnostic views](docs/geometry-pilot.md).
 
 ## Checks
 
