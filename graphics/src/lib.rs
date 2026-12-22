@@ -86,6 +86,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029) // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011) // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008) // alae
+        -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045) // paired nasal base recesses
         -0.012*g(yaw,eye,0.020)*g(y,1.666,0.011) // orbital recesses
         +0.008*g(yaw,eye,0.026)*g(y,brow_y,0.008) // brow ridge
         +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020) // cheek plane

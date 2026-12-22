@@ -196,3 +196,30 @@ fn original_brows_and_lips_follow_morphed_face_and_hair_palette() {
         part(&changed.parts, "Lips").material.color
     );
 }
+
+#[test]
+fn eye_aperture_has_a_broader_natural_lid_outline() {
+    let scene = character_scene(&Character::default()).unwrap();
+    let lids = part(&scene.parts, "Eyelid skin");
+    for eye in lids
+        .mesh
+        .positions
+        .chunks_exact(lids.mesh.positions.len() / 2)
+    {
+        let rim = &eye[..49];
+        let x_min = rim.iter().map(|p| p[0]).fold(f32::INFINITY, f32::min);
+        let x_max = rim.iter().map(|p| p[0]).fold(f32::NEG_INFINITY, f32::max);
+        let y_min = rim.iter().map(|p| p[1]).fold(f32::INFINITY, f32::min);
+        let y_max = rim.iter().map(|p| p[1]).fold(f32::NEG_INFINITY, f32::max);
+        assert!(x_max - x_min >= 0.024 && y_max - y_min >= 0.010);
+        let outside_y = if rim[0][0] > 0. {
+            rim[0][1] - rim[24][1]
+        } else {
+            rim[24][1] - rim[0][1]
+        };
+        assert!(
+            outside_y > 0.001,
+            "outer canthus must sit slightly higher: {outside_y}"
+        );
+    }
+}
