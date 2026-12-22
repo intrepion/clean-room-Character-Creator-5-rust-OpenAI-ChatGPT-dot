@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 5 default\n".to_vec(),
+        b"formwright-replay 6 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -242,4 +242,20 @@ fn distal_axis_requires_replay_v4() {
     )
     .unwrap();
     assert!(run(&dir, &["replay", "distal.txt"]).status.success());
+}
+
+#[test]
+fn finger_pose_requires_v5_replay() {
+    let dir = Scratch::new();
+    for version in [4, 5] {
+        fs::write(
+            dir.0.join("fingers.txt"),
+            format!("formwright-replay {version} default\njoint left-finger-curl 650\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "fingers.txt"]).status.success(),
+            version == 5
+        );
+    }
 }

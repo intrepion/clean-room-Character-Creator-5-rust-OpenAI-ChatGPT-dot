@@ -1,8 +1,9 @@
-//! Original fifteen-joint hierarchy and linear blend skinning metadata.
+//! Original thirty-five-joint hierarchy and linear blend skinning metadata.
 //! The neutral scene is the bind shape. All joint translations are in metres.
 use crate::{add, morph, sub, unit};
 use formwright_engine::{Character, Joint, Morph};
-pub(crate) const NAMES: [&str; 15] = [
+use std::collections::BTreeMap;
+pub(crate) const NAMES: [&str; 35] = [
     "Root",
     "Head",
     "Left shoulder",
@@ -18,20 +19,44 @@ pub(crate) const NAMES: [&str; 15] = [
     "Right wrist",
     "Left ankle",
     "Right ankle",
+    "Left thumb base",
+    "Left thumb tip",
+    "Left little base",
+    "Left little tip",
+    "Left ring base",
+    "Left ring tip",
+    "Left middle base",
+    "Left middle tip",
+    "Left index base",
+    "Left index tip",
+    "Right thumb base",
+    "Right thumb tip",
+    "Right little base",
+    "Right little tip",
+    "Right ring base",
+    "Right ring tip",
+    "Right middle base",
+    "Right middle tip",
+    "Right index base",
+    "Right index tip",
 ];
-const PARENT: [usize; 15] = [0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9, 3, 5, 8, 10];
+const PARENT: [usize; 35] = [
+    0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9, 3, 5, 8, 10, 11, 15, 11, 17, 11, 19, 11, 21, 11, 23, 12, 25,
+    12, 27, 12, 29, 12, 31, 12, 33,
+];
 #[derive(Clone, Copy)]
 pub(crate) struct Weights {
     pub joints: [u16; 4],
     pub values: [f32; 4],
 }
 pub(crate) struct Rig {
-    pub pivots: [[f32; 3]; 15],
-    pub rotations: [[f32; 4]; 15],
+    pub pivots: [[f32; 3]; 35],
+    pub rotations: [[f32; 4]; 35],
     height: f32,
     leg: f32,
     shoulder: f32,
     hip: f32,
+    digits: BTreeMap<[u32; 3], Weights>,
 }
 fn smooth(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
@@ -60,12 +85,12 @@ fn radians(c: &Character, j: Joint) -> f32 {
     (f32::from(c.joint(j)) * 0.1).to_radians()
 }
 impl Rig {
-    pub fn new(c: &Character) -> Self {
+    pub fn new(c: &Character, guides: &[crate::body::DigitGuide]) -> Self {
         let height = 1. + 0.10 * morph(c, Morph::Height);
         let leg = 0.08 * morph(c, Morph::LegLength);
         let shoulder = 1. + 0.13 * morph(c, Morph::ShoulderWidth);
         let hip = 1. + 0.16 * morph(c, Morph::HipWidth);
-        let pivots = [
+        let body_pivots = [
             [0., 0., 0.],
             [0., y(1.48, height, leg), -0.010],
             [-0.174 * shoulder, y(1.309, height, leg), 0.],
@@ -82,7 +107,7 @@ impl Rig {
             [-0.102 * hip, y(0.095, height, leg), 0.009],
             [0.102 * hip, y(0.095, height, leg), 0.009],
         ];
-        let rotations = [
+        let body_rotations = [
             [0., 0., 0., 1.],
             quaternion(1, radians(c, Joint::HeadYaw)),
             quaternion(2, -radians(c, Joint::LeftArmRaise)),
@@ -99,6 +124,41 @@ impl Rig {
             quaternion(0, -radians(c, Joint::LeftAnkleFlex)),
             quaternion(0, -radians(c, Joint::RightAnkleFlex)),
         ];
+        let mut pivots = [[0.; 3]; 35];
+        let mut rotations = [[0., 0., 0., 1.]; 35];
+        pivots[..15].copy_from_slice(&body_pivots);
+        rotations[..15].copy_from_slice(&body_rotations);
+        let mut digits = BTreeMap::new();
+        for (i, d) in guides.iter().enumerate() {
+            let id = 15 + 2 * i;
+            let wrist = PARENT[id] as u16;
+            let j = match (i < 5, i.is_multiple_of(5)) {
+                (true, true) => Joint::LeftThumbCurl,
+                (false, true) => Joint::RightThumbCurl,
+                (true, false) => Joint::LeftFingerCurl,
+                (false, false) => Joint::RightFingerCurl,
+            };
+            let axis = unit(crate::cross(sub(d.middle, d.root), [0., 0., 1.]));
+            let angle = radians(c, j);
+            pivots[id] = d.root;
+            pivots[id + 1] = d.middle;
+            for (bone, factor) in [(id, 0.65), (id + 1, 0.55)] {
+                let (s, c) = (angle * factor * 0.5).sin_cos();
+                rotations[bone] = [axis[0] * s, axis[1] * s, axis[2] * s, c];
+            }
+            for (k, p) in d.points.iter().enumerate() {
+                let (w, prox, dist) = match k / d.ring_len {
+                    0 => (0.20, 0.80, 0.),
+                    1 => (0., 0.50, 0.50),
+                    2 => (0., 0.10, 0.90),
+                    _ => (0., 0., 1.),
+                };
+                let values = [w, prox, dist, 0.];
+                let ids = [wrist, id as u16, id as u16 + 1, 0];
+                let joints = std::array::from_fn(|k| if values[k] == 0. { 0 } else { ids[k] });
+                digits.insert(p.map(f32::to_bits), Weights { joints, values });
+            }
+        }
         Self {
             pivots,
             rotations,
@@ -106,12 +166,16 @@ impl Rig {
             leg,
             shoulder,
             hip,
+            digits,
         }
     }
     fn y(&self, v: f32) -> f32 {
         y(v, self.height, self.leg)
     }
     pub fn weights(&self, source: [f32; 3]) -> Weights {
+        if let Some(&w) = self.digits.get(&source.map(f32::to_bits)) {
+            return w;
+        }
         let left = source[0] < 0.;
         let arm_joint = if left { 2 } else { 4 };
         let neck = smooth((source[1] - self.y(1.47)) / (self.y(1.54) - self.y(1.47)));
@@ -177,18 +241,17 @@ impl Rig {
         ]
     }
     pub fn node_json(&self, index: usize) -> String {
-        let child = match index {
-            0 => ",\"children\":[7,8,10]",
-            6 => ",\"children\":[2,3,5]",
-            7 => ",\"children\":[9]",
-            9 => ",\"children\":[11]",
-            2 => ",\"children\":[4]",
-            4 => ",\"children\":[6]",
-            3 => ",\"children\":[12]",
-            5 => ",\"children\":[13]",
-            8 => ",\"children\":[14]",
-            10 => ",\"children\":[15]",
-            _ => "",
+        let children = PARENT
+            .iter()
+            .enumerate()
+            .skip(1)
+            .filter(|(_, p)| **p == index)
+            .map(|(i, _)| (i + 1).to_string())
+            .collect::<Vec<_>>();
+        let child = if children.is_empty() {
+            String::new()
+        } else {
+            format!(",\"children\":[{}]", children.join(","))
         };
         format!(
             r#"{{"name":"{}","translation":{:?},"rotation":{:?}{child}}}"#,
@@ -262,11 +325,15 @@ impl Rig {
 
 /// Display and static export use the exact same linear skinning metadata as
 /// the rigged GLB. Neutral pose bypasses all transformations.
-pub(crate) fn apply_pose(parts: &mut [crate::Part], c: &Character) {
+pub(crate) fn apply_pose(
+    parts: &mut [crate::Part],
+    c: &Character,
+    guides: &[crate::body::DigitGuide],
+) {
     if Joint::ALL.into_iter().all(|j| c.joint(j) == 0) {
         return;
     }
-    let rig = Rig::new(c);
+    let rig = Rig::new(c, guides);
     for part in parts {
         for (p, n) in part.mesh.positions.iter_mut().zip(&mut part.mesh.normals) {
             let weights = rig.weights(anchor(part.material.name, *p, *n));

@@ -62,6 +62,14 @@ if mode == '--ears':
         draw.text((c*368+12,8),f'Ear relief | {a}°',fill='white')
     out.save(base/'ear-closeups.png')
     sys.exit(0)
+if mode == '--hand-pose':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','hand']):
+        for c,a in enumerate([0,45,160]):
+            out.paste(render(base/(p+'.glb'),a,.82,1700,.35),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | {a}°',fill='white')
+    out.save(base/'hand-pose.png')
+    sys.exit(0)
 if mode == '--hands':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,a in enumerate([0,45,160]):

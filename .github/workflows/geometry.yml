@@ -73,6 +73,8 @@ jobs:
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright right-wrist-flex 300
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-ankle-flex 250
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright spine-bend 200
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-finger-curl 650
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright right-thumb-curl 450
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/posed.glb
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_rigged -- target/geometry-ci/variant.formwright target/geometry-ci/posed-rigged.glb
           node graphics/validation/validate.mjs target/geometry-ci/posed.glb target/geometry-ci/posed-rigged.glb > target/geometry-ci/rigged-validator.jsonl

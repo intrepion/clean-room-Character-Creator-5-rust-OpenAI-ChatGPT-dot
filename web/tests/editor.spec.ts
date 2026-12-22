@@ -219,3 +219,22 @@ test('wrist ankle and spine bend persist in a v4 export',async({page},info)=>{
   await expect(page.locator('#joint-10')).toHaveValue('450');
   expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
 });
+
+test('finger and thumb controls roundtrip an articulated v5 GLB',async({page},info)=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#joint-15').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-18').press('End'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project.length).toBe(82);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHT5');
+  await writeFile(info.outputPath('fingers.glb'),await download(page,'#export'));
+  const rigged=await download(page,'#export-rigged');
+  await writeFile(info.outputPath('fingers-rigged.glb'),rigged);
+  await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#joint-15')).toHaveValue('900');
+  await expect(page.locator('#joint-18')).toHaveValue('650');
+  expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
+});

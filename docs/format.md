@@ -25,3 +25,8 @@ Version 4 adds left/right wrist flex (-450..450), left/right ankle flex
 (-250..300), and spine bend (-250..350). Magic FWRIGHT4, 74 bytes, checksum
 over preceding 66 bytes. Emitted only when a new axis is nonzero; otherwise
 the exact older canonical format is used. Replay version 4 permits all 15 axes.
+
+Version 5 adds left/right finger curl (0..900) and left/right thumb curl
+(0..650), in that order, after the 15 v4 values. Magic FWRIGHT5, 82 bytes,
+checksum over the same payload convention. If all four new values are
+zero, the exact older canonical format is used. Replay v5 permits all 19 axes.

@@ -118,3 +118,74 @@ fn distal_joints_bend_hand_and_foot_independently() {
         assert!(json.contains(name));
     }
 }
+
+#[test]
+fn hand_curl_moves_the_digits_not_the_other_hand() {
+    let neutral = formwright_geometry::character_scene(&Character::default()).unwrap();
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftFingerCurl, 650))
+        .unwrap();
+    let posed = formwright_geometry::character_scene(e.character()).unwrap();
+    let mut moved = 0;
+    for (p, q) in neutral.parts[0]
+        .mesh
+        .positions
+        .iter()
+        .zip(&posed.parts[0].mesh.positions)
+    {
+        if p[0] > 0. || p[1] > 1.0 || p[1] < 0.65 {
+            assert_eq!(p, q);
+        }
+        if p[0] < -0.3 && p[1] < 0.84 && (q[2] - p[2]).abs() > 0.015 {
+            moved += 1;
+        }
+    }
+    assert!(moved > 100, "moved {moved}");
+    let rig = rigged_character_glb(e.character()).unwrap();
+    let len = u32::from_le_bytes(rig[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&rig[20..20 + len]).unwrap();
+    for name in [
+        "Left index base",
+        "Left index tip",
+        "Right thumb base",
+        "Right thumb tip",
+    ] {
+        assert!(json.contains(name));
+    }
+}
+
+#[test]
+fn both_thumb_controls_remain_local_under_extreme_morphs() {
+    use formwright_engine::Morph;
+    let mut e = Editor::default();
+    for (m, v) in [
+        (Morph::Height, 1000),
+        (Morph::LegLength, -1000),
+        (Morph::ShoulderWidth, 1000),
+        (Morph::BodyMass, -1000),
+    ] {
+        e.apply(Command::SetMorph(m, v)).unwrap();
+    }
+    let neutral = formwright_geometry::character_scene(e.character()).unwrap();
+    for (joint, sign) in [(Joint::LeftThumbCurl, -1.), (Joint::RightThumbCurl, 1.)] {
+        e.apply(Command::SetJoint(joint, 650)).unwrap();
+        let posed = formwright_geometry::character_scene(e.character()).unwrap();
+        let mut moving = 0;
+        for (p, q) in neutral.parts[0]
+            .mesh
+            .positions
+            .iter()
+            .zip(&posed.parts[0].mesh.positions)
+        {
+            if p[0] * sign < 0. {
+                assert_eq!(p, q);
+            }
+            if (p[2] - q[2]).abs() > 0.004 {
+                moving += 1;
+            }
+            assert!(q.iter().all(|v| v.is_finite()));
+        }
+        assert!(moving > 20, "moving thumb vertices: {moving}");
+        e.apply(Command::SetJoint(joint, 0)).unwrap();
+    }
+}

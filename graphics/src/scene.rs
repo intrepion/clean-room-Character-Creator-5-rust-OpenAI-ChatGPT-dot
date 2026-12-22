@@ -1,6 +1,6 @@
 //! Original ocular geometry with distinct sclera, iris, pupil and lids. This
 //! pilot renders the eyes in the standing control cage, not a finished face.
-use crate::{Mesh, add, cross, g, morph, skin_color, standing_body, sub, unit, vertical_position};
+use crate::{Mesh, add, cross, g, morph, skin_color, sub, unit, vertical_position};
 use formwright_engine::{Appearance, Character, Morph};
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
@@ -409,8 +409,8 @@ fn face_landmarks(
     );
     Some([brows, lips])
 }
-pub fn character_scene(character: &Character) -> Option<Scene> {
-    let skin = standing_body(character);
+fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGuide>)> {
+    let (skin, guides) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
     let mut sclera = part("Sclera", [0.91, 0.86, 0.80], 0.25);
     // Linear RGB palette: hazel/brown, blue, grey, green, amber, dark brown.
@@ -467,8 +467,12 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
     parts.extend(landmarks);
     parts.extend(garments);
     parts.push(hair);
-    crate::pose::apply_pose(&mut parts, character);
-    Some(Scene { parts })
+    Some((Scene { parts }, guides))
+}
+pub fn character_scene(character: &Character) -> Option<Scene> {
+    let (mut scene, guides) = bind_scene(character)?;
+    crate::pose::apply_pose(&mut scene.parts, character, &guides);
+    Some(scene)
 }
 
 /// Export scene of independently editable material primitives. All names are
@@ -481,7 +485,7 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))
 }
-/// Export a fifteen-joint skinned character using the neutral bind geometry
+/// Export a thirty-five-joint skinned character using the neutral bind geometry
 /// and the authored joint rotations. Static snapshot export remains separate.
 pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
     let mut rest = formwright_engine::Editor::new(character.clone());
@@ -489,8 +493,8 @@ pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
         rest.apply(formwright_engine::Command::SetJoint(joint, 0))
             .expect("neutral joint is in range");
     }
-    let rig = crate::pose::Rig::new(character);
-    character_scene(rest.character()).map(|scene| {
+    bind_scene(rest.character()).map(|(scene, guides)| {
+        let rig = crate::pose::Rig::new(character, &guides);
         encode_parts_inner(
             "Formwright original skeleton",
             "Original rigged character",
@@ -636,13 +640,18 @@ fn encode_parts_inner(
             data.len() - offset
         ));
         accessors.push(format!(
-            r#"{{"bufferView":{inverse},"componentType":5126,"count":15,"type":"MAT4"}}"#
+            r#"{{"bufferView":{inverse},"componentType":5126,"count":{},"type":"MAT4"}}"#,
+            crate::pose::NAMES.len()
         ));
-        let nodes = (0..15)
+        let nodes = (0..crate::pose::NAMES.len())
             .map(|i| rig.node_json(i))
             .collect::<Vec<_>>()
             .join(",");
-        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+        let joint_nodes = (1..=crate::pose::NAMES.len())
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[{joint_nodes}]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     } else {
         write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     }
