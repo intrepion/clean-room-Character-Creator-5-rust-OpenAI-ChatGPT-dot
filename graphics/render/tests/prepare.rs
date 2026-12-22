@@ -1,0 +1,81 @@
+use formwright_engine::{Appearance, Character, Command, Editor};
+use formwright_geometry::character_scene;
+use formwright_render::{Camera, prepare};
+#[test]
+fn draw_vertices_and_indices_match_scene_and_change_with_material() {
+    let scene = character_scene(&Character::default()).unwrap();
+    let p = prepare(&scene).unwrap();
+    let v: usize = scene.parts.iter().map(|p| p.mesh.positions.len()).sum();
+    let i: usize = scene.parts.iter().map(|p| p.mesh.indices.len()).sum();
+    assert_eq!(p.vertices.len(), v * 36);
+    assert_eq!(p.indices.len(), i * 4);
+    assert_eq!(p.index_count as usize, i);
+    assert!(
+        p.indices
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|v4| (u32::from_le_bytes(*v4) as usize) < v)
+    );
+    let mut e = Editor::default();
+    e.apply(Command::SetAppearance(Appearance::Eyes, 1))
+        .unwrap();
+    let new = prepare(&character_scene(e.character()).unwrap()).unwrap();
+    assert_eq!(p.indices, new.indices);
+    assert!(p.vertices != new.vertices);
+}
+#[test]
+fn camera_validates_and_bounds_aspect_and_distance() {
+    let c = Camera::default();
+    let a = c.uniform(640, 480).unwrap();
+    assert!(a.iter().all(|x| x.is_finite()));
+    assert!(c.uniform(0, 1).is_none());
+    assert!(c.uniform(1, 0).is_none());
+    let b = Camera {
+        yaw: 1.,
+        pitch: 100.,
+        distance: -1.,
+        ..c
+    }
+    .uniform(640, 480)
+    .unwrap();
+    assert_ne!(a, b);
+    assert!(b.iter().all(|x| x.is_finite()));
+    assert!(Camera { yaw: f32::NAN, ..c }.uniform(640, 480).is_none());
+}
+
+#[test]
+fn malformed_scene_is_rejected_without_upload() {
+    let empty = formwright_geometry::Scene { parts: vec![] };
+    assert!(prepare(&empty).is_none());
+    let original = character_scene(&Character::default()).unwrap();
+    let mut scene = original.clone();
+    scene.parts[0].mesh.normals.pop();
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].mesh.indices.pop();
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].mesh.indices[0] = u32::MAX;
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].material.color[0] = 1.1;
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].mesh.positions[0][0] = f32::NAN;
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    for p in &mut scene.parts {
+        p.mesh.indices.clear();
+    }
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].mesh.indices.resize(6_000_001, 0);
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].material.color[0] = f32::NAN;
+    assert!(prepare(&scene).is_none());
+    let mut scene = original;
+    scene.parts[0].mesh.positions.resize(1_000_001, [0.; 3]);
+    assert!(prepare(&scene).is_none());
+}

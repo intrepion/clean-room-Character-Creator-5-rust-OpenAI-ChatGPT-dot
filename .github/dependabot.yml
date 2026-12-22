@@ -16,3 +16,7 @@ updates:
     directory: "/graphics/validation"
     schedule:
       interval: weekly
+  - package-ecosystem: cargo
+    directory: "/graphics/render"
+    schedule:
+      interval: weekly
