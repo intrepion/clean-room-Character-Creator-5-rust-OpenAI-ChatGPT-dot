@@ -79,3 +79,33 @@ fn malformed_scene_is_rejected_without_upload() {
     scene.parts[0].mesh.positions.resize(1_000_001, [0.; 3]);
     assert!(prepare(&scene).is_none());
 }
+
+#[test]
+fn hair_tint_matches_shared_export_multiplier_without_new_vertex_stride() {
+    let scene = character_scene(&Character::default()).unwrap();
+    let prepared = prepare(&scene).unwrap();
+    let mut start = 0;
+    for part in &scene.parts {
+        for (i, &uv) in part.mesh.uvs.iter().enumerate() {
+            let tint = part.material.vertex_tint(uv);
+            let color = std::array::from_fn::<_, 3, _>(|k| {
+                part.material.color[k] * (f32::from(tint[k]) / 255.)
+            });
+            let at = (start + i) * 36 + 24;
+            let data = prepared.vertices[at..at + 12].as_chunks::<4>().0;
+            assert_eq!(
+                data.iter()
+                    .map(|b| f32::from_le_bytes(*b))
+                    .collect::<Vec<_>>(),
+                color
+            );
+        }
+        start += part.mesh.positions.len();
+    }
+    let mut malformed = scene.clone();
+    malformed.parts[0].mesh.uvs.pop();
+    assert!(prepare(&malformed).is_none());
+    let mut malformed = scene;
+    malformed.parts[0].mesh.uvs[0][0] = f32::NAN;
+    assert!(prepare(&malformed).is_none());
+}
