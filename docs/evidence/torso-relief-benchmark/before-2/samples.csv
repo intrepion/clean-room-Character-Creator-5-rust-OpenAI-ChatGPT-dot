@@ -1,0 +1,10 @@
+fixture,operation,samples,median_ns,p95_ns
+neutral,scene,120,3810025,3871233
+neutral,static_glb,120,4442819,4683530
+neutral,rigged_glb,120,4994157,5137033
+common,scene,120,4802197,4846239
+common,static_glb,120,5549994,5668828
+common,rigged_glb,120,5086574,5164158
+hands,scene,120,4798531,4856030
+hands,static_glb,120,5495243,5574743
+hands,rigged_glb,120,5043615,5133241

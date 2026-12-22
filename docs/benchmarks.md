@@ -146,3 +146,21 @@ Three serial alternating rounds, 86909db shared skin anchor revision vs touched-
 | hands / rigged_glb | 5.855 / 5.974 | 4.862 / 4.954 | -17.0% |
 
 [Raw results](evidence/garment-hems-opt-benchmark/) preserve every measured fixture and process metric. All exact skin anchors and geometry remain intact.
+
+## Broad torso relief
+
+Three serial alternating release runs, original ear/mouth parent 6a1b1ae versus torso surface relief. No topology or dependency changes.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.810 / 3.871 | 3.794 / 3.866 | -0.4% |
+| neutral / static_glb | 4.387 / 4.468 | 4.339 / 4.429 | -1.1% |
+| neutral / rigged_glb | 5.014 / 5.096 | 5.049 / 5.111 | +0.7% |
+| common / scene | 4.802 / 4.846 | 4.818 / 4.879 | +0.3% |
+| common / static_glb | 5.550 / 5.654 | 5.523 / 5.629 | -0.5% |
+| common / rigged_glb | 5.063 / 5.154 | 5.057 / 5.150 | -0.1% |
+| hands / scene | 4.801 / 4.856 | 4.820 / 4.867 | +0.4% |
+| hands / static_glb | 5.525 / 5.590 | 5.476 / 5.605 | -0.9% |
+| hands / rigged_glb | 5.043 / 5.133 | 5.049 / 5.155 | +0.1% |
+
+[Raw results](evidence/torso-relief-benchmark/) record deterministic fixtures and process metrics.

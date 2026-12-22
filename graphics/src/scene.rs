@@ -592,10 +592,12 @@ pub(crate) fn encode_parts<'a>(
         None,
     )
 }
+type MeshPartRef<'a> = (&'a Mesh, &'a Material, Option<&'a [[u8; 4]]>);
+
 fn encode_parts_inner(
     generator: &str,
     name: &str,
-    parts: Vec<(&Mesh, &Material, Option<&[[u8; 4]]>)>,
+    parts: Vec<MeshPartRef<'_>>,
     rig: Option<&crate::pose::Rig>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
