@@ -81,7 +81,8 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     let brow_y = 1.682 + morph(character, Morph::BrowHeight) * 0.009;
     let nose_w = 0.015 * (1.0 + morph(character, Morph::NoseWidth) * 0.32);
     // Facial landmarks are embedded in the continuous front surface. The
-    // separate eyeball meshes, mouth cavity and distinct pinna topology are later work.
+    // separate eyeball meshes are exported by scene; a true mouth cavity
+    // and distinct pinna topology are later work.
     let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029) // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011) // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008) // alae
@@ -99,7 +100,18 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         + 0.18 * morph(character, Morph::HeadWidth) * head_weight
         + 0.23 * morph(character, Morph::JawWidth) * jaw_weight
         + 0.25 * morph(character, Morph::ShoulderWidth) * shoulder_weight;
-    let ear = sin * g(cos, -0.14, 0.19) * (0.014 * g(y, 1.653, 0.024) - 0.005 * g(y, 1.647, 0.010));
+    // Original ear relief on the lateral skull: a tilted oval helix,
+    // recessed concha, inner antihelix ridge, front tragus and softer lobe.
+    // The continuous head atlas is preserved; there is no open ear canal.
+    let v = (y - 1.650) / 0.031;
+    let u = (cos + 0.16 + 0.07 * v) / 0.20;
+    let radius = (u * u + v * v).sqrt();
+    let ear = sin
+        * (0.012 * g(radius, 0.0, 0.90) + 0.021 * g(radius, 0.78, 0.22)
+            - 0.004 * g(radius, 0.0, 0.32)
+            + 0.007 * g(u, -0.29, 0.20) * g(v, 0.30, 0.36)
+            + 0.012 * g(u, 0.56, 0.22) * g(v, -0.17, 0.21)
+            + 0.009 * g(u, 0.03, 0.32) * g(v, -0.99, 0.28));
     [
         x * width + ear,
         vertical_position(character, y),

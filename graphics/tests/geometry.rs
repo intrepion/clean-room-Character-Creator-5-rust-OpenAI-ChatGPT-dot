@@ -100,3 +100,36 @@ fn glb_is_versioned_and_changes_with_project() {
     assert_ne!(a, glb(editor.character()));
     assert_eq!(a, glb(&Character::default()));
 }
+
+#[test]
+fn ear_helix_surrounds_a_recessed_concha_on_both_sides() {
+    let mesh = bust(&Character::default());
+    // Compare the lateral relief at the ear centre, upper/lower helix and
+    // adjacent unraised cheek. Small windows follow the authored head profile.
+    for sign in [-1., 1.] {
+        let at = |y: f32, z: f32| -> f32 {
+            mesh.positions
+                .iter()
+                .filter(|p| {
+                    (p[1] - y).abs() < 0.004 && (p[2] - z).abs() < 0.007 && sign * p[0] > 0.
+                })
+                .map(|p| sign * p[0])
+                .fold(0., f32::max)
+        };
+        let concha = at(1.650, -0.015);
+        let helix_upper = at(1.672, -0.020);
+        let helix_lower = at(1.628, -0.010);
+        assert!(
+            helix_upper > concha + 0.004,
+            "upper helix {helix_upper} concha {concha}"
+        );
+        assert!(
+            helix_lower > concha + 0.003,
+            "lower helix {helix_lower} concha {concha}"
+        );
+        assert!(
+            concha > at(1.650, 0.030),
+            "ear relief must project outside cheek"
+        );
+    }
+}
