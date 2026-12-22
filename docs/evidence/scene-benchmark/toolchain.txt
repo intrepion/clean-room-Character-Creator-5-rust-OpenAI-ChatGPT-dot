@@ -1,0 +1,9 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+Linux 7.3.0-11-1-ARCH aarch64
+Architecture:                            aarch64
+CPU(s):                                  10
+On-line CPU(s) list:                     0-9
+Model name:                              Icestorm-M1-Pro
+CPU(s) scaling MHz:                      100%
+Model name:                              Firestorm-M1-Pro
+CPU(s) scaling MHz:                      100%

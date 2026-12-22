@@ -82,3 +82,7 @@ python scripts/check_coverage.py target/coverage.json
 Clean generated compiler output with `cargo clean` (preserve projects, fixtures, sources and lockfiles). There is no published native executable yet. See [design](docs/design.md), [testing](docs/testing.md), [architecture](docs/adr/0001-engine-first.md), [format](docs/format.md) and [research provenance](docs/research.md).
 
 Code MIT. Original bundled artwork is intended to be CC0; no character art has been distributed yet. User-created work remains the user's.
+
+## Performance measurements
+
+See [reproducible geometry and export benchmarks](docs/benchmarks.md).
