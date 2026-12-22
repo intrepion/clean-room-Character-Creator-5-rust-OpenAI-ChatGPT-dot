@@ -231,6 +231,7 @@ fn encode_glb(character: &Character, mesh: &Mesh, label: &str, name: &str) -> Ve
 mod body;
 pub use body::standing_body;
 
+mod outfit;
 mod scene;
 pub use scene::{Material, Part, Scene, character_glb, character_scene};
 

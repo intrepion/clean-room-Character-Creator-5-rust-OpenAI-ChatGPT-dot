@@ -37,6 +37,7 @@ function update(text?:string){
   }
   field<HTMLSelectElement>('skin').value=String(model.appearance(0));
   field<HTMLSelectElement>('eyes').value=String(model.appearance(1));
+  field<HTMLSelectElement>('outfit').value=String(model.appearance(3));
   if(dirty())window.addEventListener('beforeunload',preventLoss);
   else window.removeEventListener('beforeunload',preventLoss);
   message(text??(dirty()?'Unsaved changes':'Project ready'));
@@ -215,7 +216,7 @@ async function main(){
     range.addEventListener('input',()=>{field<HTMLOutputElement>('value-'+index).value=range.value;});
     range.addEventListener('change',()=>{model.set_morph(index,Number(range.value));update();});
   }
-  for(const [id,index] of [['skin',0],['eyes',1]] as const){
+  for(const [id,index] of [['skin',0],['eyes',1],['outfit',3]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});
   }
   field('undo').addEventListener('click',()=>{model.undo();update();});

@@ -77,3 +77,29 @@ test('default renderer and same-origin conflict protects a newer save', async({p
   expect((await download(stale,'#project'))[32]).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('fitted outfit controls change actual displayed geometry and preserve selected style',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const neutral=await canvas.screenshot({path:info.outputPath('outfit-jersey.png')});
+  await changedFrame(page,()=>page.locator('#outfit').selectOption('1'));
+  const long=await canvas.screenshot({path:info.outputPath('outfit-long-sleeve.png')});
+  expect(long.equals(neutral)).toBe(false);
+  await changedFrame(page,()=>page.locator('#outfit').selectOption('2'));
+  const shorts=await canvas.screenshot({path:info.outputPath('outfit-shorts.png')});
+  expect(shorts.equals(long)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await expect(page.locator('#outfit')).toHaveValue('1');
+  await changedFrame(page,()=>page.locator('#redo').click());
+  await expect(page.locator('#outfit')).toHaveValue('2');
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project[35]).toBe(2);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#outfit')).toHaveValue('2');
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  const glb=await download(page,'#export');
+  await writeFile(info.outputPath('outfit.glb'),glb);
+});

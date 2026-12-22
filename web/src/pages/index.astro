@@ -29,6 +29,7 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
       <fieldset><legend>Appearance</legend>
         <label for="skin">Skin</label><select id="skin">{Array.from({length:8},(_,i)=><option value={i}>Skin {i+1}</option>)}</select>
         <label for="eyes">Eyes</label><select id="eyes">{Array.from({length:6},(_,i)=><option value={i}>Eyes {i+1}</option>)}</select>
+        <label for="outfit">Outfit</label><select id="outfit"><option value="0">Studio jersey and trousers</option><option value="1">Long sleeve and trousers</option><option value="2">Sleeveless top and shorts</option></select>
       </fieldset>
       <fieldset><legend>Project</legend>
         <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="project">Download project</button></div>
@@ -41,7 +42,7 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         </div>
         <p id="state" role="status" aria-live="polite">Loading project…</p>
       </fieldset>
-      <p class="notice">Original anatomical pilot. Hair, fitted clothing, detailed anatomy and Blender verification are in progress.</p>
+      <p class="notice">Original anatomical pilot. Original fitted garment pilot. Hair, detailed anatomy, cloth simulation and Blender verification are in progress.</p>
     </aside>
   </main>
   <noscript>Formwright requires WebAssembly and JavaScript to run.</noscript>
