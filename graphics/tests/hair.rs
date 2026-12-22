@@ -97,3 +97,55 @@ fn scalp_stays_on_morphed_head_and_preserves_preset_topology() {
         }
     }
 }
+
+#[test]
+fn hairline_clips_the_atlas_at_interpolated_edges_and_clears_ear_rim() {
+    let mut editor = Editor::default();
+    for style in 0..Appearance::Hair.count() {
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, style))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let hair = hair(&scene.parts);
+        // The clipped shell must not introduce degenerate triangles or
+        // retain vertices that are no longer referenced after clipping.
+        let mut used = vec![false; hair.mesh.positions.len()];
+        for t in hair.mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|i| i as usize);
+            assert!(a != b && b != c && c != a);
+            for i in [a, b, c] {
+                used[i] = true;
+            }
+            let [p, q, r] = [a, b, c].map(|i| hair.mesh.positions[i]);
+            let u = std::array::from_fn::<_, 3, _>(|i| q[i] - p[i]);
+            let v = std::array::from_fn::<_, 3, _>(|i| r[i] - p[i]);
+            let area = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            assert!(area.iter().map(|v| v * v).sum::<f32>() > 1e-26);
+        }
+        assert!(used.into_iter().all(|x| x));
+        let interpolated = hair
+            .mesh
+            .uvs
+            .iter()
+            .filter(|uv| {
+                let v = uv[1] * 72.;
+                (v - v.round()).abs() > 0.001
+            })
+            .count();
+        assert!(
+            interpolated > 20,
+            "style {style} uses only uncut grid rows: {interpolated}"
+        );
+        assert!(
+            hair.mesh
+                .positions
+                .iter()
+                .all(|p| !(p[0].abs() > 0.075 && (p[2] + 0.015).abs() < 0.012 && p[1] < 1.684)),
+            "style {style} covers the ear rim"
+        );
+    }
+}
