@@ -1,0 +1,25 @@
+:root{color-scheme:dark;background:#181f2a;color:#e0eef2;font-family:system-ui,sans-serif;font-size:16px;}
+*{box-sizing:border-box}
+body{margin:0;min-width:280px}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.2rem;background:#101823;border-bottom:1px solid #354552}
+header strong{display:block;font-size:1.2rem;letter-spacing:.08em;color:#a8e6dd}
+header span,header p,.hint,.notice{font-size:.85rem;color:#b4c4ce;margin:.25rem 0 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);height:calc(100dvh - 73px);min-height:380px}
+.viewport{position:relative;background:#242b35;display:flex;flex-direction:column;min-height:0;min-width:0}
+canvas{display:block;width:100%;flex:1;min-height:0;touch-action:none;outline:none}
+canvas:focus-visible{outline:3px solid #88e8e0;outline-offset:-3px}
+.hint{padding:.55rem 1rem;background:#141c27;margin:0}
+.camera{display:flex;gap:.5rem;padding:.55rem;background:#141c27;justify-content:center;flex-wrap:wrap}
+.panel{background:#171f2a;border-left:3px solid #72c9c2;padding:.85rem;overflow:auto}
+fieldset{margin:0 0 .85rem;padding:.7rem;border:1px solid #354552;border-radius:5px;min-width:0}
+legend{color:#a8e6dd;font-weight:650;letter-spacing:.025em;padding:0 .35rem}
+.shape{display:grid;grid-template-columns:minmax(95px,1.1fr) minmax(66px,1fr) 3.2rem;align-items:center;gap:.5rem;margin:.42rem 0;font-size:.82rem}
+input[type=range]{width:100%;accent-color:#72c9c2}
+output{text-align:right;color:#a8e6dd;font-variant-numeric:tabular-nums}
+select,button{font:inherit;color:#e0eef2;background:#263544;border:1px solid #506572;border-radius:4px;padding:.55rem .75rem}
+select{display:block;width:100%;margin:.25rem 0 .7rem}
+button:hover{background:#354957}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #88e8e0;outline-offset:2px}
+.actions{display:flex;gap:.45rem;flex-wrap:wrap}
+#state{min-height:1.5rem;font-size:.86rem;color:#a8e6dd;margin-bottom:0}
+.notice{line-height:1.5}
+@media(max-width:720px){main{display:flex;flex-direction:column;height:auto}.viewport{height:clamp(330px,60dvh,520px)}.panel{border-left:0;border-top:3px solid #72c9c2;overflow:visible}.shape{font-size:.95rem}header{flex-wrap:wrap}}
