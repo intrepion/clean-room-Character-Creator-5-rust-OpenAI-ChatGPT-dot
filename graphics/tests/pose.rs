@@ -1,3 +1,4 @@
+mod common;
 use formwright_engine::{Character, Command, Editor, Joint, Morph};
 use formwright_geometry::{character_glb, character_scene};
 #[test]
@@ -123,7 +124,30 @@ fn fitted_shells_keep_the_same_rotated_skin_anchor_when_posed() {
             })
             .collect();
         for (p, q) in old.mesh.positions.iter().zip(&new.mesh.positions) {
-            let i = map[&p.map(f32::to_bits)];
+            let Some(&i) = map.get(&p.map(f32::to_bits)) else {
+                assert_eq!(name, "Fitted top");
+                let (a, b, t) = common::clipped_anchor(old_skin, *p, clearance)
+                    .expect("valid clipped bind edge");
+                let body = std::array::from_fn::<_, 3, _>(|j| {
+                    new_skin.positions[a][j]
+                        + (new_skin.positions[b][j] - new_skin.positions[a][j]) * t
+                });
+                let normal = std::array::from_fn::<_, 3, _>(|j| {
+                    new_skin.normals[a][j] + (new_skin.normals[b][j] - new_skin.normals[a][j]) * t
+                });
+                let projection = (0..3).map(|j| (q[j] - body[j]) * normal[j]).sum::<f32>();
+                assert!(
+                    projection > clearance * 0.5 && projection < clearance * 1.3,
+                    "clipped neckline clearance {projection}"
+                );
+                let expected = std::array::from_fn::<_, 3, _>(|j| body[j] + clearance * normal[j]);
+                let error = (0..3)
+                    .map(|j| (q[j] - expected[j]).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!(error < 0.0015, "clipped posed edge detached {error}");
+                continue;
+            };
             let offset = std::array::from_fn::<_, 3, _>(|j| q[j] - new_skin.positions[i][j]);
             let projection = offset
                 .iter()

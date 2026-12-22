@@ -1,8 +1,9 @@
 //! Authored fitted garment panels over the continuous deformed control cage.
 //! The topology is inherited from the body, with positive normal clearance.
 //! Not simulated cloth: draping, wrinkles, thickness at hems and rigging remain.
-use crate::{Material, Mesh, Part, standing_body};
+use crate::{Material, Mesh, Part, standing_body, unit};
 use formwright_engine::{Appearance, Character};
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy)]
@@ -44,6 +45,7 @@ fn panel_mesh(
     reference: &Mesh,
     clearance: f32,
     select: impl Fn([f32; 3]) -> bool,
+    distance: impl Fn([f32; 3]) -> f32,
 ) -> Mesh {
     assert_eq!(body.positions.len(), reference.positions.len());
     assert_eq!(body.indices, reference.indices);
@@ -54,6 +56,8 @@ fn panel_mesh(
         indices: Vec::new(),
     };
     let mut mapped = vec![u32::MAX; body.positions.len()];
+    let distances: Vec<_> = reference.positions.iter().copied().map(distance).collect();
+    let mut edges = BTreeMap::<(u32, u32), u32>::new();
     for triangle in body.indices.as_chunks::<3>().0 {
         if !triangle
             .iter()
@@ -61,18 +65,57 @@ fn panel_mesh(
         {
             continue;
         }
-        for &index in triangle {
-            let i = index as usize;
-            if mapped[i] == u32::MAX {
-                mapped[i] = mesh.positions.len() as u32;
-                let p = body.positions[i];
-                let n = body.normals[i];
-                mesh.positions
-                    .push(std::array::from_fn(|j| p[j] + n[j] * clearance));
-                mesh.normals.push(n);
-                mesh.uvs.push(body.uvs[i]);
+        let mut polygon = [0u32; 4];
+        let mut count = 0usize;
+        for j in 0..3 {
+            let a = triangle[j];
+            let b = triangle[(j + 1) % 3];
+            let da = distances[a as usize];
+            let db = distances[b as usize];
+            if da >= 0. {
+                let i = a as usize;
+                if mapped[i] == u32::MAX {
+                    mapped[i] = mesh.positions.len() as u32;
+                    let p = body.positions[i];
+                    let n = body.normals[i];
+                    mesh.positions
+                        .push(std::array::from_fn(|j| p[j] + n[j] * clearance));
+                    mesh.normals.push(n);
+                    mesh.uvs.push(body.uvs[i]);
+                }
+                polygon[count] = mapped[i];
+                count += 1;
             }
-            mesh.indices.push(mapped[i]);
+            if (da >= 0.) != (db >= 0.) {
+                let (a, b) = (a.min(b), a.max(b));
+                polygon[count] = *edges.entry((a, b)).or_insert_with(|| {
+                    let (a, b) = (a as usize, b as usize);
+                    let t = (distances[a] / (distances[a] - distances[b])).clamp(0.0001, 0.9999);
+                    let pa = body.positions[a];
+                    let pb = body.positions[b];
+                    let na = body.normals[a];
+                    let nb = body.normals[b];
+                    let p = std::array::from_fn(|j| {
+                        let x = pa[j] + na[j] * clearance;
+                        let y = pb[j] + nb[j] * clearance;
+                        x + (y - x) * t
+                    });
+                    let n = unit(std::array::from_fn(|j| na[j] + (nb[j] - na[j]) * t));
+                    let uv = std::array::from_fn(|j| {
+                        body.uvs[a][j] + (body.uvs[b][j] - body.uvs[a][j]) * t
+                    });
+                    let id = mesh.positions.len() as u32;
+                    mesh.positions.push(p);
+                    mesh.normals.push(n);
+                    mesh.uvs.push(uv);
+                    id
+                });
+                count += 1;
+            }
+        }
+        for j in 1..count.saturating_sub(1) {
+            mesh.indices
+                .extend([polygon[0], polygon[j], polygon[j + 1]]);
         }
     }
     mesh
@@ -86,17 +129,34 @@ pub(crate) fn reference_body() -> &'static Mesh {
 pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
     let reference = reference_body();
     let outfit = OUTFITS[character.appearance(Appearance::Outfit) as usize];
-    let top = panel_mesh(body, reference, 0.008, |[x, y, _]| {
-        y <= outfit.collar
-            && if x.abs() <= 0.18 {
+    let top = panel_mesh(
+        body,
+        reference,
+        0.008,
+        |[x, y, _]| {
+            if x.abs() <= 0.18 {
                 y >= 1.02
             } else {
                 y >= outfit.sleeve
             }
-    });
-    let pants = panel_mesh(body, reference, 0.004, |[x, y, _]| {
-        x.abs() <= 0.18 && y <= 1.065 && y >= outfit.pants_hem
-    });
+        },
+        |[x, y, z]| {
+            // A shallow crew neckline wraps up over both shoulders and
+            // dips at the front, rather than cutting the body horizontally.
+            let lateral = ((x.abs() - 0.035) / 0.075).clamp(0., 1.);
+            let shoulder = lateral * lateral * (3. - 2. * lateral);
+            let forward = (z / 0.065).clamp(0., 1.);
+            let collar = outfit.collar + 0.040 * shoulder - 0.015 * (1. - shoulder) * forward;
+            collar - y
+        },
+    );
+    let pants = panel_mesh(
+        body,
+        reference,
+        0.004,
+        |[x, y, _]| x.abs() <= 0.18 && y <= 1.065 && y >= outfit.pants_hem,
+        |_| 1.,
+    );
     [
         Part {
             tints: None,
