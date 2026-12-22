@@ -1,5 +1,6 @@
 ---
 import '../styles/studio.css';
+const base=import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','Jaw width','Nose width','Eye spacing','Brow height','Chin depth','Body mass','Leg length'];
 ---
 <!doctype html>
@@ -8,12 +9,13 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith("/") ? "" : "/") + "icon.svg"}>
+  <link rel="manifest" href={base+"manifest.webmanifest"}>
   <meta name="theme-color" content="#182231">
   <title>Formwright — Character studio</title>
   <meta name="description" content="An original, offline-first character design studio.">
 </head>
 <body>
-  <header><div><strong>Formwright</strong><span>Character studio · early pilot</span></div><p id="backend" role="status">Loading renderer…</p></header>
+  <header><div><strong>Formwright</strong><span>Character studio · early pilot</span></div><div class="status-stack"><p id="backend" role="status">Loading renderer…</p><p id="offline-state" role="status">Preparing offline access…</p></div></header>
   <main>
     <section aria-label="Character viewport" class="viewport">
       <canvas id="viewport" tabindex="0" aria-label="3D character. Use arrow keys to orbit, Page Up and Page Down to zoom."></canvas>
@@ -30,6 +32,13 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
       </fieldset>
       <fieldset><legend>Project</legend>
         <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="project">Download project</button></div>
+        <label for="import-file" class="import-label">Open a project file</label>
+        <input id="import-file" type="file" accept=".formwright,application/octet-stream" />
+        <div id="import-pending" hidden>
+          <p>Opening this file replaces unsaved edits. Download a copy first if needed.</p>
+          <button type="button" id="import-confirm">Open and replace edits</button>
+          <button type="button" id="import-cancel">Cancel</button>
+        </div>
         <p id="state" role="status" aria-live="polite">Loading project…</p>
       </fieldset>
       <p class="notice">Original anatomical pilot. Hair, fitted clothing, detailed anatomy and Blender verification are in progress.</p>

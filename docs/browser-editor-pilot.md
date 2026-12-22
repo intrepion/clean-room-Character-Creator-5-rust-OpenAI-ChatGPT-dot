@@ -79,3 +79,6 @@ preserving target features: 2,498,090-byte Wasm (876,249 bytes gzip sample),
 64,693-byte JS, plus HTML/favicon. Size is a local artifact measurement, not
 network timing. Use a separate benchmark plan before optimization. No public
 Pages deployment or application release is performed in this pilot.
+
+Follow-up: [offline PWA and project import pilot](browser-offline-pilot.md)
+implements and verifies those previously open browser features locally.

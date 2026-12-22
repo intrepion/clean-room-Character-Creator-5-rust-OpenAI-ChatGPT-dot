@@ -1,4 +1,5 @@
 import initialise, { BrowserModel, BrowserStudio } from './generated/formwright_web.js';
+import { prepareOffline } from './offline';
 
 const field = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
@@ -18,11 +19,14 @@ let previous:string|null=null;
 let saved='';
 let storeUsable=true;
 let dragging=false, x=0, y=0;
+let importVersion=0;
+let pendingImport:Uint8Array|undefined;
 
 const encode=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes));
 const message=(text:string)=>{state.textContent=text;};
 const bytes=()=>encode(model.snapshot());
 const dirty=()=>bytes()!==saved;
+const preventLoss=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
 
 function update(text?:string){
   for(const range of ranges){
@@ -32,6 +36,8 @@ function update(text?:string){
   }
   field<HTMLSelectElement>('skin').value=String(model.appearance(0));
   field<HTMLSelectElement>('eyes').value=String(model.appearance(1));
+  if(dirty())window.addEventListener('beforeunload',preventLoss);
+  else window.removeEventListener('beforeunload',preventLoss);
   message(text??(dirty()?'Unsaved changes':'Project ready'));
   schedule();
 }
@@ -102,7 +108,40 @@ function download(data:Uint8Array,name:string,type:string){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   message('Downloaded '+name);
 }
+
+function cancelImport(){
+  ++importVersion;
+  pendingImport=undefined;
+  field('import-pending').hidden=true;
+}
+function applyImport(data:Uint8Array){
+  cancelImport();
+  if(!model.restore(data)){message('Import failed: invalid project. Existing edits preserved.');return;}
+  update('Project opened. Save locally to store this copy.');
+}
+async function readImport(file:File){
+  cancelImport();
+  const ticket=importVersion;
+  try{
+    if(file.size!==44)throw new Error('expected a 44-byte Formwright project');
+    const data=new Uint8Array(await file.arrayBuffer());
+    if(ticket!==importVersion)return;
+    const candidate=new BrowserModel();
+    try{
+      if(!candidate.restore(data))throw new Error('invalid project checksum or values');
+    }finally{candidate.free();}
+    if(dirty()){
+      pendingImport=data;
+      field('import-pending').hidden=false;
+      message('Confirm before replacing unsaved edits.');
+      field('import-confirm').focus();
+    }else applyImport(data);
+  }catch(error){
+    if(ticket===importVersion)message('Import failed: '+String(error)+'. Existing edits preserved.');
+  }
+}
 async function main(){
+  void prepareOffline(field('offline-state'));
   await initialise();
   model=new BrowserModel();
   let loadNotice:string|undefined;
@@ -126,6 +165,16 @@ async function main(){
   field('save').addEventListener('click',save);
   field('export').addEventListener('click',()=>download(model.glb(),'character.glb','model/gltf-binary'));
   field('project').addEventListener('click',()=>download(model.snapshot(),'character.formwright','application/octet-stream'));
+  const importFile=field<HTMLInputElement>('import-file');
+  importFile.addEventListener('change',()=>{
+    const file=importFile.files?.[0];
+    importFile.value='';
+    if(file)void readImport(file);
+  });
+  field('import-confirm').addEventListener('click',()=>{
+    if(pendingImport)applyImport(pendingImport);
+  });
+  field('import-cancel').addEventListener('click',()=>{cancelImport();update('Import canceled. Existing edits preserved.');});
   field('zoom-in').addEventListener('click',()=>zoom(-.25));
   field('zoom-out').addEventListener('click',()=>zoom(.25));
   field('reset-view').addEventListener('click',()=>{yaw=0;pitch=0;distance=3.4;schedule();});
