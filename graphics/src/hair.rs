@@ -3,6 +3,7 @@
 use crate::outfit::reference_body;
 use crate::{Material, Mesh, Part, add, cross, g, sub, unit};
 use formwright_engine::{Appearance, Character};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
 struct Style {
@@ -45,10 +46,14 @@ const STYLES: [Style; 4] = [
 fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let front = (z / (x.abs() + z.abs() + 0.01)).clamp(-1., 1.);
     let temple = 0.009 * (1. - front.abs());
-    style.back
+    // Lift the side hairline around the authored ear helix, fading
+    // smoothly into the nape and temple.
+    let ear_notch = g(z, -0.018, 0.036) * g(x.abs(), 0.092, 0.050);
+    let baseline = style.back
         + (style.front - style.back) * (front + 1.) * 0.5
         + temple
-        + 0.006 * style.flow * x / 0.09
+        + 0.006 * style.flow * x / 0.09;
+    baseline + (1.705 - baseline).max(0.) * ear_notch
 }
 fn clearance(style: Style, p: [f32; 3]) -> f32 {
     let [x, y, z] = p;
@@ -56,6 +61,30 @@ fn clearance(style: Style, p: [f32; 3]) -> f32 {
     let crown = g(y, 1.754, 0.064);
     let flow = (x * 110. + z * 75. * style.flow + (y - 1.7) * 40.).sin();
     0.0025 + rim * style.volume * crown * (0.80 + 0.20 * flow)
+}
+fn lerp<const N: usize>(a: [f32; N], b: [f32; N], t: f32) -> [f32; N] {
+    std::array::from_fn(|j| a[j] + (b[j] - a[j]) * t)
+}
+fn append_vertex(
+    mesh: &mut Mesh,
+    body: &Mesh,
+    reference: &Mesh,
+    style: Style,
+    a: u32,
+    b: u32,
+    t: f32,
+) -> u32 {
+    let (a, b) = (a as usize, b as usize);
+    let p = lerp(body.positions[a], body.positions[b], t);
+    let n = unit(lerp(body.normals[a], body.normals[b], t));
+    let reference_p = lerp(reference.positions[a], reference.positions[b], t);
+    let h = clearance(style, reference_p);
+    let id = mesh.positions.len() as u32;
+    mesh.positions
+        .push(std::array::from_fn(|j| p[j] + n[j] * h));
+    mesh.normals.push([0.; 3]);
+    mesh.uvs.push(lerp(body.uvs[a], body.uvs[b], t));
+    id
 }
 pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
     let reference = reference_body();
@@ -68,26 +97,44 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
         indices: Vec::new(),
     };
     let mut map = vec![u32::MAX; body.positions.len()];
-    for t in body.indices.as_chunks::<3>().0 {
-        if !t.iter().all(|&i| {
-            let p = reference.positions[i as usize];
-            p[1] >= hairline(style, p)
-        }) {
-            continue;
-        }
-        for &index in t {
-            let i = index as usize;
-            if map[i] == u32::MAX {
-                map[i] = mesh.positions.len() as u32;
-                let p = body.positions[i];
-                let n = body.normals[i];
-                let h = clearance(style, reference.positions[i]);
-                mesh.positions
-                    .push(std::array::from_fn(|j| p[j] + n[j] * h));
-                mesh.normals.push([0.; 3]);
-                mesh.uvs.push(body.uvs[i]);
+    let distances: Vec<_> = reference
+        .positions
+        .iter()
+        .map(|&p| p[1] - hairline(style, p))
+        .collect();
+    let mut edge_map = BTreeMap::<(u32, u32), u32>::new();
+    // Clip each source triangle at the neutral scalp contour. Shared edges
+    // have one interpolated vertex regardless of traversal direction.
+    for &t in body.indices.as_chunks::<3>().0 {
+        let mut polygon = [0u32; 4];
+        let mut count = 0usize;
+        for j in 0..3 {
+            let a = t[j];
+            let b = t[(j + 1) % 3];
+            let da = distances[a as usize];
+            let db = distances[b as usize];
+            if da >= 0. {
+                let i = a as usize;
+                if map[i] == u32::MAX {
+                    map[i] = append_vertex(&mut mesh, body, reference, style, a, a, 0.);
+                }
+                polygon[count] = map[i];
+                count += 1;
             }
-            mesh.indices.push(map[i]);
+            if (da >= 0.) != (db >= 0.) {
+                let (lo, hi) = (a.min(b), a.max(b));
+                let cut = *edge_map.entry((lo, hi)).or_insert_with(|| {
+                    let d = distances[lo as usize];
+                    let u = (d / (d - distances[hi as usize])).clamp(0.0001, 0.9999);
+                    append_vertex(&mut mesh, body, reference, style, lo, hi, u)
+                });
+                polygon[count] = cut;
+                count += 1;
+            }
+        }
+        for j in 1..count.saturating_sub(1) {
+            mesh.indices
+                .extend([polygon[0], polygon[j], polygon[j + 1]]);
         }
     }
     // Compute new normals from the actual raised shell, including its original
