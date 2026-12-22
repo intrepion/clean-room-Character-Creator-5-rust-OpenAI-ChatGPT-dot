@@ -31,8 +31,8 @@ const LEG: [[f32; 5]; 13] = [
     [0.280, 0.100, 0.036, 0.042, -0.010],
     [0.170, 0.101, 0.029, 0.035, -0.006],
     [0.095, 0.102, 0.032, 0.039, 0.009],
-    [0.055, 0.102, 0.041, 0.100, 0.059],
-    [0.020, 0.102, 0.040, 0.112, 0.066],
+    [0.050, 0.102, 0.043, 0.095, 0.040],
+    [0.015, 0.102, 0.043, 0.093, 0.038],
 ];
 fn push(mesh: &mut Mesh, p: [f32; 3], uv: [f32; 2]) -> u32 {
     let id = mesh.positions.len() as u32;
@@ -70,26 +70,77 @@ fn leg(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
         })
         .collect();
     let mut prev = boundary.to_vec();
-    for [y, cx, rx, rz, cz] in LEG {
-        let mut next = Vec::with_capacity(angles.len());
+    let count = angles.len();
+    // Both mirrored leg boundaries have the same increasing angle winding.
+    // Gradually regularize the ring near the ankle, then use a fixed front
+    // forefoot atlas (positive X to negative X) for the toe sockets.
+    let phase = if sign < 0. { PI / 4. } else { -3. * PI / 4. };
+    let front_start = if sign < 0. { 52 } else { 24 };
+    for (row, [y, cx, rx, rz, cz]) in LEG.into_iter().enumerate() {
+        let mut next = Vec::with_capacity(count);
         for (j, a) in angles.iter().enumerate() {
-            let (s, c) = a.sin_cos();
+            let target = phase + TAU * j as f32 / count as f32;
+            let blend = ((row as f32 - 7.) / 3.).clamp(0., 1.);
+            let shift = (a - target + PI).rem_euclid(TAU) - PI;
+            let angle = target + shift * (1. - blend);
+            let (s, c) = angle.sin_cos();
+            let front = (j + count - front_start) % count;
+            let (dx, z) = if row >= 11 && front <= 21 {
+                let t = front as f32 / 21.;
+                let lateral = 1. - 2. * t;
+                (
+                    rx * mass * hip * lateral,
+                    0.139 + 0.009 * (1. - lateral * lateral) * mass,
+                )
+            } else {
+                (rx * mass * hip * c, cz + rz * mass * s)
+            };
+            let y = if row == 11 && front <= 21 { 0.043 } else { y };
             next.push(push(
                 mesh,
-                [
-                    sign * cx * hip + rx * mass * hip * c,
-                    y * height,
-                    cz + rz * mass * s,
-                ],
-                [j as f32 / angles.len() as f32, y / 1.8],
+                [sign * cx * hip + dx, y * height, z],
+                [j as f32 / count as f32, y / 1.8],
             ));
         }
-        join(mesh, &prev, &next);
+        if row == 12 {
+            // Remove the forward band, then close it with five tapered
+            // connected toe sockets. Neighbor sockets share one vertical
+            // web, just as the separately connected fingers share edges.
+            for j in 0..count {
+                if (j + count - front_start) % count < 21 {
+                    continue;
+                }
+                let k = (j + 1) % count;
+                let [a, b, c, d] = [prev[j], prev[k], next[j], next[k]];
+                mesh.indices.extend([a, b, c, b, d, c]);
+            }
+            let cuts = if sign < 0. {
+                [0, 5, 9, 13, 17, 21]
+            } else {
+                [0, 4, 8, 12, 16, 21]
+            };
+            let top = |j: usize| prev[(front_start + j) % count];
+            let bottom = |j: usize| next[(front_start + j) % count];
+            for i in 0..5 {
+                let mut root: Vec<_> = (cuts[i]..=cuts[i + 1]).map(top).collect();
+                root.extend((cuts[i]..=cuts[i + 1]).rev().map(bottom));
+                let anatomical = if sign < 0. { i } else { 4 - i };
+                let length = [0.064, 0.059, 0.052, 0.045, 0.040][anatomical] * mass;
+                let width = [0.0094, 0.0075, 0.0073, 0.0069, 0.0065][anatomical] * mass * hip;
+                let depth = [0.011, 0.0096, 0.0089, 0.0082, 0.0075][anatomical] * mass;
+                let spread = 0.09 * (1. - i as f32 * 0.5);
+                let direction = unit([spread, -0.06, 1.]);
+                let across = unit(cross([0., 1., 0.], direction));
+                digit(mesh, &root, direction, across, width, depth, length);
+            }
+        } else {
+            join(mesh, &prev, &next);
+        }
         prev = next;
     }
     let cap = push(
         mesh,
-        [sign * LEG[LEG.len() - 1][1] * hip, 0.020 * height, 0.045],
+        [sign * LEG[LEG.len() - 1][1] * hip, 0.015 * height, 0.045],
         [0.5, 0.0],
     );
     for j in 0..prev.len() {
@@ -117,7 +168,7 @@ fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
     mesh.normals = normals.into_iter().map(unit).collect();
 }
 /// Connected full-body topology pilot with shared pelvis and shoulder edges.
-/// Hands have connected individual digits; feet remain simple closed forms.
+/// Hands and feet have individually connected digits.
 pub fn standing_body(character: &Character) -> Mesh {
     let mut mesh = bust(character);
     let stride = SIDES + 1;

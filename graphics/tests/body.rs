@@ -190,3 +190,47 @@ fn both_hands_have_four_distinct_finger_sections_and_a_thumb() {
     }
     validate(&mesh);
 }
+
+#[test]
+fn both_feet_have_five_connected_distinct_toes_above_floor() {
+    let mesh = standing_body(&Character::default());
+    for sign in [-1., 1.] {
+        let mut graph = BTreeMap::<(u32, u32), Vec<(u32, u32)>>::new();
+        for t in mesh.indices.as_chunks::<3>().0 {
+            if !t.iter().all(|&i| {
+                let p = mesh.positions[i as usize];
+                p[0] * sign > 0.03 && p[1] < 0.10
+            }) {
+                continue;
+            }
+            let mut crossed = Vec::new();
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                if (mesh.positions[a as usize][2] < 0.170)
+                    != (mesh.positions[b as usize][2] < 0.170)
+                {
+                    crossed.push((a.min(b), a.max(b)));
+                }
+            }
+            if let [a, b] = crossed.as_slice() {
+                graph.entry(*a).or_default().push(*b);
+                graph.entry(*b).or_default().push(*a);
+            }
+        }
+        let mut count = 0;
+        while let Some((&start, _)) = graph.first_key_value() {
+            count += 1;
+            let mut pending = vec![start];
+            while let Some(edge) = pending.pop() {
+                if let Some(neighbors) = graph.remove(&edge) {
+                    pending.extend(neighbors);
+                }
+            }
+        }
+        assert_eq!(count, 5, "toe sections on side {sign}");
+    }
+    assert!(
+        mesh.positions.iter().all(|p| p[1] >= 0.),
+        "toe penetrates floor"
+    );
+    validate(&mesh);
+}
