@@ -1,0 +1,5 @@
+# ADR 0001: Shared deterministic event-driven engine
+
+Accepted 2026-12-22. Character editing is event-driven, not a simulation: no idle tick. Quantized integer parameters and palette IDs permit deterministic commands without third-party dependencies. Ordered commands, fixed encoding, bounded history and fingerprints support cross-runtime fixtures. Separate storage owns host I/O and conflict recovery; headless CLI drives the public API. Graphics and hosts use separate future workspaces to avoid expanding core dependencies. Rejected: game engine/framework, desktop UI toolkit, floating-point logical state, unbounded history, cloud-first saves.
+
+Stable Rust 1.100.1 verified against [official release announcement](https://blog.rust-lang.org/releases/latest/) 2026-12-22. Pinned nightly 2026-12-18 for branch coverage only; [cargo-llvm-cov v0.9.4](https://github.com/taiki-e/cargo-llvm-cov/releases/tag/v0.9.4) verified by release metadata. Checkout v6 and upload-artifact v7 action hashes resolved from upstream. Node 26 LTS verified with [Node releases](https://nodejs.org/en/about/previous-releases); exact Node/Astro/wgpu versions will be pinned when used.

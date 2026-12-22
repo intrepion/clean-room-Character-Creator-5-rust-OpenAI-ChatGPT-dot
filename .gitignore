@@ -1,0 +1,8 @@
+/target/
+**/target/
+**/node_modules/
+/web/dist/
+/results/local-*/
+*.formwright
+*.formwright.lock
+__pycache__/

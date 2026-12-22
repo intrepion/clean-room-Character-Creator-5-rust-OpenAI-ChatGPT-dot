@@ -1,0 +1,110 @@
+use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_storage::{load, save};
+use std::{
+    error::Error,
+    fs::File,
+    io::{self, Read},
+    path::Path,
+    process::ExitCode,
+};
+
+const MORPHS: [&str; 12] = [
+    "height",
+    "shoulder-width",
+    "waist-width",
+    "hip-width",
+    "head-width",
+    "jaw-width",
+    "nose-width",
+    "eye-spacing",
+    "brow-height",
+    "chin-depth",
+    "body-mass",
+    "leg-length",
+];
+const APPEARANCES: [&str; 4] = ["skin", "eyes", "hair", "outfit"];
+fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error>> {
+    match kind {
+        "morph" => Ok(Command::SetMorph(
+            Morph::ALL[MORPHS
+                .iter()
+                .position(|x| *x == name)
+                .ok_or("unknown morph")?],
+            value.parse()?,
+        )),
+        "appearance" => Ok(Command::SetAppearance(
+            Appearance::ALL[APPEARANCES
+                .iter()
+                .position(|x| *x == name)
+                .ok_or("unknown appearance")?],
+            value.parse()?,
+        )),
+        _ => Err("unknown command type".into()),
+    }
+}
+fn inspect(character: &Character) {
+    println!("fingerprint={:016x}", character.fingerprint());
+    for (name, field) in MORPHS.iter().zip(Morph::ALL) {
+        println!("{name}={}", character.morph(field));
+    }
+    for (name, field) in APPEARANCES.iter().zip(Appearance::ALL) {
+        println!("{name}={}", character.appearance(field));
+    }
+}
+fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
+    const LIMIT: usize = 64 * 1024;
+    let mut text = String::new();
+    File::open(path)?
+        .take((LIMIT + 1) as u64)
+        .read_to_string(&mut text)?;
+    if text.len() > LIMIT {
+        return Err("replay exceeds 64 KiB".into());
+    }
+    let mut lines = text.lines();
+    if lines.next() != Some("formwright-replay 1 default") {
+        return Err("unsupported replay header or initial state".into());
+    }
+    let mut editor = Editor::default();
+    for (i, line) in lines.enumerate() {
+        let mut fields = line.split_whitespace();
+        match (fields.next(), fields.next(), fields.next(), fields.next()) {
+            (Some(kind), Some(name), Some(value), None) => {
+                editor.apply(command(kind, name, value)?)?;
+                println!("{} {:016x}", i + 1, editor.character().fingerprint());
+            }
+            _ => return Err(format!("malformed command at line {}", i + 1).into()),
+        }
+    }
+    Ok(())
+}
+fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
+    match args {
+        [action, file] if action == "new" => save(Path::new(file), None, &Character::default())?,
+        [action, file] if action == "inspect" => inspect(&load(Path::new(file))?),
+        [action, file] if action == "replay" => replay(Path::new(file))?,
+        [action, file, field, value] if action == "set-morph" || action == "set-appearance" => {
+            let path = Path::new(file); let original = load(path)?; let mut editor = Editor::new(original.clone());
+            editor.apply(command(action.trim_start_matches("set-"), field, value)?)?;
+            save(path, Some(&original), editor.character())?;
+        }
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or set-morph|set-appearance FILE FIELD VALUE").into()),
+    }
+    Ok(())
+}
+fn main() -> ExitCode {
+    // Explicitly reject non-UTF-8 arguments instead of panicking or changing paths.
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|a| a.into_string().map_err(|_| "arguments must be UTF-8"))
+        .collect::<Result<Vec<_>, _>>();
+    match args
+        .map_err(|e| -> Box<dyn Error> { e.into() })
+        .and_then(|a| run(&a))
+    {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}

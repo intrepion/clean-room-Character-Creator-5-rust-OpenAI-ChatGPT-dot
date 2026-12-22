@@ -1,2 +1,44 @@
-# clean-room-Character-Creator-5-rust-OpenAI-ChatGPT-dot
-Formwright: an original offline-first human character studio in Rust
+# Formwright
+
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This initial **headless project foundation** is not yet a visual character editor. No mesh, renderer, GUI, mobile app, server or export is shipped yet.
+
+## Run the foundation
+
+Install [Rust](https://rustup.rs/) first. The checked-in toolchain selects stable 1.100.1. Windows, macOS and Linux use the same commands.
+
+```sh
+cargo build --locked --workspace
+cargo run --locked -p formwright-headless -- new person.formwright
+cargo run --locked -p formwright-headless -- set-morph person.formwright height 500
+cargo run --locked -p formwright-headless -- set-appearance person.formwright skin 4
+cargo run --locked -p formwright-headless -- inspect person.formwright
+cargo run --locked -p formwright-headless -- replay fixtures/basic.replay
+```
+
+`new` refuses an existing project. The project contains a versioned snapshot of 12 shape parameters and four appearance selections; the values are intent, not yet geometry. `inspect` prints all values and the canonical fingerprint. Work offline. Use a local filesystem supporting hard links and atomic rename (not a cloud-sync folder or network share). Keep copies of important work. If a crashed writer leaves a `.lock`, confirm no writer is active before removing that lock; don't delete or overwrite the project.
+
+## Checks
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+rustup target add wasm32-unknown-unknown
+cargo check --locked -p formwright-engine --target wasm32-unknown-unknown
+python scripts/check_replay.py
+python scripts/check_dependencies.py
+```
+
+For coverage, install the pinned nightly/tool and run the report and per-file gate. The nightly is never used for shipping builds.
+
+```sh
+rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+cargo +nightly-2026-12-18 llvm-cov --locked --workspace --branch --json --output-path target/coverage.json
+python scripts/test_check_coverage.py
+python scripts/check_coverage.py target/coverage.json
+```
+
+Clean generated compiler output with `cargo clean` (preserve projects, fixtures, sources and lockfiles). There is no published executable or web deployment yet. See [design](docs/design.md), [testing](docs/testing.md), [architecture](docs/adr/0001-engine-first.md), [format](docs/format.md) and [research provenance](docs/research.md).
+
+Code MIT. Original bundled artwork is intended to be CC0; no character art has been distributed yet. User-created work remains the user's.
