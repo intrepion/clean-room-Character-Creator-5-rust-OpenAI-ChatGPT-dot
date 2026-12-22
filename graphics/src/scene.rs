@@ -35,6 +35,16 @@ impl Material {
 pub struct Part {
     pub mesh: Mesh,
     pub material: Material,
+    /// Optional bind-surface color multipliers; poses never regenerate them.
+    pub tints: Option<Vec<[u8; 4]>>,
+}
+impl Part {
+    pub fn vertex_tint(&self, index: usize) -> [u8; 4] {
+        self.tints.as_ref().map_or_else(
+            || self.material.vertex_tint(self.mesh.uvs[index]),
+            |t| t[index],
+        )
+    }
 }
 #[derive(Clone, Debug)]
 pub struct Scene {
@@ -53,6 +63,7 @@ fn empty() -> Mesh {
 fn part(name: &'static str, color: [f32; 3], roughness: f32) -> Part {
     Part {
         mesh: empty(),
+        tints: None,
         material: Material {
             name,
             color,
@@ -429,6 +440,33 @@ fn face_landmarks(
     );
     Some([brows, lips])
 }
+fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
+    let height = 1. + 0.10 * morph(c, Morph::Height);
+    let leg = 0.08 * morph(c, Morph::LegLength);
+    let head = 1. + 0.18 * morph(c, Morph::HeadWidth);
+    mesh.positions
+        .iter()
+        .map(|p| {
+            // Invert the above-pelvis length morph for head-local landmarks.
+            let y = (p[1] / height - leg * 1.79 / 0.88) / (1. - leg / 0.88);
+            if !(1.53..1.75).contains(&y) {
+                return [255; 4];
+            }
+            let x = p[0].abs() / head;
+            let front = g(p[2], 0.080, 0.048);
+            let cheek = 0.82 * g(x, 0.048, 0.023) * g(y, 1.630, 0.023) * front;
+            let nose = 0.56 * g(x, 0.0, 0.027) * g(y, 1.626, 0.019) * front;
+            let ear = 0.73 * g(x, 0.091, 0.023) * g(y, 1.650, 0.028) * g(p[2], -0.014, 0.041);
+            let warmth = (cheek + nose + ear).min(1.);
+            [
+                255,
+                (255. - 17. * warmth).round() as u8,
+                (255. - 27. * warmth).round() as u8,
+                255,
+            ]
+        })
+        .collect()
+}
 fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGuide>)> {
     let (skin, guides) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
@@ -470,9 +508,12 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     let garments = crate::outfit::outfit_parts(&skin, character);
     let hair = crate::hair::hair_part(&skin, character);
     let skin = eye_openings(&skin, distance, y);
+    let tints = Some(skin_tints(&skin, character));
+    lids.tints = Some(skin_tints(&lids.mesh, character));
     let mut parts = vec![
         Part {
             mesh: skin,
+            tints,
             material: Material {
                 name: "Skin palette",
                 color,
@@ -499,10 +540,15 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
 /// fixed authored strings, and numeric input is bounded by the engine.
 pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
     let scene = character_scene(character)?;
-    Some(encode_parts(
+    Some(encode_parts_inner(
         "Formwright connected digit pilot",
         "Original character",
-        scene.parts.iter().map(|p| (&p.mesh, &p.material)),
+        scene
+            .parts
+            .iter()
+            .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
+            .collect(),
+        None,
     ))
 }
 /// Export a thirty-five-joint skinned character using the neutral bind geometry
@@ -518,7 +564,11 @@ pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
         encode_parts_inner(
             "Formwright original skeleton",
             "Original rigged character",
-            scene.parts.iter().map(|p| (&p.mesh, &p.material)).collect(),
+            scene
+                .parts
+                .iter()
+                .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
+                .collect(),
             Some(&rig),
         )
     })
@@ -528,12 +578,17 @@ pub(crate) fn encode_parts<'a>(
     name: &str,
     parts: impl IntoIterator<Item = (&'a Mesh, &'a Material)>,
 ) -> Vec<u8> {
-    encode_parts_inner(generator, name, parts.into_iter().collect(), None)
+    encode_parts_inner(
+        generator,
+        name,
+        parts.into_iter().map(|(m, mat)| (m, mat, None)).collect(),
+        None,
+    )
 }
 fn encode_parts_inner(
     generator: &str,
     name: &str,
-    parts: Vec<(&Mesh, &Material)>,
+    parts: Vec<(&Mesh, &Material, Option<&[[u8; 4]]>)>,
     rig: Option<&crate::pose::Rig>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
@@ -541,7 +596,7 @@ fn encode_parts_inner(
     let mut accessors = Vec::new();
     let mut materials = Vec::new();
     let mut primitives = Vec::new();
-    for (i, (m, material)) in parts.into_iter().enumerate() {
+    for (i, (m, material, tints)) in parts.into_iter().enumerate() {
         let base = views.len();
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
@@ -603,11 +658,11 @@ fn encode_parts_inner(
         ));
         let [r, g, b] = material.color;
         materials.push(format!(r#"{{"name":"{}","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":{}}}}}"#,material.name,material.roughness));
-        let tint = if material.has_vertex_tint() {
+        let tint = if material.has_vertex_tint() || tints.is_some() {
             let color = views.len();
             let offset = data.len();
-            for &uv in &m.uvs {
-                data.extend(material.vertex_tint(uv));
+            for (i, &uv) in m.uvs.iter().enumerate() {
+                data.extend(tints.map_or_else(|| material.vertex_tint(uv), |t| t[i]));
             }
             views.push(format!(
                 r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,

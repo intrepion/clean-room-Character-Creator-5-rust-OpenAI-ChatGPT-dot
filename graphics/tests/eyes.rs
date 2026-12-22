@@ -223,3 +223,50 @@ fn eye_aperture_has_a_broader_natural_lid_outline() {
         );
     }
 }
+
+#[test]
+fn original_skin_tint_is_bounded_varied_and_pose_invariant() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = character_scene(editor.character()).unwrap();
+    let skin = part(&neutral.parts, "Skin palette");
+    let tints = skin.tints.as_ref().expect("authored bind skin colors");
+    assert_eq!(tints.len(), skin.mesh.positions.len());
+    assert_eq!(skin.vertex_tint(0), tints[0]);
+    assert_eq!(part(&neutral.parts, "Sclera").vertex_tint(0), [255; 4]);
+    assert!(
+        tints
+            .iter()
+            .all(|v| v[3] == 255 && v[..3].iter().all(|&c| c >= 225))
+    );
+    assert!(tints.iter().any(|v| v[0] > v[1] && v[1] > v[2]));
+    assert!(
+        tints
+            .iter()
+            .any(|v| v[0] == 255 && v[1] == 255 && v[2] == 255)
+    );
+    editor
+        .apply(Command::SetJoint(Joint::HeadYaw, 300))
+        .unwrap();
+    let posed = character_scene(editor.character()).unwrap();
+    assert_eq!(
+        part(&posed.parts, "Skin palette").tints.as_ref(),
+        Some(tints)
+    );
+    assert_eq!(
+        part(&posed.parts, "Eyelid skin").tints,
+        part(&neutral.parts, "Eyelid skin").tints
+    );
+    editor
+        .apply(Command::SetAppearance(Appearance::Skin, 7))
+        .unwrap();
+    let recolored = character_scene(editor.character()).unwrap();
+    assert_eq!(
+        part(&recolored.parts, "Skin palette").tints.as_ref(),
+        Some(tints)
+    );
+    assert_ne!(
+        part(&recolored.parts, "Skin palette").material.color,
+        skin.material.color
+    );
+}

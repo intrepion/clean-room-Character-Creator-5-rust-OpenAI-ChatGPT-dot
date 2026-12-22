@@ -158,6 +158,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
         *n = unit(*n);
     }
     Part {
+        tints: None,
         mesh,
         material: Material {
             name: "Original sculpted hair",

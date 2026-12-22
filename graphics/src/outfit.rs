@@ -99,6 +99,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
     });
     [
         Part {
+            tints: None,
             mesh: top,
             material: Material {
                 name: "Fitted top",
@@ -107,6 +108,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
             },
         },
         Part {
+            tints: None,
             mesh: pants,
             material: Material {
                 name: "Fitted bottoms",
