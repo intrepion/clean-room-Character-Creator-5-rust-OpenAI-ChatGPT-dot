@@ -135,6 +135,8 @@ fi
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 70 510; else key 3; fi
 grim "$d/outfit.png"
+if [[ "$panel_mode" == panel ]]; then click 150 510; else key 4; fi
+grim "$d/hair.png"
 key Escape
 window | grep 'Unsaved changes'
 # Resize precisely the isolated, verified app window.
@@ -159,7 +161,7 @@ python3 - "$d/test.formwright" <<'PY'
 import struct,sys
 b=open(sys.argv[1],'rb').read()
 assert len(b)==44 and b[:8]==b'FWRIGHT1'
-assert struct.unpack_from('<h', b,8)==(100,) and b[32]==1 and b[35]==1
+assert struct.unpack_from('<h', b,8)==(100,) and b[32]==1 and b[35]==1 and b[34]==1
 PY
 close
 launch "$d/reopened.glb"
@@ -174,14 +176,14 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from collections import Counter
 d=Path(sys.argv[1])
-frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','reopened','smaller','larger')}
+frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','hair','reopened','smaller','larger')}
 for name, frame in frames.items():
     # Original studio background and many shaded model pixels, not empty/blank.
     counts=Counter(frame.getdata())
     assert counts[(36,43,53)] > 100_000, name
     assert sum(n for (r,g,b),n in counts.items() if r>100 and r>g>b) > 5000, name
-for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('smaller','larger')):
+for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','hair'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])
     assert sum(pixel != (0,0,0) for pixel in diff.getdata()) > 1000, (a,b)
 PY
-echo "PASS ($panel_mode): native window, orbit/zoom, morph, skin, outfit, undo/redo, dirty-close guard, resize, save, export, reopen, exact export bytes, clean close"
+echo "PASS ($panel_mode): native window, orbit/zoom, morph, skin, outfit, hair, undo/redo, dirty-close guard, resize, save, export, reopen, exact export bytes, clean close"

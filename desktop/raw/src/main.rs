@@ -315,7 +315,7 @@ impl App {
     fn title(&self) {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
-            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2/3 skin/eyes/outfit | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
                 if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
@@ -392,6 +392,7 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("1") => Action::Cycle(Appearance::Skin),
             Key::Character(c) if c.eq_ignore_ascii_case("2") => Action::Cycle(Appearance::Eyes),
             Key::Character(c) if c.eq_ignore_ascii_case("3") => Action::Cycle(Appearance::Outfit),
+            Key::Character(c) if c.eq_ignore_ascii_case("4") => Action::Cycle(Appearance::Hair),
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
             Key::Character(c) if c.eq_ignore_ascii_case("y") => Action::Redo,
             Key::Named(NamedKey::Tab) => {
