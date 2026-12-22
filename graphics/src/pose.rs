@@ -57,6 +57,7 @@ pub(crate) struct Rig {
     shoulder: f32,
     hip: f32,
     digits: BTreeMap<[u32; 3], Weights>,
+    digit_bounds: [f32; 2],
 }
 fn smooth(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
@@ -129,6 +130,7 @@ impl Rig {
         pivots[..15].copy_from_slice(&body_pivots);
         rotations[..15].copy_from_slice(&body_rotations);
         let mut digits = BTreeMap::new();
+        let mut digit_bounds = [f32::INFINITY, f32::NEG_INFINITY];
         for (i, d) in guides.iter().enumerate() {
             let id = 15 + 2 * i;
             let wrist = PARENT[id] as u16;
@@ -147,6 +149,8 @@ impl Rig {
                 rotations[bone] = [axis[0] * s, axis[1] * s, axis[2] * s, c];
             }
             for (k, p) in d.points.iter().enumerate() {
+                digit_bounds[0] = digit_bounds[0].min(p[0].abs());
+                digit_bounds[1] = digit_bounds[1].max(p[1]);
                 let (w, prox, dist) = match k / d.ring_len {
                     0 => (0.20, 0.80, 0.),
                     1 => (0., 0.50, 0.50),
@@ -167,13 +171,19 @@ impl Rig {
             shoulder,
             hip,
             digits,
+            digit_bounds,
         }
     }
     fn y(&self, v: f32) -> f32 {
         y(v, self.height, self.leg)
     }
     pub fn weights(&self, source: [f32; 3]) -> Weights {
-        if let Some(&w) = self.digits.get(&source.map(f32::to_bits)) {
+        // These bounds come from the exact authored rings. All other mesh
+        // vertices avoid a tree traversal without changing any weights.
+        if source[0].abs() >= self.digit_bounds[0]
+            && source[1] <= self.digit_bounds[1]
+            && let Some(&w) = self.digits.get(&source.map(f32::to_bits))
+        {
             return w;
         }
         let left = source[0] < 0.;

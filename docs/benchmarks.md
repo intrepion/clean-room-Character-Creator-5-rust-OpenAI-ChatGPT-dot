@@ -56,3 +56,21 @@ Equal-workload process measurements (median of three):
 | binary_bytes | 713264.000 | 717016.000 |
 
 Neutral/posed common fingerprints, vertex/triangle counts and static GLB lengths matched. The extra bones increase GLB metadata by approximately 3.8 KB; the benchmark binary grew about 3.7 KB. The full new hand workload is included separately in the raw report. These are local software measurements and not a cross-machine performance promise. [Raw results](evidence/scene-benchmark/) preserve all fixtures and process measures.
+
+## Data-derived digit bounds
+
+Same 35-joint fixture, three alternating serial rounds on the same host. The rig now avoids exact digit-map lookup for vertices outside the authored hand bounds. This does not change the weights: all five neutral, combined pose and hand-only GLBs (static and rigged where available) compared byte-for-byte with the preceding 35-joint implementation.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 2.569 / 2.612 | 2.588 / 2.646 | +0.7% |
+| neutral / static_glb | 3.095 / 3.159 | 3.057 / 3.149 | -1.2% |
+| neutral / rigged_glb | 3.779 / 3.854 | 3.606 / 3.700 | -4.6% |
+| common / scene | 3.717 / 3.783 | 3.534 / 3.613 | -4.9% |
+| common / static_glb | 4.231 / 4.294 | 4.027 / 4.118 | -4.8% |
+| common / rigged_glb | 3.813 / 3.901 | 3.634 / 3.709 | -4.7% |
+| hands / scene | 3.715 / 3.780 | 3.539 / 3.604 | -4.7% |
+| hands / static_glb | 4.247 / 4.353 | 4.060 / 4.147 | -4.4% |
+| hands / rigged_glb | 3.822 / 3.940 | 3.637 / 3.707 | -4.8% |
+
+[Raw serial results](evidence/skin-lookup-benchmark/) include per-process CPU, memory, size and fixture hashes. No external runtime code or dependencies added.
