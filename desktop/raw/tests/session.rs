@@ -1,0 +1,111 @@
+use formwright_desktop::{Action, Session};
+use formwright_engine::{Appearance, Morph};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "formwright-desktop-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+#[test]
+fn edits_and_camera_have_separate_invalidation() {
+    let mut s = Session::new();
+    assert!(!s.dirty());
+    assert!(!s.apply(Action::Undo).geometry);
+    assert!(!s.apply(Action::Orbit(0., 0.)).redraw);
+    assert!(s.apply(Action::Orbit(0.2, 0.3)).redraw);
+    assert!(!s.dirty());
+    assert!(!s.apply(Action::Orbit(f32::NAN, 0.)).redraw);
+    assert!(s.apply(Action::Zoom(-100.)).redraw);
+    assert_eq!(s.camera().distance, 0.18);
+    assert!(!s.apply(Action::Zoom(-1.)).redraw);
+    assert!(s.apply(Action::Adjust(Morph::Height, 2000)).geometry);
+    assert_eq!(s.character().morph(Morph::Height), 1000);
+    assert!(s.dirty());
+    assert!(!s.apply(Action::Adjust(Morph::Height, 100)).geometry);
+    assert!(s.apply(Action::Undo).geometry);
+    assert!(!s.dirty());
+    assert!(s.apply(Action::Redo).geometry);
+    assert!(s.apply(Action::Cycle(Appearance::Eyes)).geometry);
+    assert_eq!(s.character().appearance(Appearance::Eyes), 1);
+    for _ in 1..6 {
+        s.apply(Action::Cycle(Appearance::Eyes));
+    }
+    assert_eq!(s.character().appearance(Appearance::Eyes), 0);
+}
+#[test]
+fn save_reopen_conflict_and_export_never_overwrite() {
+    let dir = Temp::new();
+    let project = dir.0.join("test.formwright");
+    let glb = dir.0.join("test.glb");
+    let mut s = Session::new();
+    assert!(s.reload(&project).is_err());
+    s.apply(Action::Adjust(Morph::NoseWidth, -100));
+    assert!(s.dirty());
+    s.save(&project).unwrap();
+    assert!(!s.dirty());
+    let mut other = Session::new();
+    other.reload(&project).unwrap();
+    assert_eq!(s.character(), other.character());
+    other.apply(Action::Adjust(Morph::Height, 500));
+    other.save(&project).unwrap();
+    s.apply(Action::Cycle(Appearance::Skin));
+    assert!(s.save(&project).is_err());
+    assert!(s.dirty());
+    assert_eq!(
+        formwright_storage::load(&project).unwrap(),
+        *other.character()
+    );
+    s.export(&glb).unwrap();
+    let exported = fs::read(&glb).unwrap();
+    assert_eq!(&exported[..4], b"glTF");
+    assert!(s.export(&glb).is_err());
+    assert_eq!(fs::read(&glb).unwrap(), exported);
+    s.reload(&project).unwrap();
+    assert!(!s.dirty());
+    assert_eq!(s.character(), other.character());
+    assert!(!s.apply(Action::Undo).geometry);
+}
+
+#[test]
+fn camera_bounds_and_failed_operations_preserve_edit() {
+    let mut s = Session::default();
+    assert!(!s.apply(Action::Orbit(0., f32::INFINITY)).redraw);
+    assert!(s.apply(Action::Orbit(-0.5, 9.)).redraw);
+    assert_eq!(s.camera().pitch, 1.45);
+    assert!(s.apply(Action::Orbit(0., -9.)).redraw);
+    assert_eq!(s.camera().pitch, -1.45);
+    assert!(!s.apply(Action::Zoom(f32::NAN)).redraw);
+    assert!(s.apply(Action::Zoom(99.)).redraw);
+    assert_eq!(s.camera().distance, 8.);
+    assert!(s.apply(Action::Adjust(Morph::Height, -3000)).geometry);
+    assert_eq!(s.character().morph(Morph::Height), -1000);
+    let dir = Temp::new();
+    let first = dir.0.join("first.formwright");
+    let second = dir.0.join("second.formwright");
+    s.save(&first).unwrap();
+    s.save(&second).unwrap();
+    s.apply(Action::Cycle(Appearance::Eyes));
+    assert!(s.reload(&dir.0.join("missing")).is_err());
+    assert_eq!(s.character().appearance(Appearance::Eyes), 1);
+    assert!(s.export(&dir.0.join("missing/model.glb")).is_err());
+    assert!(s.save(&first).is_err());
+    assert!(s.dirty());
+}

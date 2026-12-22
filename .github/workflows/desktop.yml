@@ -1,0 +1,41 @@
+name: Native viewport pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  desktop-compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --manifest-path desktop/raw/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path desktop/raw/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path desktop/raw/Cargo.toml --locked
+  desktop-session-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+      - run: cargo +nightly-2026-12-18 llvm-cov --manifest-path desktop/raw/Cargo.toml --locked --branch --json --output-path desktop-coverage.json --lib --test session
+      - run: python3 desktop/raw/scripts/check_coverage.py desktop-coverage.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-session-coverage
+          path: desktop-coverage.json
+  desktop-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file desktop/raw/Cargo.lock
+      - run: python3 desktop/raw/scripts/check_licenses.py

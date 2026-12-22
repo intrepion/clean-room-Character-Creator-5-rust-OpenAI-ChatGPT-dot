@@ -1,6 +1,6 @@
 # Formwright
 
-Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **headless and bust geometry pilot**, not yet a visual character editor. The original bust can be exported to GLB; full human anatomy, realistic eye/hair/clothing, renderer, GUI, mobile app and server remain unimplemented.
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. Detailed anatomy, realistic hair and clothing, graphical editing panels, web/mobile clients and server remain unfinished.
 
 ## Run the foundation
 
@@ -26,6 +26,14 @@ cargo run --manifest-path graphics/Cargo.toml --locked --release --example expor
 ```
 
 The GLB is an independently validated static snapshot of a basic original head/neck/shoulders with eight active shape parameters and skin color. It deliberately does not yet meet photorealism or full-human acceptance. See [geometry pilot and diagnostic views](docs/geometry-pilot.md).
+
+## Native viewport pilot
+
+```sh
+cargo run --manifest-path desktop/raw/Cargo.toml --locked --release -- person.formwright person.glb
+```
+
+An existing project opens automatically; a new path starts a neutral character. Tab selects a shape; +/− adjusts it; 1/2 cycle skin/eye colors; arrow keys and drag orbit; scroll zooms; Z/Y undo/redo; F5 saves; F6 exports the explicit GLB path without overwriting. Escape/close refuses unsaved changes unless you choose F10 after the warning. See [native viewport evidence and limitations](docs/native-viewport-pilot.md). There is no graphical editing panel yet.
 
 ## Checks
 

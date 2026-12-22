@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "formwright-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+
+[dependencies]
+formwright-engine = { path = "../../crates/engine" }
+formwright-storage = { path = "../../crates/storage" }
+formwright-geometry = { path = "../../graphics" }
+formwright-render = { path = "../../graphics/render" }
+wgpu = { version = "=31.0.1", default-features = false }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+pollster = "=1.0.3"
+
+[profile.dev]
+debug = 0
+[profile.test]
+debug = 0
+
+[lints.rust]
+unsafe_code = "forbid"

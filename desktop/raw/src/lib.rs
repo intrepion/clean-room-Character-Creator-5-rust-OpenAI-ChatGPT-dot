@@ -1,0 +1,139 @@
+//! Native editing session: model edits invalidate geometry; camera changes do not.
+use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_render::Camera;
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+#[derive(Clone, Copy, Debug)]
+pub enum Action {
+    Adjust(Morph, i16),
+    Cycle(Appearance),
+    Undo,
+    Redo,
+    Orbit(f32, f32),
+    Zoom(f32),
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Change {
+    pub redraw: bool,
+    pub geometry: bool,
+}
+pub struct Session {
+    editor: Editor,
+    saved: Character,
+    source: Option<PathBuf>,
+    camera: Camera,
+}
+impl Default for Session {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl Session {
+    pub fn new() -> Self {
+        Self {
+            editor: Editor::default(),
+            saved: Character::default(),
+            source: None,
+            camera: Camera::default(),
+        }
+    }
+    pub fn character(&self) -> &Character {
+        self.editor.character()
+    }
+    pub fn camera(&self) -> Camera {
+        self.camera
+    }
+    pub fn dirty(&self) -> bool {
+        self.character() != &self.saved
+    }
+    pub fn apply(&mut self, action: Action) -> Change {
+        let changed = match action {
+            Action::Adjust(m, delta) => {
+                let next = self
+                    .character()
+                    .morph(m)
+                    .saturating_add(delta)
+                    .clamp(-1000, 1000);
+                self.editor
+                    .apply(Command::SetMorph(m, next))
+                    .expect("bounded morph")
+            }
+            Action::Cycle(kind) => {
+                let next = (self.character().appearance(kind) + 1) % kind.count();
+                self.editor
+                    .apply(Command::SetAppearance(kind, next))
+                    .expect("bounded palette")
+            }
+            Action::Undo => self.editor.undo(),
+            Action::Redo => self.editor.redo(),
+            Action::Orbit(yaw, pitch) => {
+                if !yaw.is_finite() || !pitch.is_finite() {
+                    return Change::default();
+                }
+                let previous = (self.camera.yaw, self.camera.pitch);
+                self.camera.yaw = (self.camera.yaw + yaw.rem_euclid(std::f32::consts::TAU))
+                    .rem_euclid(std::f32::consts::TAU);
+                self.camera.pitch = (self.camera.pitch + pitch).clamp(-1.45, 1.45);
+                return Change {
+                    redraw: previous != (self.camera.yaw, self.camera.pitch),
+                    geometry: false,
+                };
+            }
+            Action::Zoom(delta) => {
+                if !delta.is_finite() {
+                    return Change::default();
+                }
+                let previous = self.camera.distance;
+                self.camera.distance = (previous + delta).clamp(0.18, 8.0);
+                return Change {
+                    redraw: previous != self.camera.distance,
+                    geometry: false,
+                };
+            }
+        };
+        Change {
+            redraw: changed,
+            geometry: changed,
+        }
+    }
+    pub fn reload(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
+        let character = formwright_storage::load(path)?;
+        self.saved = character.clone();
+        self.editor = Editor::new(character);
+        self.source = Some(path.to_owned());
+        Ok(())
+    }
+    pub fn save(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
+        let expected = (self.source.as_deref() == Some(path)).then_some(&self.saved);
+        formwright_storage::save(path, expected, self.character())?;
+        self.saved = self.character().clone();
+        self.source = Some(path.to_owned());
+        Ok(())
+    }
+    pub fn export(&self, path: &Path) -> io::Result<()> {
+        use io::Write;
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let bytes = formwright_geometry::character_glb(self.character())
+            .ok_or_else(|| io::Error::other("character geometry invalid"))?;
+        let mut staging = path.as_os_str().to_os_string();
+        staging.push(format!(
+            ".{}-{}.tmp",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let staging = PathBuf::from(staging);
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&staging)?;
+        let prepared = file.write_all(&bytes).and_then(|()| file.sync_all());
+        drop(file);
+        let result = prepared.and_then(|()| fs::hard_link(&staging, path));
+        let _ = fs::remove_file(staging);
+        result
+    }
+}

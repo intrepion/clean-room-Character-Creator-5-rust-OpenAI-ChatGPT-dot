@@ -1,0 +1,364 @@
+//! Keyboard/mouse viewport pilot, prior to the graphical editor panels.
+use formwright_desktop::{Action, Session};
+use formwright_engine::{Appearance, Morph};
+use formwright_geometry::character_scene;
+use formwright_render::{Frame, Renderer, Uploaded, prepare};
+use std::{path::PathBuf, sync::Arc};
+use winit::{
+    application::ApplicationHandler,
+    dpi::{LogicalSize, PhysicalPosition},
+    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    keyboard::{Key, NamedKey},
+    window::{Window, WindowId},
+};
+
+struct Gpu {
+    instance: wgpu::Instance,
+    surface: wgpu::Surface<'static>,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    config: wgpu::SurfaceConfiguration,
+    renderer: Renderer,
+    mesh: Uploaded,
+    drawable: bool,
+}
+impl Gpu {
+    fn new(
+        window: Arc<Window>,
+        event_loop: &ActiveEventLoop,
+        session: &Session,
+    ) -> Result<Self, String> {
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(
+                Box::new(event_loop.owned_display_handle()),
+            ));
+        let surface = instance
+            .create_surface(window.clone())
+            .map_err(|e| e.to_string())?;
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            compatible_surface: Some(&surface),
+            ..Default::default()
+        }))
+        .map_err(|e| e.to_string())?;
+        eprintln!("Formwright adapter: {:?}", adapter.get_info());
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            required_limits: wgpu::Limits::downlevel_defaults(),
+            ..Default::default()
+        }))
+        .map_err(|e| e.to_string())?;
+        let size = window.inner_size();
+        let config = surface
+            .get_default_config(&adapter, size.width.max(1), size.height.max(1))
+            .ok_or("No compatible surface configuration")?;
+        let renderer = Renderer::new(&device, config.format);
+        let mesh = Self::upload(&device, session)?;
+        let mut gpu = Self {
+            instance,
+            surface,
+            device,
+            queue,
+            config,
+            renderer,
+            mesh,
+            drawable: false,
+        };
+        gpu.resize(size.width, size.height);
+        Ok(gpu)
+    }
+    fn upload(device: &wgpu::Device, session: &Session) -> Result<Uploaded, String> {
+        let scene = character_scene(session.character()).ok_or("Invalid scene")?;
+        let prepared = prepare(&scene).ok_or("Invalid render mesh")?;
+        Ok(Uploaded::new(device, &prepared))
+    }
+    fn resize(&mut self, width: u32, height: u32) {
+        let max = self.device.limits().max_texture_dimension_2d;
+        self.drawable = width > 0 && height > 0 && width <= max && height <= max;
+        if self.drawable {
+            self.config.width = width;
+            self.config.height = height;
+            self.surface.configure(&self.device, &self.config);
+        }
+    }
+    fn draw(&mut self, window: &Arc<Window>, session: &Session) -> Result<(), String> {
+        if !self.drawable {
+            return Ok(());
+        }
+        use wgpu::CurrentSurfaceTexture::*;
+        let (texture, suboptimal) = match self.surface.get_current_texture() {
+            Success(texture) => (texture, false),
+            Suboptimal(texture) => (texture, true),
+            Timeout | Occluded => return Ok(()),
+            Outdated => {
+                self.surface.configure(&self.device, &self.config);
+                window.request_redraw();
+                return Ok(());
+            }
+            Lost => {
+                self.surface = self
+                    .instance
+                    .create_surface(window.clone())
+                    .map_err(|e| e.to_string())?;
+                self.surface.configure(&self.device, &self.config);
+                window.request_redraw();
+                return Ok(());
+            }
+            Validation => return Err("Surface validation failed".into()),
+        };
+        let target = texture.texture.create_view(&Default::default());
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        if !self.renderer.render(
+            Frame {
+                device: &self.device,
+                queue: &self.queue,
+                encoder: &mut encoder,
+                target: &target,
+                size: [self.config.width, self.config.height],
+                camera: session.camera(),
+            },
+            &self.mesh,
+        ) {
+            return Err("Invalid viewport dimensions".into());
+        }
+        self.queue.submit([encoder.finish()]);
+        window.pre_present_notify();
+        self.queue.present(texture);
+        if suboptimal {
+            self.surface.configure(&self.device, &self.config);
+        }
+        Ok(())
+    }
+}
+struct App {
+    window: Option<Arc<Window>>,
+    gpu: Option<Gpu>,
+    session: Session,
+    project: PathBuf,
+    export: PathBuf,
+    selected: usize,
+    dragging: bool,
+    cursor: Option<PhysicalPosition<f64>>,
+    status: String,
+    failed: bool,
+    discard_armed: bool,
+}
+impl App {
+    fn title(&self) {
+        if let Some(w) = &self.window {
+            let m = Morph::ALL[self.selected];
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2 skin/eyes | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
+                if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
+        }
+    }
+    fn action(&mut self, action: Action) {
+        let change = self.session.apply(action);
+        if change.geometry {
+            self.discard_armed = false;
+            if let Some(gpu) = &mut self.gpu {
+                match Gpu::upload(&gpu.device, &self.session) {
+                    Ok(mesh) => gpu.mesh = mesh,
+                    Err(error) => {
+                        self.status = error;
+                        self.title();
+                        return;
+                    }
+                }
+            }
+            self.status.clear();
+            self.title();
+        }
+        if change.redraw
+            && let Some(w) = &self.window
+        {
+            w.request_redraw();
+        }
+    }
+    fn close(&mut self, event_loop: &ActiveEventLoop) {
+        if self.session.dirty() {
+            self.discard_armed = true;
+            self.status = "Unsaved changes: F5 to save, F10 to explicitly discard and close".into();
+            self.title();
+        } else {
+            event_loop.exit();
+        }
+    }
+    fn key(&mut self, code: &Key, ev: &ActiveEventLoop) {
+        let action = match code {
+            Key::Named(NamedKey::ArrowLeft) => Action::Orbit(-0.15, 0.),
+            Key::Named(NamedKey::ArrowRight) => Action::Orbit(0.15, 0.),
+            Key::Named(NamedKey::ArrowUp) => Action::Orbit(0., 0.1),
+            Key::Named(NamedKey::ArrowDown) => Action::Orbit(0., -0.1),
+            Key::Character(c) if matches!(c.as_str(), "=" | "+") => {
+                Action::Adjust(Morph::ALL[self.selected], 100)
+            }
+            Key::Character(c) if c == "-" => Action::Adjust(Morph::ALL[self.selected], -100),
+            Key::Character(c) if c.eq_ignore_ascii_case("1") => Action::Cycle(Appearance::Skin),
+            Key::Character(c) if c.eq_ignore_ascii_case("2") => Action::Cycle(Appearance::Eyes),
+            Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
+            Key::Character(c) if c.eq_ignore_ascii_case("y") => Action::Redo,
+            Key::Named(NamedKey::Tab) => {
+                self.selected = (self.selected + 1) % Morph::ALL.len();
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F5) => {
+                self.discard_armed = false;
+                self.status = self
+                    .session
+                    .save(&self.project)
+                    .map(|()| "Saved".into())
+                    .unwrap_or_else(|e| format!("Save failed: {e}"));
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F6) => {
+                self.status = self
+                    .session
+                    .export(&self.export)
+                    .map(|()| "GLB exported".into())
+                    .unwrap_or_else(|e| format!("Export failed: {e}"));
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::Escape) => {
+                self.close(ev);
+                return;
+            }
+            Key::Named(NamedKey::F10) => {
+                if self.discard_armed {
+                    ev.exit();
+                } else {
+                    self.close(ev);
+                }
+                return;
+            }
+            _ => return,
+        };
+        self.action(action);
+    }
+}
+impl ApplicationHandler for App {
+    fn resumed(&mut self, ev: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let result = ev
+            .create_window(
+                Window::default_attributes()
+                    .with_title("Formwright")
+                    .with_inner_size(LogicalSize::new(960., 720.)),
+            )
+            .map_err(|e| e.to_string())
+            .and_then(|window| {
+                let window = Arc::new(window);
+                let gpu = Gpu::new(window.clone(), ev, &self.session)?;
+                self.gpu = Some(gpu);
+                self.window = Some(window.clone());
+                self.title();
+                window.request_redraw();
+                Ok(())
+            });
+        if let Err(error) = result {
+            eprintln!("Formwright startup: {error}");
+            self.failed = true;
+            ev.exit();
+        }
+    }
+    fn window_event(&mut self, ev: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        let Some(window) = self.window.clone().filter(|w| w.id() == id) else {
+            return;
+        };
+        match event {
+            WindowEvent::CloseRequested => self.close(ev),
+            WindowEvent::Resized(size) => {
+                if let Some(gpu) = &mut self.gpu {
+                    gpu.resize(size.width, size.height);
+                }
+                window.request_redraw();
+            }
+            WindowEvent::Occluded(false) => window.request_redraw(),
+            WindowEvent::Focused(false) | WindowEvent::CursorLeft { .. } => {
+                self.dragging = false;
+                self.cursor = None;
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => self.dragging = state == ElementState::Pressed,
+            WindowEvent::CursorMoved { position, .. } => {
+                let previous = self.cursor.replace(position);
+                if self.dragging
+                    && let Some(previous) = previous
+                {
+                    self.action(Action::Orbit(
+                        (position.x - previous.x) as f32 * 0.006,
+                        (position.y - previous.y) as f32 * 0.006,
+                    ));
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let y = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(p) => p.y as f32 / 40.,
+                };
+                self.action(Action::Zoom(-y * 0.15));
+            }
+            WindowEvent::KeyboardInput { event, .. }
+                if event.state == ElementState::Pressed && !event.repeat =>
+            {
+                self.key(&event.logical_key, ev);
+            }
+            WindowEvent::RedrawRequested => {
+                if let Some(gpu) = &mut self.gpu
+                    && let Err(error) = gpu.draw(&window, &self.session)
+                {
+                    self.status = error;
+                    self.title();
+                }
+            }
+            _ => {}
+        }
+    }
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let project = PathBuf::from(
+        args.next()
+            .ok_or("Usage: formwright-desktop PROJECT.formwright OUTPUT.glb")?,
+    );
+    let export = PathBuf::from(
+        args.next()
+            .ok_or("An explicit GLB export path is required")?,
+    );
+    if args.next().is_some() || project == export {
+        return Err("Provide distinct project and GLB paths".into());
+    }
+    let mut session = Session::new();
+    match session.reload(&project) {
+        Ok(()) => {}
+        Err(formwright_storage::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    let ev = EventLoop::new()?;
+    ev.set_control_flow(ControlFlow::Wait);
+    let mut app = App {
+        window: None,
+        gpu: None,
+        session,
+        project,
+        export,
+        selected: 0,
+        dragging: false,
+        cursor: None,
+        status: String::new(),
+        failed: false,
+        discard_armed: false,
+    };
+    ev.run_app(&mut app)?;
+    if app.failed {
+        Err("Unable to initialize viewport".into())
+    } else {
+        Ok(())
+    }
+}
