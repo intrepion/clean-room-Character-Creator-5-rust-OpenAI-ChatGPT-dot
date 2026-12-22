@@ -11,6 +11,7 @@ fn read_frame(
     mesh: &Uploaded,
     size: [u32; 2],
     camera: Camera,
+    viewport_width: Option<u32>,
 ) -> Vec<u8> {
     let [width, height] = size;
     let extent = wgpu::Extent3d {
@@ -71,17 +72,46 @@ fn read_frame(
         },
         mesh
     ));
-    assert!(renderer.render(
-        Frame {
-            device,
-            queue,
-            encoder: &mut encoder,
-            target: &target,
-            size,
-            camera
-        },
-        mesh
-    ));
+    if let Some(viewport_width) = viewport_width {
+        for invalid in [0, width + 1] {
+            assert!(!renderer.render_viewport(
+                Frame {
+                    device,
+                    queue,
+                    encoder: &mut encoder,
+                    target: &target,
+                    size,
+                    camera
+                },
+                mesh,
+                invalid
+            ));
+        }
+        assert!(renderer.render_viewport(
+            Frame {
+                device,
+                queue,
+                encoder: &mut encoder,
+                target: &target,
+                size,
+                camera
+            },
+            mesh,
+            viewport_width
+        ));
+    } else {
+        assert!(renderer.render(
+            Frame {
+                device,
+                queue,
+                encoder: &mut encoder,
+                target: &target,
+                size,
+                camera
+            },
+            mesh
+        ));
+    }
     encoder.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo {
             texture: &texture,
@@ -146,7 +176,15 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
     let mesh = Uploaded::new(&device, &prepare(&scene).unwrap());
     let mut renderer = Renderer::new(&device, wgpu::TextureFormat::Rgba8UnormSrgb);
     let camera = Camera::default();
-    let front = read_frame(&device, &queue, &mut renderer, &mesh, [256, 256], camera);
+    let front = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &mesh,
+        [256, 256],
+        camera,
+        None,
+    );
     assert!(foreground(&front) > 1200);
     let orbit = read_frame(
         &device,
@@ -158,6 +196,7 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
             yaw: 0.75,
             ..camera
         },
+        None,
     );
     assert!(foreground(&orbit) > 1000);
     assert!(orbit != front);
@@ -169,11 +208,58 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
         &device,
         &prepare(&character_scene(editor.character()).unwrap()).unwrap(),
     );
-    let recolored = read_frame(&device, &queue, &mut renderer, &colored, [256, 256], camera);
+    let recolored = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &colored,
+        [256, 256],
+        camera,
+        None,
+    );
     assert!(recolored != front);
-    let resized = read_frame(&device, &queue, &mut renderer, &colored, [320, 256], camera);
+    let resized = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &colored,
+        [320, 256],
+        camera,
+        None,
+    );
     assert!(foreground(&resized) > 1000);
     assert_eq!(resized.len(), 320 * 256 * 4);
+    let region = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &mesh,
+        [320, 256],
+        camera,
+        Some(200),
+    );
+    assert!(foreground(&region) > 900);
+    let background = &region[..4];
+    for row in region.as_chunks::<{ 320 * 4 }>().0 {
+        assert!(
+            row[200 * 4..]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel.as_slice() == background)
+        );
+    }
+    // The scene remains centered in the left region, not beneath the panel.
+    let mut xs = Vec::new();
+    for row in region.as_chunks::<{ 320 * 4 }>().0 {
+        for (x, pixel) in row.as_chunks::<4>().0.iter().enumerate() {
+            if pixel.as_slice() != background {
+                xs.push(x);
+            }
+        }
+    }
+    assert!((xs.iter().sum::<usize>() as f32 / xs.len() as f32 - 100.).abs() < 5.);
+
     if let Some(path) = std::env::var_os("FORMWRIGHT_TEST_PPM") {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new()

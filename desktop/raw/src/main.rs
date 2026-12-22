@@ -1,5 +1,8 @@
-//! Keyboard/mouse viewport pilot, prior to the graphical editor panels.
-use formwright_desktop::{Action, Session};
+//! Native viewport with raw-wgpu character editor overlay.
+use formwright_desktop::{
+    Action, Session,
+    panel::{self, Command as PanelCommand, Layout},
+};
 use formwright_engine::{Appearance, Morph};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
@@ -13,6 +16,149 @@ use winit::{
     window::{Window, WindowId},
 };
 
+struct PanelView<'a> {
+    size: [u32; 2],
+    session: &'a Session,
+    selected: Morph,
+    status: &'a str,
+}
+#[derive(PartialEq, Eq)]
+struct PanelKey {
+    size: [u32; 2],
+    character: formwright_engine::Character,
+    selected: Morph,
+    dirty: bool,
+    status: String,
+}
+struct PanelGpu {
+    pipeline: wgpu::RenderPipeline,
+    buffer: wgpu::Buffer,
+    vertices: Vec<f32>,
+    bytes: Vec<u8>,
+    key: Option<PanelKey>,
+    count: u32,
+}
+impl PanelGpu {
+    const MAX_FLOATS: usize = 160_000;
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Original editor overlay"),
+            source: wgpu::ShaderSource::Wgsl(
+                r#"
+struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> };
+@vertex fn vs(@location(0) pos: vec2<f32>, @location(1) color: vec3<f32>) -> Out {
+    return Out(vec4<f32>(pos,0.,1.),color);
+}
+@fragment fn fs(v: Out) -> @location(0) vec4<f32> { return vec4<f32>(v.color,1.); }
+"#
+                .into(),
+            ),
+        });
+        let attributes = wgpu::vertex_attr_array![0=>Float32x2,1=>Float32x3];
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Formwright panel"),
+            layout: None,
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: 20,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &attributes,
+                })],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Reusable overlay vertices"),
+            size: (Self::MAX_FLOATS * 4) as u64,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        Self {
+            pipeline,
+            buffer,
+            vertices: Vec::new(),
+            bytes: Vec::new(),
+            key: None,
+            count: 0,
+        }
+    }
+    fn draw(
+        &mut self,
+        queue: &wgpu::Queue,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &wgpu::TextureView,
+        view: PanelView<'_>,
+    ) -> Result<(), String> {
+        let dirty = view.session.dirty();
+        if !self.key.as_ref().is_some_and(|k| {
+            k.size == view.size
+                && &k.character == view.session.character()
+                && k.selected == view.selected
+                && k.dirty == dirty
+                && k.status == view.status
+        }) {
+            let layout = Layout::new(view.size).ok_or("Invalid panel size")?;
+            panel::build(
+                layout,
+                view.session,
+                view.selected,
+                view.status,
+                &mut self.vertices,
+            );
+            if self.vertices.len() > Self::MAX_FLOATS {
+                return Err("Editor panel exceeds vertex budget".into());
+            }
+            self.bytes.clear();
+            for &x in &self.vertices {
+                self.bytes.extend_from_slice(&x.to_le_bytes());
+            }
+            self.count = (self.vertices.len() / 5) as u32;
+            queue.write_buffer(&self.buffer, 0, &self.bytes);
+            self.key = Some(PanelKey {
+                size: view.size,
+                character: view.session.character().clone(),
+                selected: view.selected,
+                dirty,
+                status: view.status.into(),
+            });
+        }
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Opaque editor overlay"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipeline);
+        pass.set_vertex_buffer(0, self.buffer.slice(..));
+        pass.draw(0..self.count, 0..1);
+        Ok(())
+    }
+}
+
 struct Gpu {
     instance: wgpu::Instance,
     surface: wgpu::Surface<'static>,
@@ -20,6 +166,7 @@ struct Gpu {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     renderer: Renderer,
+    panel: PanelGpu,
     mesh: Uploaded,
     drawable: bool,
 }
@@ -52,6 +199,7 @@ impl Gpu {
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .ok_or("No compatible surface configuration")?;
         let renderer = Renderer::new(&device, config.format);
+        let panel = PanelGpu::new(&device, config.format);
         let mesh = Self::upload(&device, session)?;
         let mut gpu = Self {
             instance,
@@ -60,6 +208,7 @@ impl Gpu {
             queue,
             config,
             renderer,
+            panel,
             mesh,
             drawable: false,
         };
@@ -80,7 +229,13 @@ impl Gpu {
             self.surface.configure(&self.device, &self.config);
         }
     }
-    fn draw(&mut self, window: &Arc<Window>, session: &Session) -> Result<(), String> {
+    fn draw(
+        &mut self,
+        window: &Arc<Window>,
+        session: &Session,
+        selected: Morph,
+        status: &str,
+    ) -> Result<(), String> {
         if !self.drawable {
             return Ok(());
         }
@@ -107,7 +262,9 @@ impl Gpu {
         };
         let target = texture.texture.create_view(&Default::default());
         let mut encoder = self.device.create_command_encoder(&Default::default());
-        if !self.renderer.render(
+        let panel =
+            Layout::new([self.config.width, self.config.height]).ok_or("Invalid panel size")?;
+        if !self.renderer.render_viewport(
             Frame {
                 device: &self.device,
                 queue: &self.queue,
@@ -117,9 +274,21 @@ impl Gpu {
                 camera: session.camera(),
             },
             &self.mesh,
+            panel.viewport_width(),
         ) {
             return Err("Invalid viewport dimensions".into());
         }
+        self.panel.draw(
+            &self.queue,
+            &mut encoder,
+            &target,
+            PanelView {
+                size: [self.config.width, self.config.height],
+                session,
+                selected,
+                status,
+            },
+        )?;
         self.queue.submit([encoder.finish()]);
         window.pre_present_notify();
         self.queue.present(texture);
@@ -148,6 +317,7 @@ impl App {
             let m = Morph::ALL[self.selected];
             w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2 skin/eyes | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
                 if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
+            w.request_redraw();
         }
     }
     fn action(&mut self, action: Action) {
@@ -182,12 +352,39 @@ impl App {
             event_loop.exit();
         }
     }
+    fn panel_command(&mut self, command: PanelCommand, ev: &ActiveEventLoop) {
+        match command {
+            PanelCommand::Select(m) => {
+                self.selected = Morph::ALL
+                    .iter()
+                    .position(|&item| item == m)
+                    .expect("known shape");
+                self.title();
+            }
+            PanelCommand::Adjust(m, n) => {
+                self.selected = Morph::ALL
+                    .iter()
+                    .position(|&item| item == m)
+                    .expect("known shape");
+                self.action(Action::Adjust(m, n));
+                self.title();
+            }
+            PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
+            PanelCommand::Undo => self.action(Action::Undo),
+            PanelCommand::Redo => self.action(Action::Redo),
+            PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
+            PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
+            PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
+        }
+    }
     fn key(&mut self, code: &Key, ev: &ActiveEventLoop) {
         let action = match code {
             Key::Named(NamedKey::ArrowLeft) => Action::Orbit(-0.15, 0.),
             Key::Named(NamedKey::ArrowRight) => Action::Orbit(0.15, 0.),
             Key::Named(NamedKey::ArrowUp) => Action::Orbit(0., 0.1),
             Key::Named(NamedKey::ArrowDown) => Action::Orbit(0., -0.1),
+            Key::Named(NamedKey::PageUp) => Action::Zoom(-0.25),
+            Key::Named(NamedKey::PageDown) => Action::Zoom(0.25),
             Key::Character(c) if matches!(c.as_str(), "=" | "+") => {
                 Action::Adjust(Morph::ALL[self.selected], 100)
             }
@@ -285,7 +482,22 @@ impl ApplicationHandler for App {
                 state,
                 button: MouseButton::Left,
                 ..
-            } => self.dragging = state == ElementState::Pressed,
+            } => {
+                self.dragging = false;
+                if state == ElementState::Pressed {
+                    let size = window.inner_size();
+                    if let (Some(position), Some(layout)) =
+                        (self.cursor, Layout::new([size.width, size.height]))
+                    {
+                        let point = [position.x as f32, position.y as f32];
+                        if let Some(command) = layout.command(point) {
+                            self.panel_command(command, ev);
+                        } else if !panel::contains(point, layout) {
+                            self.dragging = true;
+                        }
+                    }
+                }
+            }
             WindowEvent::CursorMoved { position, .. } => {
                 let previous = self.cursor.replace(position);
                 if self.dragging
@@ -311,7 +523,13 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => {
                 if let Some(gpu) = &mut self.gpu
-                    && let Err(error) = gpu.draw(&window, &self.session)
+                    && let Err(error) = gpu.draw(
+                        &window,
+                        &self.session,
+                        Morph::ALL[self.selected],
+                        &self.status,
+                    )
+                    && self.status != error
                 {
                     self.status = error;
                     self.title();

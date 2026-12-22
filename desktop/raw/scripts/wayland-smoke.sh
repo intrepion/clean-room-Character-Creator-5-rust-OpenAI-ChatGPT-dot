@@ -2,9 +2,18 @@
 # Isolated software Wayland compositor. Never connect to the caller's desktop.
 set -euo pipefail
 bin=$(realpath "${1:?Pass the built Formwright desktop executable}")
+panel_mode=${2:-keyboard}
+[[ "$panel_mode" == keyboard || "$panel_mode" == panel ]]
 d=$(mktemp -d /tmp/formwright-native-smoke.XXXXXXXX)
 echo "Smoke evidence: $d"
 chmod 700 "$d"
+if [[ "$panel_mode" == panel ]]; then
+    protocol=${FORMWRIGHT_WLR_PROTOCOL_XML:-$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -path '*/wayland-protocols-wlr-0.3.12/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml' -print -quit)}
+    test -f "$protocol"
+    wayland-scanner client-header "$protocol" "$d/pointer.h"
+    wayland-scanner private-code "$protocol" "$d/pointer.c"
+    cc -std=c11 -O2 -Wall -Wextra -Werror -I"$d" "$(dirname "$0")/isolated-click.c" "$d/pointer.c" $(pkg-config --cflags --libs wayland-client) -o "$d/click"
+fi
 cat > "$d/sway.conf" <<'CONF'
 output HEADLESS-1 resolution 1280x900
 default_border pixel 0
@@ -61,6 +70,23 @@ key() {
     timeout 4 wtype -s 500 -k Shift_L -s 300 -P "$1" -s 180 -p "$1" -s 180
     sleep .3
 }
+click() {
+    window >/dev/null
+    read -r x y < <(swaymsg -t get_tree | python3 -c '
+import sys,json
+def walk(n):
+    if n.get("pid")==int(sys.argv[1]) and n.get("focused"): yield n
+    for c in n.get("nodes",[])+n.get("floating_nodes",[]): yield from walk(c)
+n,=walk(json.load(sys.stdin))
+r=n["rect"];v=n["window_rect"];w=v["width"];h=v["height"]
+scale=min(h/560,w/480,3)
+x=r["x"]+v["x"]+w-224*scale+float(sys.argv[2])*scale
+y=r["y"]+v["y"]+float(sys.argv[3])*scale
+print(round(x),round(y))
+' "$app" "$1" "$2")
+    "$d/click" "$x" "$y"
+    sleep .4
+}
 close() {
     key Escape
     for i in $(seq 1 50); do
@@ -75,15 +101,37 @@ launch "$d/test.glb"
 grim "$d/front.png"
 key Right
 grim "$d/orbit.png"
-key equal
-key 1
+if [[ "$panel_mode" == panel ]]; then
+    click 40 475
+else
+    key Page_Up
+fi
+grim "$d/zoom.png"
+if [[ "$panel_mode" == panel ]]; then click 150 475; else key Page_Down; fi
+if [[ "$panel_mode" == panel ]]; then
+    click 206 77
+    click 40 369
+else
+    key equal
+    key 1
+fi
 window | tee "$d/edited-title.txt" | grep 'Height: 100'
 grim "$d/edited.png"
-key z
-key z
+if [[ "$panel_mode" == panel ]]; then
+    click 40 407
+    click 40 407
+else
+    key z
+    key z
+fi
 window | grep 'Height: 0'
-key y
-key y
+if [[ "$panel_mode" == panel ]]; then
+    click 150 407
+    click 150 407
+else
+    key y
+    key y
+fi
 window | grep 'Height: 100'
 key Escape
 window | grep 'Unsaved changes'
@@ -96,8 +144,13 @@ grim "$d/smaller.png"
 swaymsg "[pid=$app]" resize set width 1050 height 760
 sleep .4
 grim "$d/larger.png"
-key F5
-key F6
+if [[ "$panel_mode" == panel ]]; then
+    click 40 441
+    click 150 441
+else
+    key F5
+    key F6
+fi
 test -s "$d/test.formwright" && test -s "$d/test.glb"
 window | grep 'GLB exported'
 python3 - "$d/test.formwright" <<'PY'
@@ -110,7 +163,7 @@ close
 launch "$d/reopened.glb"
 window | grep 'Height: 100'
 grim "$d/reopened.png"
-key F6
+if [[ "$panel_mode" == panel ]]; then click 150 441; else key F6; fi
 cmp "$d/test.glb" "$d/reopened.glb"
 close
 python3 - "$d" <<'PY'
@@ -119,14 +172,14 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from collections import Counter
 d=Path(sys.argv[1])
-frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','edited','reopened','smaller','larger')}
+frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','reopened','smaller','larger')}
 for name, frame in frames.items():
     # Original studio background and many shaded model pixels, not empty/blank.
     counts=Counter(frame.getdata())
     assert counts[(36,43,53)] > 100_000, name
     assert sum(n for (r,g,b),n in counts.items() if r>100 and r>g>b) > 5000, name
-for a,b in (('front','orbit'),('orbit','edited'),('smaller','larger')):
+for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])
     assert sum(pixel != (0,0,0) for pixel in diff.getdata()) > 1000, (a,b)
 PY
-echo "PASS: native window, orbit, morph, skin, undo/redo, dirty-close guard, resize, save, export, reopen, exact export bytes, clean close"
+echo "PASS ($panel_mode): native window, orbit/zoom, morph, skin, undo/redo, dirty-close guard, resize, save, export, reopen, exact export bytes, clean close"

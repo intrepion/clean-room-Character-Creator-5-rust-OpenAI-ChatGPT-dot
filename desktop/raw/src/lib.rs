@@ -137,3 +137,5 @@ impl Session {
         result
     }
 }
+
+pub mod panel;

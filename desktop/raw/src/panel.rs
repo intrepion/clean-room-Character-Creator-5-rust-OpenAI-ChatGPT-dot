@@ -1,0 +1,300 @@
+//! Original dependency-free editor panel. The same logical rectangles drive
+//! hit testing and GPU geometry; resizing changes the coordinate transform.
+use crate::Session;
+use formwright_engine::{Appearance, Morph};
+
+const W: f32 = 224.;
+const H: f32 = 560.;
+const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
+const MUTED: [f32; 3] = [0.35, 0.45, 0.53];
+const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
+const TILE: [f32; 3] = [0.045, 0.065, 0.09];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Select(Morph),
+    Adjust(Morph, i16),
+    Cycle(Appearance),
+    Undo,
+    Redo,
+    Save,
+    Export,
+    Zoom(i8),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Layout {
+    size: [u32; 2],
+    scale: f32,
+    origin: [f32; 2],
+}
+
+#[derive(Clone, Copy)]
+struct Rect {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+impl Rect {
+    fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
+        Self { x, y, w, h }
+    }
+    fn contains(self, p: [f32; 2]) -> bool {
+        p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
+    }
+}
+fn controls(f: impl FnMut(Rect, Command)) {
+    let mut f = f;
+    for (i, m) in Morph::ALL.into_iter().enumerate() {
+        let y = 67. + i as f32 * 24.;
+        f(Rect::new(8., y, 145., 22.), Command::Select(m));
+        f(Rect::new(155., y, 31., 22.), Command::Adjust(m, -100));
+        f(Rect::new(188., y, 28., 22.), Command::Adjust(m, 100));
+    }
+    for (y, left, right) in [
+        (
+            358.,
+            Command::Cycle(Appearance::Skin),
+            Command::Cycle(Appearance::Eyes),
+        ),
+        (396., Command::Undo, Command::Redo),
+        (430., Command::Save, Command::Export),
+        (464., Command::Zoom(-1), Command::Zoom(1)),
+    ] {
+        f(Rect::new(8., y, 102., 30.), left);
+        f(Rect::new(114., y, 102., 30.), right);
+    }
+}
+impl Layout {
+    pub fn new(size: [u32; 2]) -> Option<Self> {
+        if size[0] == 0 || size[1] == 0 {
+            return None;
+        }
+        let scale = (size[1] as f32 / H).min(size[0] as f32 / 480.).min(3.);
+        Some(Self {
+            size,
+            scale,
+            origin: [size[0] as f32 - W * scale, 0.],
+        })
+    }
+    /// Width of the scene region adjacent to the panel, never behind it.
+    pub fn viewport_width(self) -> u32 {
+        self.origin[0].floor().max(1.) as u32
+    }
+    pub fn point(self, x: f32, y: f32) -> [f32; 2] {
+        [
+            self.origin[0] + x * self.scale,
+            self.origin[1] + y * self.scale,
+        ]
+    }
+    fn local(self, p: [f32; 2]) -> [f32; 2] {
+        [
+            (p[0] - self.origin[0]) / self.scale,
+            (p[1] - self.origin[1]) / self.scale,
+        ]
+    }
+    fn clip(self, x: f32, y: f32) -> [f32; 2] {
+        let p = self.point(x, y);
+        [
+            (p[0] / self.size[0] as f32 * 2. - 1.).clamp(-1., 1.),
+            (1. - p[1] / self.size[1] as f32 * 2.).clamp(-1., 1.),
+        ]
+    }
+    pub fn command(self, point: [f32; 2]) -> Option<Command> {
+        let p = self.local(point);
+        let mut hit = None;
+        controls(|rect, cmd| {
+            if rect.contains(p) {
+                hit = Some(cmd);
+            }
+        });
+        hit
+    }
+}
+pub fn contains(point: [f32; 2], layout: Layout) -> bool {
+    Rect::new(0., 0., W, H).contains(layout.local(point))
+}
+
+// The 5x7 bit patterns are written here from scratch. The studio title uses
+// the same glyphs as controls; no external fonts/text rasterizers are shipped.
+fn glyph(c: char) -> [u8; 7] {
+    match c {
+        'A' => [14, 17, 17, 31, 17, 17, 17],
+        'B' => [30, 17, 17, 30, 17, 17, 30],
+        'C' => [14, 17, 16, 16, 16, 17, 14],
+        'D' => [30, 17, 17, 17, 17, 17, 30],
+        'E' => [31, 16, 16, 30, 16, 16, 31],
+        'F' => [31, 16, 16, 30, 16, 16, 16],
+        'G' => [14, 17, 16, 23, 17, 17, 14],
+        'H' => [17, 17, 17, 31, 17, 17, 17],
+        'I' => [31, 4, 4, 4, 4, 4, 31],
+        'J' => [7, 2, 2, 2, 18, 18, 12],
+        'K' => [17, 18, 20, 24, 20, 18, 17],
+        'L' => [16, 16, 16, 16, 16, 16, 31],
+        'M' => [17, 27, 21, 21, 17, 17, 17],
+        'N' => [17, 25, 21, 19, 17, 17, 17],
+        'O' => [14, 17, 17, 17, 17, 17, 14],
+        'P' => [30, 17, 17, 30, 16, 16, 16],
+        'Q' => [14, 17, 17, 17, 21, 18, 13],
+        'R' => [30, 17, 17, 30, 20, 18, 17],
+        'S' => [15, 16, 16, 14, 1, 1, 30],
+        'T' => [31, 4, 4, 4, 4, 4, 4],
+        'U' => [17, 17, 17, 17, 17, 17, 14],
+        'V' => [17, 17, 17, 17, 17, 10, 4],
+        'W' => [17, 17, 17, 21, 21, 21, 10],
+        'X' => [17, 17, 10, 4, 10, 17, 17],
+        'Y' => [17, 17, 10, 4, 4, 4, 4],
+        'Z' => [31, 1, 2, 4, 8, 16, 31],
+        '0' => [14, 17, 19, 21, 25, 17, 14],
+        '1' => [4, 12, 4, 4, 4, 4, 14],
+        '2' => [14, 17, 1, 2, 4, 8, 31],
+        '3' => [30, 1, 1, 14, 1, 1, 30],
+        '4' => [2, 6, 10, 18, 31, 2, 2],
+        '5' => [31, 16, 16, 30, 1, 1, 30],
+        '6' => [14, 16, 16, 30, 17, 17, 14],
+        '7' => [31, 1, 2, 4, 8, 8, 8],
+        '8' => [14, 17, 17, 14, 17, 17, 14],
+        '9' => [14, 17, 17, 15, 1, 1, 14],
+        '+' => [0, 4, 4, 31, 4, 4, 0],
+        '-' => [0, 0, 0, 31, 0, 0, 0],
+        '/' => [1, 1, 2, 4, 8, 16, 16],
+        ':' => [0, 0, 4, 0, 4, 0, 0],
+        '.' => [0, 0, 0, 0, 0, 12, 12],
+        '*' => [0, 21, 14, 31, 14, 21, 0],
+        ' ' => [0; 7],
+        _ => [14, 17, 1, 6, 4, 0, 4],
+    }
+}
+fn morph_label(m: Morph) -> &'static str {
+    match m {
+        Morph::Height => "HEIGHT",
+        Morph::BodyMass => "BODY MASS",
+        Morph::ShoulderWidth => "SHOULDERS",
+        Morph::WaistWidth => "WAIST",
+        Morph::HipWidth => "HIPS",
+        Morph::HeadWidth => "HEAD WIDTH",
+        Morph::JawWidth => "JAW WIDTH",
+        Morph::ChinDepth => "CHIN DEPTH",
+        Morph::NoseWidth => "NOSE WIDTH",
+        Morph::EyeSpacing => "EYE SPACING",
+        Morph::BrowHeight => "BROW HEIGHT",
+        Morph::LegLength => "LEG LENGTH",
+    }
+}
+struct Canvas<'a> {
+    layout: Layout,
+    v: &'a mut Vec<f32>,
+}
+impl Canvas<'_> {
+    fn rect(&mut self, r: Rect, c: [f32; 3]) {
+        let a = self.layout.clip(r.x, r.y);
+        let b = self.layout.clip(r.x + r.w, r.y + r.h);
+        for p in [a, [b[0], a[1]], b, a, b, [a[0], b[1]]] {
+            self.v.extend_from_slice(&[p[0], p[1], c[0], c[1], c[2]]);
+        }
+    }
+    fn button_text(&mut self, r: Rect, label: &str) {
+        self.text(r.x + 6., r.y + 11., label, 1., TEXT, 15);
+    }
+    fn text(&mut self, x: f32, y: f32, s: &str, scale: f32, c: [f32; 3], max: usize) {
+        for (i, ch) in s.chars().take(max).enumerate() {
+            for (row, bits) in glyph(ch.to_ascii_uppercase()).into_iter().enumerate() {
+                for col in 0..5 {
+                    if bits & (16 >> col) != 0 {
+                        self.rect(
+                            Rect::new(
+                                x + (i * 6 + col) as f32 * scale,
+                                y + row as f32 * scale,
+                                scale,
+                                scale,
+                            ),
+                            c,
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+/// Append one tightly packed position/color vertex stream for one overlay draw.
+pub fn build(
+    layout: Layout,
+    session: &Session,
+    selected: Morph,
+    status: &str,
+    vertices: &mut Vec<f32>,
+) {
+    vertices.clear();
+    let mut c = Canvas {
+        layout,
+        v: vertices,
+    };
+    c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
+    c.rect(Rect::new(0., 0., 3., H), ACCENT);
+    c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
+    c.text(12., 38., "CHARACTER STUDIO", 1., MUTED, 32);
+    c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
+    controls(|r, cmd| {
+        let active = matches!(cmd,Command::Select(m) if m==selected);
+        c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
+        let color = if active { ACCENT } else { TEXT };
+        match cmd {
+            Command::Select(m) => {
+                c.text(r.x + 4., r.y + 7., morph_label(m), 1., color, 16);
+                c.text(
+                    r.x + 108.,
+                    r.y + 7.,
+                    &format!("{:+}", session.character().morph(m)),
+                    1.,
+                    TEXT,
+                    6,
+                );
+            }
+            Command::Adjust(_, n) => c.text(
+                r.x + 10.,
+                r.y + 6.,
+                if n < 0 { "-" } else { "+" },
+                1.5,
+                TEXT,
+                1,
+            ),
+            Command::Cycle(kind) => {
+                let label = if kind == Appearance::Skin {
+                    "SKIN"
+                } else {
+                    "EYES"
+                };
+                let value = session.character().appearance(kind) + 1;
+                c.text(
+                    r.x + 6.,
+                    r.y + 11.,
+                    &format!("{label} {value} / {}", kind.count()),
+                    1.,
+                    TEXT,
+                    15,
+                );
+            }
+            Command::Undo => c.button_text(r, "UNDO / Z"),
+            Command::Redo => c.button_text(r, "REDO / Y"),
+            Command::Save => c.button_text(r, "SAVE / F5"),
+            Command::Export => c.button_text(r, "GLB / F6"),
+            Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
+            Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
+        }
+    });
+    c.text(
+        12.,
+        507.,
+        if session.dirty() {
+            "* UNSAVED EDITS"
+        } else {
+            "PROJECT READY"
+        },
+        1.,
+        ACCENT,
+        32,
+    );
+    c.text(12., 521., status, 1., TEXT, 32);
+    c.text(12., 540., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
+}
