@@ -22,7 +22,7 @@ const MORPHS: [&str; 12] = [
     "body-mass",
     "leg-length",
 ];
-const JOINTS: [&str; 10] = [
+const JOINTS: [&str; 15] = [
     "head-yaw",
     "left-arm-raise",
     "right-arm-raise",
@@ -33,6 +33,11 @@ const JOINTS: [&str; 10] = [
     "right-hip-flex",
     "left-knee-bend",
     "right-knee-bend",
+    "left-wrist-flex",
+    "right-wrist-flex",
+    "left-ankle-flex",
+    "right-ankle-flex",
+    "spine-bend",
 ];
 const APPEARANCES: [&str; 4] = ["skin", "eyes", "hair", "outfit"];
 fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error>> {
@@ -87,6 +92,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 1 default") => 1,
         Some("formwright-replay 2 default") => 2,
         Some("formwright-replay 3 default") => 3,
+        Some("formwright-replay 4 default") => 4,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -100,6 +106,9 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 let cmd = command(kind, name, value)?;
                 if matches!(cmd,Command::SetJoint(j,_) if j as usize>=5 && version<3) {
                     return Err("lower body and spine require replay version 3".into());
+                }
+                if matches!(cmd,Command::SetJoint(j,_) if j as usize>=10 && version<4) {
+                    return Err("distal and spine bend require replay version 4".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

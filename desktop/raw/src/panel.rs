@@ -31,7 +31,7 @@ pub struct Layout {
     size: [u32; 2],
     scale: f32,
     origin: [f32; 2],
-    lower_pose: bool,
+    pose_page: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -49,7 +49,7 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
-fn controls(lower_pose: bool, f: impl FnMut(Rect, Command)) {
+fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     for (i, m) in Morph::ALL.into_iter().enumerate() {
         let y = 67. + i as f32 * 24.;
@@ -66,7 +66,7 @@ fn controls(lower_pose: bool, f: impl FnMut(Rect, Command)) {
         Command::Cycle(Appearance::Hair),
     );
     f(Rect::new(8., 532., 208., 16.), Command::TogglePosePage);
-    let start = if lower_pose { 5 } else { 0 };
+    let start = pose_page * 5;
     for (i, j) in Joint::ALL[start..start + 5].iter().copied().enumerate() {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
@@ -98,11 +98,11 @@ impl Layout {
             size,
             scale,
             origin: [size[0] as f32 - W * scale, 0.],
-            lower_pose: false,
+            pose_page: 0,
         })
     }
-    pub fn with_pose_page(mut self, lower: bool) -> Self {
-        self.lower_pose = lower;
+    pub fn with_pose_page(mut self, page: usize) -> Self {
+        self.pose_page = if page < 3 { page } else { 0 };
         self
     }
     /// Width of the scene region adjacent to the panel, never behind it.
@@ -129,9 +129,12 @@ impl Layout {
         ]
     }
     pub fn command(self, point: [f32; 2]) -> Option<Command> {
+        if !point.iter().all(|v| v.is_finite()) {
+            return None;
+        }
         let p = self.local(point);
         let mut hit = None;
-        controls(self.lower_pose, |rect, cmd| {
+        controls(self.pose_page, |rect, cmd| {
             if rect.contains(p) {
                 hit = Some(cmd);
             }
@@ -272,7 +275,7 @@ pub fn build(
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
     c.text(12., 38., "CHARACTER STUDIO", 1., MUTED, 32);
     c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
-    controls(layout.lower_pose, |r, cmd| {
+    controls(layout.pose_page, |r, cmd| {
         let active = matches!(cmd,Command::Select(m) if m==selected);
         c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
         let color = if active { ACCENT } else { TEXT };
@@ -299,10 +302,10 @@ pub fn build(
             Command::TogglePosePage => c.text(
                 r.x + 5.,
                 r.y + 4.,
-                if layout.lower_pose {
-                    "LOWER POSE / P"
-                } else {
-                    "UPPER POSE / P"
+                match layout.pose_page {
+                    0 => "UPPER POSE / P",
+                    1 => "LOWER POSE / P",
+                    _ => "DISTAL POSE / P",
                 },
                 1.,
                 ACCENT,
@@ -320,6 +323,11 @@ pub fn build(
                     Joint::RightHipFlex => "R HIP",
                     Joint::LeftKneeBend => "L KNEE",
                     Joint::RightKneeBend => "R KNEE",
+                    Joint::LeftWristFlex => "L WRIST",
+                    Joint::RightWristFlex => "R WRIST",
+                    Joint::LeftAnkleFlex => "L ANKLE",
+                    Joint::RightAnkleFlex => "R ANKLE",
+                    Joint::SpineBend => "SPINE BEND",
                 };
                 c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                 c.text(

@@ -80,3 +80,41 @@ fn spine_and_independent_leg_joints_affect_the_full_body_skin() {
         assert!(json.contains(name));
     }
 }
+
+#[test]
+fn distal_joints_bend_hand_and_foot_independently() {
+    let neutral = formwright_geometry::character_scene(&Character::default()).unwrap();
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftWristFlex, 400))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftAnkleFlex, 300))
+        .unwrap();
+    let pose = formwright_geometry::character_scene(e.character()).unwrap();
+    let (mut hand, mut foot) = (0, 0);
+    for (p, q) in neutral.parts[0]
+        .mesh
+        .positions
+        .iter()
+        .zip(&pose.parts[0].mesh.positions)
+    {
+        if p[0] > 0.05 && (p[1] < 0.2 || (p[0] > 0.3 && p[1] < 0.95)) {
+            assert_eq!(p, q);
+        }
+        if p[0] < -0.30 && p[1] < 0.86 && (p[2] - q[2]).abs() > 0.02 {
+            hand += 1;
+        }
+        if p[0] < -0.04 && p[1] < 0.08 && p[2] > 0.10 && (p[1] - q[1]).abs() > 0.02 {
+            foot += 1;
+        }
+    }
+    assert!(hand > 100 && foot > 100, "hand {hand}, foot {foot}");
+    e.apply(Command::SetJoint(Joint::SpineBend, 250)).unwrap();
+    let later = formwright_geometry::character_scene(e.character()).unwrap();
+    assert_ne!(later.parts[0].mesh.positions, pose.parts[0].mesh.positions);
+    let glb = rigged_character_glb(e.character()).unwrap();
+    let len = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&glb[20..20 + len]).unwrap();
+    for name in ["Left wrist", "Right wrist", "Left ankle", "Right ankle"] {
+        assert!(json.contains(name));
+    }
+}

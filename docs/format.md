@@ -20,3 +20,8 @@ Version 3 adds five more joint values after the original five: spine yaw
 It is emitted only if at least one new axis is nonzero; otherwise version 2
 or 1 is preserved exactly. Replay version 3 permits all ten joint axes.
 Versions 1 and 2 still reject their respective unsupported joint commands.
+
+Version 4 adds left/right wrist flex (-450..450), left/right ankle flex
+(-250..300), and spine bend (-250..350). Magic FWRIGHT4, 74 bytes, checksum
+over preceding 66 bytes. Emitted only when a new axis is nonzero; otherwise
+the exact older canonical format is used. Replay version 4 permits all 15 axes.

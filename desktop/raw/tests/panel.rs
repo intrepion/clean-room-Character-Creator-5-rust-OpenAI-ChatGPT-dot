@@ -25,13 +25,21 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             assert_eq!(cmd(206., y), Some(Command::AdjustJoint(j, 150)));
         }
         assert_eq!(cmd(70., 540.), Some(Command::TogglePosePage));
-        let low = layout.with_pose_page(true);
-        for (i, j) in Joint::ALL.into_iter().skip(5).enumerate() {
+        let low = layout.with_pose_page(1);
+        for (i, j) in Joint::ALL.into_iter().skip(5).take(5).enumerate() {
             let y = 550. + i as f32 * 24. + 10.;
             assert_eq!(low.command(low.point(70., y)), Some(Command::ResetJoint(j)));
             assert_eq!(
                 low.command(low.point(206., y)),
                 Some(Command::AdjustJoint(j, 150))
+            );
+        }
+        let distal = layout.with_pose_page(2);
+        for (i, j) in Joint::ALL.into_iter().skip(10).enumerate() {
+            let y = 550. + i as f32 * 24. + 10.;
+            assert_eq!(
+                distal.command(distal.point(70., y)),
+                Some(Command::ResetJoint(j))
             );
         }
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
@@ -50,6 +58,11 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(contains(layout.point(3., 15.), layout));
         assert!(!contains([0., 0.], layout));
         assert_eq!(layout.command([f32::NAN, 0.]), None);
+        assert_eq!(layout.command([f32::INFINITY, 0.]), None);
+        assert_eq!(
+            layout.with_pose_page(99).command(p(70., 560.)),
+            Some(Command::ResetJoint(Joint::HeadYaw))
+        );
     }
     assert!(Layout::new([0, 600]).is_none());
     assert!(Layout::new([600, 0]).is_none());
@@ -76,7 +89,15 @@ fn batched_panel_vertices_are_bounded_and_reflect_editor_state() {
     build(layout, &changed, Morph::Height, "READY", &mut vertices);
     assert_ne!(vertices, neutral);
     build(
-        layout.with_pose_page(true),
+        layout.with_pose_page(1),
+        &changed,
+        Morph::Height,
+        "READY",
+        &mut vertices,
+    );
+    assert!(vertices.len() < 160_000);
+    build(
+        layout.with_pose_page(2),
         &changed,
         Morph::Height,
         "READY",

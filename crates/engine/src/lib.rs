@@ -5,10 +5,12 @@ use std::fmt;
 const MAGIC: &[u8; 8] = b"FWRIGHT1";
 const MAGIC_POSED: &[u8; 8] = b"FWRIGHT2";
 const MAGIC_FULL_POSE: &[u8; 8] = b"FWRIGHT3";
+const MAGIC_DISTAL: &[u8; 8] = b"FWRIGHT4";
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
 /// Maximum accepted canonical project size; neutral projects retain v1.
 pub const PROJECT_V2_BYTES: usize = PROJECT_V1_BYTES + 10;
+pub const PROJECT_V3_BYTES: usize = PROJECT_V1_BYTES + 20;
 pub const PROJECT_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
 
 #[repr(u8)]
@@ -76,9 +78,14 @@ pub enum Joint {
     RightHipFlex,
     LeftKneeBend,
     RightKneeBend,
+    LeftWristFlex,
+    RightWristFlex,
+    LeftAnkleFlex,
+    RightAnkleFlex,
+    SpineBend,
 }
 impl Joint {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 15] = [
         Self::HeadYaw,
         Self::LeftArmRaise,
         Self::RightArmRaise,
@@ -89,6 +96,11 @@ impl Joint {
         Self::RightHipFlex,
         Self::LeftKneeBend,
         Self::RightKneeBend,
+        Self::LeftWristFlex,
+        Self::RightWristFlex,
+        Self::LeftAnkleFlex,
+        Self::RightAnkleFlex,
+        Self::SpineBend,
     ];
     pub const fn range(self) -> (i16, i16) {
         match self {
@@ -99,6 +111,9 @@ impl Joint {
             | Self::LeftKneeBend
             | Self::RightKneeBend => (0, 950),
             Self::SpineYaw => (-300, 300),
+            Self::LeftWristFlex | Self::RightWristFlex => (-450, 450),
+            Self::LeftAnkleFlex | Self::RightAnkleFlex => (-250, 300),
+            Self::SpineBend => (-250, 350),
             Self::LeftHipFlex | Self::RightHipFlex => (-200, 600),
         }
     }
@@ -166,7 +181,9 @@ impl Character {
         }
     }
     fn pose_count(&self) -> usize {
-        if self.joints[5..].iter().any(|&v| v != 0) {
+        if self.joints[10..].iter().any(|&v| v != 0) {
+            15
+        } else if self.joints[5..10].iter().any(|&v| v != 0) {
             10
         } else if self.joints[..5].iter().any(|&v| v != 0) {
             5
@@ -177,6 +194,7 @@ impl Character {
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
         let count = self.pose_count();
         let magic = match count {
+            15 => MAGIC_DISTAL,
             10 => MAGIC_FULL_POSE,
             5 => MAGIC_POSED,
             _ => MAGIC,
@@ -198,7 +216,8 @@ impl Character {
         let posed = match bytes.len() {
             PROJECT_V1_BYTES if &bytes[..8] == MAGIC => 0,
             PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => 5,
-            PROJECT_BYTES if &bytes[..8] == MAGIC_FULL_POSE => 10,
+            PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => 10,
+            PROJECT_BYTES if &bytes[..8] == MAGIC_DISTAL => 15,
             _ => return Err(Error::InvalidFile),
         };
         let payload_end = bytes.len() - 8;

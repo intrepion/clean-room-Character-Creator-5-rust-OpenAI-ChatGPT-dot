@@ -1,8 +1,8 @@
-//! Original eleven-joint hierarchy and linear blend skinning metadata.
+//! Original fifteen-joint hierarchy and linear blend skinning metadata.
 //! The neutral scene is the bind shape. All joint translations are in metres.
 use crate::{add, morph, sub, unit};
 use formwright_engine::{Character, Joint, Morph};
-pub(crate) const NAMES: [&str; 11] = [
+pub(crate) const NAMES: [&str; 15] = [
     "Root",
     "Head",
     "Left shoulder",
@@ -14,16 +14,20 @@ pub(crate) const NAMES: [&str; 11] = [
     "Left knee",
     "Right hip",
     "Right knee",
+    "Left wrist",
+    "Right wrist",
+    "Left ankle",
+    "Right ankle",
 ];
-const PARENT: [usize; 11] = [0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9];
+const PARENT: [usize; 15] = [0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9, 3, 5, 8, 10];
 #[derive(Clone, Copy)]
 pub(crate) struct Weights {
     pub joints: [u16; 4],
     pub values: [f32; 4],
 }
 pub(crate) struct Rig {
-    pub pivots: [[f32; 3]; 11],
-    pub rotations: [[f32; 4]; 11],
+    pub pivots: [[f32; 3]; 15],
+    pub rotations: [[f32; 4]; 15],
     height: f32,
     leg: f32,
     shoulder: f32,
@@ -47,6 +51,11 @@ fn quaternion(axis: usize, angle: f32) -> [f32; 4] {
     q[axis] = s;
     q
 }
+fn spine_quaternion(yaw: f32, bend: f32) -> [f32; 4] {
+    let (sy, cy) = (yaw * 0.5).sin_cos();
+    let (sx, cx) = (bend * 0.5).sin_cos();
+    [cy * sx, sy * cx, -sy * sx, cy * cx]
+}
 fn radians(c: &Character, j: Joint) -> f32 {
     (f32::from(c.joint(j)) * 0.1).to_radians()
 }
@@ -68,6 +77,10 @@ impl Rig {
             [-0.096 * hip, y(0.56, height, leg), 0.012],
             [0.086 * hip, y(0.91, height, leg), -0.007],
             [0.096 * hip, y(0.56, height, leg), 0.012],
+            [-0.326 * shoulder, y(0.915, height, leg), 0.],
+            [0.326 * shoulder, y(0.915, height, leg), 0.],
+            [-0.102 * hip, y(0.095, height, leg), 0.009],
+            [0.102 * hip, y(0.095, height, leg), 0.009],
         ];
         let rotations = [
             [0., 0., 0., 1.],
@@ -76,11 +89,15 @@ impl Rig {
             quaternion(0, -radians(c, Joint::LeftElbowBend)),
             quaternion(2, radians(c, Joint::RightArmRaise)),
             quaternion(0, -radians(c, Joint::RightElbowBend)),
-            quaternion(1, radians(c, Joint::SpineYaw)),
+            spine_quaternion(radians(c, Joint::SpineYaw), radians(c, Joint::SpineBend)),
             quaternion(0, -radians(c, Joint::LeftHipFlex)),
             quaternion(0, radians(c, Joint::LeftKneeBend)),
             quaternion(0, -radians(c, Joint::RightHipFlex)),
             quaternion(0, radians(c, Joint::RightKneeBend)),
+            quaternion(0, -radians(c, Joint::LeftWristFlex)),
+            quaternion(0, -radians(c, Joint::RightWristFlex)),
+            quaternion(0, -radians(c, Joint::LeftAnkleFlex)),
+            quaternion(0, -radians(c, Joint::RightAnkleFlex)),
         ];
         Self {
             pivots,
@@ -113,11 +130,26 @@ impl Rig {
         let (ids, values) = if lower > 0. {
             let hip = if left { 7 } else { 9 };
             let knee = lower * smooth((self.y(0.60) - source[1]) / (self.y(0.60) - self.y(0.51)));
-            ([0, hip, hip + 1, 0], [1. - lower, lower - knee, knee, 0.])
+            {
+                let ankle =
+                    knee * smooth((self.y(0.14) - source[1]) / (self.y(0.14) - self.y(0.065)));
+                let ankle_id = if left { 13 } else { 14 };
+                (
+                    [0, hip, hip + 1, ankle_id],
+                    [1. - lower, lower - knee, knee - ankle, ankle],
+                )
+            }
         } else if neck > 0. {
             (
                 [0, 6, 1, 0],
                 [(1. - neck) * (1. - spine), (1. - neck) * spine, neck, 0.],
+            )
+        } else if source[1] < self.y(0.98) {
+            let wrist = elbow * smooth((self.y(0.98) - source[1]) / (self.y(0.98) - self.y(0.88)));
+            let wrist_id = if left { 11 } else { 12 };
+            (
+                [0, arm_joint, arm_joint + 1, wrist_id],
+                [1. - arm, arm - elbow, elbow - wrist, wrist],
             )
         } else {
             (
@@ -152,6 +184,10 @@ impl Rig {
             9 => ",\"children\":[11]",
             2 => ",\"children\":[4]",
             4 => ",\"children\":[6]",
+            3 => ",\"children\":[12]",
+            5 => ",\"children\":[13]",
+            8 => ",\"children\":[14]",
+            10 => ",\"children\":[15]",
             _ => "",
         };
         format!(
