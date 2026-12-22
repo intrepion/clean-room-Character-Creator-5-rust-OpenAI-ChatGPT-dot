@@ -103,3 +103,31 @@ test('fitted outfit controls change actual displayed geometry and preserve selec
   const glb=await download(page,'#export');
   await writeFile(info.outputPath('outfit.glb'),glb);
 });
+
+test('four sculpted hair presets visibly change hair and persist through reload',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const before=await canvas.screenshot({path:info.outputPath('hair-dark.png')});
+  await changedFrame(page,()=>page.locator('#hair').selectOption('1'));
+  const brown=await canvas.screenshot({path:info.outputPath('hair-brown.png')});
+  expect(brown.equals(before)).toBe(false);
+  await changedFrame(page,()=>page.locator('#hair').selectOption('2'));
+  const auburn=await canvas.screenshot({path:info.outputPath('hair-auburn.png')});
+  expect(auburn.equals(brown)).toBe(false);
+  await changedFrame(page,()=>page.locator('#hair').selectOption('3'));
+  const silver=await canvas.screenshot({path:info.outputPath('hair-silver.png')});
+  expect(silver.equals(auburn)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await expect(page.locator('#hair')).toHaveValue('2');
+  await changedFrame(page,()=>page.locator('#redo').click());
+  await expect(page.locator('#hair')).toHaveValue('3');
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project[34]).toBe(3);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#hair')).toHaveValue('3');
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  await writeFile(info.outputPath('hair.glb'),await download(page,'#export'));
+});

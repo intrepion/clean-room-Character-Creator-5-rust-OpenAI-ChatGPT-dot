@@ -78,11 +78,13 @@ fn panel_mesh(
     mesh
 }
 
-pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
-    // Character bounds and topology are fixed by the shared engine; the
-    // reference atlas is cached once so editing does not rebuild a second body.
+/// Shared neutral atlas for fitted surfaces; editing never rebuilds a second body.
+pub(crate) fn reference_body() -> &'static Mesh {
     static REFERENCE: OnceLock<Mesh> = OnceLock::new();
-    let reference = REFERENCE.get_or_init(|| standing_body(&Character::default()));
+    REFERENCE.get_or_init(|| standing_body(&Character::default()))
+}
+pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
+    let reference = reference_body();
     let outfit = OUTFITS[character.appearance(Appearance::Outfit) as usize];
     let top = panel_mesh(body, reference, 0.008, |[x, y, _]| {
         y <= outfit.collar

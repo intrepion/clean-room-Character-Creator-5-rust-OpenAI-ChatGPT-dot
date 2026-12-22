@@ -266,6 +266,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
         append(&mut lids.mesh, eyelid(&patch, center)?);
     }
     let garments = crate::outfit::outfit_parts(&skin, character);
+    let hair = crate::hair::hair_part(&skin, character);
     let mut parts = vec![
         Part {
             mesh: skin,
@@ -281,6 +282,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
         lids,
     ];
     parts.extend(garments);
+    parts.push(hair);
     Some(Scene { parts })
 }
 
@@ -289,7 +291,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
 pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
     let scene = character_scene(character)?;
     Some(encode_parts(
-        "Formwright fitted outfit pilot",
+        "Formwright original hairstyle pilot",
         "Original character",
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))
@@ -404,7 +406,7 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 7);
+        assert_eq!(scene.parts.len(), 8);
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {

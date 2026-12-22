@@ -53,8 +53,12 @@ fn controls(f: impl FnMut(Rect, Command)) {
         f(Rect::new(188., y, 28., 22.), Command::Adjust(m, 100));
     }
     f(
-        Rect::new(8., 498., 208., 30.),
+        Rect::new(8., 498., 102., 30.),
         Command::Cycle(Appearance::Outfit),
+    );
+    f(
+        Rect::new(114., 498., 102., 30.),
+        Command::Cycle(Appearance::Hair),
     );
     for (y, left, right) in [
         (
@@ -268,8 +272,10 @@ pub fn build(
                     "SKIN"
                 } else if kind == Appearance::Eyes {
                     "EYES"
-                } else {
+                } else if kind == Appearance::Outfit {
                     "OUTFIT"
+                } else {
+                    "HAIR"
                 };
                 let value = session.character().appearance(kind) + 1;
                 c.text(
