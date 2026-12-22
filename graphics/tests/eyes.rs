@@ -104,3 +104,52 @@ fn colored_globe_bands_weld_into_two_closed_spheres() {
     assert!(edges.values().all(|x| *x == (2, 0)));
     assert_eq!(positions.len() as i64 - edges.len() as i64 + triangles, 4);
 }
+
+// Front ray through each pupil: the deformed skin must have an actual
+// opening, not an eyeball stuck over an uninterrupted face.
+fn front_z(mesh: &formwright_geometry::Mesh, x: f32, y: f32) -> f32 {
+    let mut max_z = f32::NEG_INFINITY;
+    for t in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = t.map(|i| mesh.positions[i as usize]);
+        let (ux, uy) = (b[0] - a[0], b[1] - a[1]);
+        let (vx, vy) = (c[0] - a[0], c[1] - a[1]);
+        let det = ux * vy - uy * vx;
+        if det.abs() < 1e-12 {
+            continue;
+        }
+        let u = ((x - a[0]) * vy - (y - a[1]) * vx) / det;
+        let v = (ux * (y - a[1]) - uy * (x - a[0])) / det;
+        if u >= -1e-5 && v >= -1e-5 && u + v <= 1. + 1e-5 {
+            max_z = max_z.max(a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]));
+        }
+    }
+    max_z
+}
+#[test]
+fn through_pupil_skin_is_open_and_globe_sits_deeper_in_socket() {
+    for value in [-1000, 0, 1000] {
+        let mut e = Editor::default();
+        for m in Morph::ALL {
+            e.apply(Command::SetMorph(m, value)).unwrap();
+        }
+        let scene = character_scene(e.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let complete = formwright_geometry::standing_body(e.character());
+        let pupil = &part(&scene.parts, "Pupil").mesh;
+        for eye in pupil.positions.chunks_exact(pupil.positions.len() / 2) {
+            let [x, y, z] = eye[0]; // forward pole
+            let original = front_z(&complete, x, y);
+            let cut = front_z(skin, x, y);
+            assert!(cut < 0., "front skin still obstructs pupil: {cut}");
+            assert!(
+                (0.0..0.0035).contains(&(z - original)),
+                "globe protrudes too far: {}",
+                z - original
+            );
+            assert!(
+                front_z(skin, x, y + 0.014) > 0.02,
+                "brow skin removed unnecessarily"
+            );
+        }
+    }
+}

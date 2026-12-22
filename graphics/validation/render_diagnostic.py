@@ -41,6 +41,13 @@ def render(path, angle, center_y, scale, center_x=0):
     return Image.fromarray(img)
 
 base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''
+if mode == '--eyes':
+    out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for c,a in enumerate([0,45,75]):
+        out.paste(render(base/'neutral.glb',a,1.665,3500,.034),(c*368,30))
+        draw.text((c*368+12,8),f'Integrated eye | {a}°',fill='white')
+    out.save(base/'eye-closeups.png')
+    sys.exit(0)
 if mode == '--ears':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,a in enumerate([50,90,140]):

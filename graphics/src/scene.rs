@@ -2,6 +2,7 @@
 //! pilot renders the eyes in the standing control cage, not a finished face.
 use crate::{Mesh, add, cross, g, morph, skin_color, standing_body, sub, unit, vertical_position};
 use formwright_engine::{Appearance, Character, Morph};
+use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 use std::fmt::Write as _;
 
@@ -57,38 +58,51 @@ fn body_y(character: &Character, y: f32) -> f32 {
 }
 // Find the front-most skin surface using actual sampled triangles. This
 // anchors the geometry to the deformed cage rather than a static face position.
-fn face_patch(mesh: &Mesh, x: f32, y: f32) -> Vec<[[f32; 3]; 3]> {
+#[derive(Clone, Copy)]
+struct SurfaceTriangle {
+    p: [[f32; 3]; 3],
+    n: [[f32; 3]; 3],
+}
+fn face_patch(mesh: &Mesh, x: f32, y: f32) -> Vec<SurfaceTriangle> {
     mesh.indices
         .as_chunks::<3>()
         .0
         .iter()
-        .map(|tri| tri.map(|i| mesh.positions[i as usize]))
-        .filter(|tri| {
-            tri.iter().any(|p| p[0] >= x - 0.018)
-                && tri.iter().any(|p| p[0] <= x + 0.018)
-                && tri.iter().any(|p| p[1] >= y - 0.012)
-                && tri.iter().any(|p| p[1] <= y + 0.012)
+        .filter_map(|tri| {
+            let p = tri.map(|i| mesh.positions[i as usize]);
+            (p.iter().any(|p| p[0] >= x - 0.018)
+                && p.iter().any(|p| p[0] <= x + 0.018)
+                && p.iter().any(|p| p[1] >= y - 0.012)
+                && p.iter().any(|p| p[1] <= y + 0.012))
+            .then(|| SurfaceTriangle {
+                p,
+                n: tri.map(|i| mesh.normals[i as usize]),
+            })
         })
         .collect()
 }
-fn front_surface(patch: &[[[f32; 3]; 3]], x: f32, y: f32) -> Option<f32> {
-    let mut best: Option<f32> = None;
-    for &[a, b, c] in patch {
-        let ux = b[0] - a[0];
-        let uy = b[1] - a[1];
-        let vx = c[0] - a[0];
-        let vy = c[1] - a[1];
+fn front_sample(patch: &[SurfaceTriangle], x: f32, y: f32) -> Option<(f32, [f32; 3])> {
+    let mut best: Option<(f32, [f32; 3])> = None;
+    for &SurfaceTriangle { p: [a, b, c], n } in patch {
+        let (ux, uy) = (b[0] - a[0], b[1] - a[1]);
+        let (vx, vy) = (c[0] - a[0], c[1] - a[1]);
         let det = ux * vy - uy * vx;
         if det.abs() < 1e-12 {
             continue;
         }
-        let px = x - a[0];
-        let py = y - a[1];
+        let (px, py) = (x - a[0], y - a[1]);
         let u = (px * vy - py * vx) / det;
         let v = (ux * py - uy * px) / det;
-        if u >= -1e-5 && v >= -1e-5 && u + v <= 1.0 + 1e-5 {
+        if u >= -1e-5 && v >= -1e-5 && u + v <= 1. + 1e-5 {
             let z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
-            best = Some(best.map_or(z, |p| p.max(z)));
+            if best.is_none_or(|(p, _)| z > p) {
+                best = Some((
+                    z,
+                    unit(std::array::from_fn(|i| {
+                        n[0][i] + u * (n[1][i] - n[0][i]) + v * (n[2][i] - n[0][i])
+                    })),
+                ));
+            }
         }
     }
     best
@@ -172,7 +186,7 @@ fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
 }
 // Lid annulus: almond aperture over the globe, outer rim lies on the sampled
 // skin. Its preliminary seam is explicit; later weld it to face topology.
-fn eyelid(skin: &[[[f32; 3]; 3]], center: [f32; 3]) -> Option<Mesh> {
+fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3]) -> Option<Mesh> {
     const ROWS: usize = 4;
     let mut mesh = empty();
     let stride = SIDES + 1;
@@ -186,14 +200,15 @@ fn eyelid(skin: &[[[f32; 3]; 3]], center: [f32; 3]) -> Option<Mesh> {
             let dy = inner_y + (0.011 * s - inner_y) * t;
             let x = center[0] + dx;
             let y = center[1] + dy;
-            let face = front_surface(skin, x, y)? + 0.0003;
+            let (face, skin_normal) = front_sample(skin, x, y)?;
+            let face = face + (0.00008 + 0.00022 * (1. - t));
             let radial = RADIUS * RADIUS - dx * dx - dy * dy;
             let ball = center[2] + radial.max(0.0).sqrt() + 0.00045;
             let z = if radial > 0.0 { face.max(ball) } else { face };
             vertex(
                 &mut mesh,
                 [x, y, z],
-                [0., 0., 1.],
+                skin_normal,
                 [j as f32 / SIDES as f32, t],
             );
         }
@@ -225,8 +240,77 @@ fn eyelid(skin: &[[[f32; 3]; 3]], center: [f32; 3]) -> Option<Mesh> {
         normals[a] = n;
         normals[b] = n;
     }
-    mesh.normals = normals.into_iter().map(unit).collect();
+    // Shade the outermost lid rim as the underlying skin, with a gradual
+    // transition from the actual folded lid normals to the sampled face.
+    for (i, n) in normals.into_iter().enumerate() {
+        let t = ((i / stride) as f32 / ROWS as f32 - 0.5) * 2.;
+        let blend = t.clamp(0., 1.);
+        let folded = unit(n);
+        let base = mesh.normals[i];
+        mesh.normals[i] = unit(std::array::from_fn(|j| {
+            folded[j] + (base[j] - folded[j]) * blend
+        }));
+    }
     Some(mesh)
+}
+// Open only the forward-facing skin under the eyelid annuli, preserving
+// the original closed standing control cage and its garment/scalp atlas.
+// The cut ellipse is slightly wider than the almond aperture and lies
+// under the surrounding eyelid; back-of-head vertices always stay outside.
+fn eye_openings(skin: &Mesh, distance: f32, y: f32) -> Mesh {
+    let signed: Vec<_> = skin
+        .positions
+        .iter()
+        .map(|p| {
+            let u = (p[0].abs() - distance) / 0.0135;
+            let v = (p[1] - y) / 0.0075;
+            (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
+        })
+        .collect();
+    let mut mesh = empty();
+    let mut map = vec![u32::MAX; skin.positions.len()];
+    let mut edges = BTreeMap::<(u32, u32), u32>::new();
+    for &triangle in skin.indices.as_chunks::<3>().0 {
+        let mut polygon = [0u32; 4];
+        let mut count = 0usize;
+        for j in 0..3 {
+            let a = triangle[j];
+            let b = triangle[(j + 1) % 3];
+            let da = signed[a as usize];
+            let db = signed[b as usize];
+            if da >= 0. {
+                let i = a as usize;
+                if map[i] == u32::MAX {
+                    map[i] = vertex(&mut mesh, skin.positions[i], skin.normals[i], skin.uvs[i]);
+                }
+                polygon[count] = map[i];
+                count += 1;
+            }
+            if (da >= 0.) != (db >= 0.) {
+                let (lo, hi) = (a.min(b), a.max(b));
+                polygon[count] = *edges.entry((lo, hi)).or_insert_with(|| {
+                    let (a, b) = (lo as usize, hi as usize);
+                    let t = (signed[a] / (signed[a] - signed[b])).clamp(0.0001, 0.9999);
+                    let pos = std::array::from_fn(|j| {
+                        skin.positions[a][j] + (skin.positions[b][j] - skin.positions[a][j]) * t
+                    });
+                    let normal = unit(std::array::from_fn(|j| {
+                        skin.normals[a][j] + (skin.normals[b][j] - skin.normals[a][j]) * t
+                    }));
+                    let uv = std::array::from_fn(|j| {
+                        skin.uvs[a][j] + (skin.uvs[b][j] - skin.uvs[a][j]) * t
+                    });
+                    vertex(&mut mesh, pos, normal, uv)
+                });
+                count += 1;
+            }
+        }
+        for j in 1..count.saturating_sub(1) {
+            mesh.indices
+                .extend([polygon[0], polygon[j], polygon[j + 1]]);
+        }
+    }
+    mesh
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
     let skin = standing_body(character);
@@ -258,7 +342,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
     for sign in [-1.0, 1.0] {
         let x = sign * distance;
         let patch = face_patch(&skin, x, y);
-        let z = front_surface(&patch, x, y)? - 0.0081;
+        let z = front_sample(&patch, x, y)?.0 - 0.0101;
         let center = [x, y, z];
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
         append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
@@ -267,6 +351,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
     }
     let garments = crate::outfit::outfit_parts(&skin, character);
     let hair = crate::hair::hair_part(&skin, character);
+    let skin = eye_openings(&skin, distance, y);
     let mut parts = vec![
         Part {
             mesh: skin,
@@ -394,14 +479,18 @@ mod tests {
     use super::*;
     #[test]
     fn surface_sampler_ignores_degenerate_projection_and_picks_front() {
-        let degenerate = [[0., 0., 5.], [1., 0., 5.], [2., 0., 5.]];
-        let back = [[0., 0., -1.], [1., 0., -1.], [0., 1., -1.]];
-        let front = [[0., 0., 2.], [1., 0., 2.], [0., 1., 2.]];
+        let tri = |p| SurfaceTriangle {
+            p,
+            n: [[0., 0., 1.]; 3],
+        };
+        let degenerate = tri([[0., 0., 5.], [1., 0., 5.], [2., 0., 5.]]);
+        let back = tri([[0., 0., -1.], [1., 0., -1.], [0., 1., -1.]]);
+        let front = tri([[0., 0., 2.], [1., 0., 2.], [0., 1., 2.]]);
         assert_eq!(
-            front_surface(&[degenerate, back, front], 0.2, 0.2),
-            Some(2.)
+            front_sample(&[degenerate, back, front], 0.2, 0.2),
+            Some((2., [0., 0., 1.]))
         );
-        assert_eq!(front_surface(&[degenerate, front], 2., 2.), None);
+        assert_eq!(front_sample(&[degenerate, front], 2., 2.), None);
     }
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
