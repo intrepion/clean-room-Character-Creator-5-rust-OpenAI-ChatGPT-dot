@@ -235,6 +235,7 @@ async function main(){
   field('redo').addEventListener('click',()=>{model.redo();update();});
   field('save').addEventListener('click',save);
   field('export').addEventListener('click',()=>download(model.glb(),'character.glb','model/gltf-binary'));
+  field('export-rigged').addEventListener('click',()=>download(model.rigged_glb(),'character.rigged.glb','model/gltf-binary'));
   field('project').addEventListener('click',()=>download(model.snapshot(),'character.formwright','application/octet-stream'));
   const importFile=field<HTMLInputElement>('import-file');
   importFile.addEventListener('change',()=>{

@@ -58,6 +58,14 @@ jobs:
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/variant-character.glb
           node graphics/validation/validate.mjs target/geometry-ci/neutral-character.glb target/geometry-ci/variant-character.glb > target/geometry-ci/character-validator.jsonl
           cat target/geometry-ci/character-validator.jsonl
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-arm-raise 600
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-elbow-bend 450
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright head-yaw 300
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/posed.glb
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_rigged -- target/geometry-ci/variant.formwright target/geometry-ci/posed-rigged.glb
+          node graphics/validation/validate.mjs target/geometry-ci/posed.glb target/geometry-ci/posed-rigged.glb > target/geometry-ci/rigged-validator.jsonl
+          node graphics/validation/compare_skin.mjs target/geometry-ci/posed.glb target/geometry-ci/posed-rigged.glb > target/geometry-ci/skin-comparison.json
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: original-bust-pilot

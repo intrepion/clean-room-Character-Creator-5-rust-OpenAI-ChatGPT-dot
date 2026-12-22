@@ -24,6 +24,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             assert_eq!(cmd(168., y), Some(Command::AdjustJoint(j, -150)));
             assert_eq!(cmd(206., y), Some(Command::AdjustJoint(j, 150)));
         }
+        assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
         assert_eq!(cmd(150., 369.), Some(Command::Cycle(Appearance::Eyes)));
         assert_eq!(cmd(40., 407.), Some(Command::Undo));

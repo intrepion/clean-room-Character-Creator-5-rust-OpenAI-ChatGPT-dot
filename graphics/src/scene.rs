@@ -481,10 +481,36 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))
 }
+/// Export a six-joint skinned character using the neutral bind geometry
+/// and the authored joint rotations. Static snapshot export remains separate.
+pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
+    let mut rest = formwright_engine::Editor::new(character.clone());
+    for joint in formwright_engine::Joint::ALL {
+        rest.apply(formwright_engine::Command::SetJoint(joint, 0))
+            .expect("neutral joint is in range");
+    }
+    let rig = crate::pose::Rig::new(character);
+    character_scene(rest.character()).map(|scene| {
+        encode_parts_inner(
+            "Formwright original skeleton",
+            "Original rigged character",
+            scene.parts.iter().map(|p| (&p.mesh, &p.material)).collect(),
+            Some(&rig),
+        )
+    })
+}
 pub(crate) fn encode_parts<'a>(
     generator: &str,
     name: &str,
     parts: impl IntoIterator<Item = (&'a Mesh, &'a Material)>,
+) -> Vec<u8> {
+    encode_parts_inner(generator, name, parts.into_iter().collect(), None)
+}
+fn encode_parts_inner(
+    generator: &str,
+    name: &str,
+    parts: Vec<(&Mesh, &Material)>,
+    rig: Option<&crate::pose::Rig>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
     let mut views = Vec::new();
@@ -492,7 +518,7 @@ pub(crate) fn encode_parts<'a>(
     let mut materials = Vec::new();
     let mut primitives = Vec::new();
     for (i, (m, material)) in parts.into_iter().enumerate() {
-        let base = i * 4;
+        let base = views.len();
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
         let offset = data.len();
@@ -553,10 +579,73 @@ pub(crate) fn encode_parts<'a>(
         ));
         let [r, g, b] = material.color;
         materials.push(format!(r#"{{"name":"{}","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":{}}}}}"#,material.name,material.roughness));
-        primitives.push(format!(r#"{{"attributes":{{"POSITION":{base},"NORMAL":{},"TEXCOORD_0":{}}},"indices":{},"material":{i}}}"#,base+1,base+2,base+3));
+        let extra = if let Some(rig) = rig {
+            let weights: Vec<_> = m
+                .positions
+                .iter()
+                .zip(&m.normals)
+                .map(|(&p, &n)| rig.weights(crate::pose::anchor(material.name, p, n)))
+                .collect();
+            let joints = views.len();
+            let offset = data.len();
+            for w in &weights {
+                for j in w.joints {
+                    data.extend(j.to_le_bytes());
+                }
+            }
+            views.push(format!(
+                r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+                data.len() - offset
+            ));
+            accessors.push(format!(
+                r#"{{"bufferView":{joints},"componentType":5123,"count":{},"type":"VEC4"}}"#,
+                m.positions.len()
+            ));
+            let values = views.len();
+            let offset = data.len();
+            for w in &weights {
+                for v in w.values {
+                    data.extend(v.to_le_bytes());
+                }
+            }
+            views.push(format!(
+                r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+                data.len() - offset
+            ));
+            accessors.push(format!(
+                r#"{{"bufferView":{values},"componentType":5126,"count":{},"type":"VEC4"}}"#,
+                m.positions.len()
+            ));
+            format!(r#","JOINTS_0":{joints},"WEIGHTS_0":{values}"#)
+        } else {
+            String::new()
+        };
+        primitives.push(format!(r#"{{"attributes":{{"POSITION":{base},"NORMAL":{},"TEXCOORD_0":{}{extra}}},"indices":{},"material":{i}}}"#,base+1,base+2,base+3));
     }
     let mut json = String::new();
-    write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+    if let Some(rig) = rig {
+        let inverse = views.len();
+        let offset = data.len();
+        for i in 0..crate::pose::NAMES.len() {
+            for v in rig.inverse_bind(i) {
+                data.extend(v.to_le_bytes());
+            }
+        }
+        views.push(format!(
+            r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{}}}"#,
+            data.len() - offset
+        ));
+        accessors.push(format!(
+            r#"{{"bufferView":{inverse},"componentType":5126,"count":6,"type":"MAT4"}}"#
+        ));
+        let nodes = (0..6)
+            .map(|i| rig.node_json(i))
+            .collect::<Vec<_>>()
+            .join(",");
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[1,2,3,4,5,6]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+    } else {
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+    }
     let mut json = json.into_bytes();
     while !json.len().is_multiple_of(4) {
         json.push(b' ');

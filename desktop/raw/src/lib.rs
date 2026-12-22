@@ -127,10 +127,18 @@ impl Session {
         Ok(())
     }
     pub fn export(&self, path: &Path) -> io::Result<()> {
+        Self::publish_glb(path, formwright_geometry::character_glb(self.character()))
+    }
+    pub fn export_rigged(&self, path: &Path) -> io::Result<()> {
+        Self::publish_glb(
+            path,
+            formwright_geometry::rigged_character_glb(self.character()),
+        )
+    }
+    fn publish_glb(path: &Path, bytes: Option<Vec<u8>>) -> io::Result<()> {
+        let bytes = bytes.ok_or_else(|| io::Error::other("character geometry invalid"))?;
         use io::Write;
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let bytes = formwright_geometry::character_glb(self.character())
-            .ok_or_else(|| io::Error::other("character geometry invalid"))?;
         let mut staging = path.as_os_str().to_os_string();
         staging.push(format!(
             ".{}-{}.tmp",
@@ -151,3 +159,16 @@ impl Session {
 }
 
 pub mod panel;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn invalid_geometry_is_rejected_before_writing_any_file() {
+        let result = Session::publish_glb(Path::new("not-a-real-output.glb"), None);
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "character geometry invalid"
+        );
+    }
+}

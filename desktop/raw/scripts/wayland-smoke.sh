@@ -79,7 +79,7 @@ def walk(n):
     for c in n.get("nodes",[])+n.get("floating_nodes",[]): yield from walk(c)
 n,=walk(json.load(sys.stdin))
 r=n["rect"];v=n["window_rect"];w=v["width"];h=v["height"]
-scale=min(h/728,w/480,3)
+scale=min(h/760,w/480,3)
 x=r["x"]+v["x"]+w-224*scale+float(sys.argv[2])*scale
 y=r["y"]+v["y"]+float(sys.argv[3])*scale
 print(round(x),round(y))
@@ -159,6 +159,9 @@ else
 fi
 test -s "$d/test.formwright" && test -s "$d/test.glb"
 window | grep 'GLB exported'
+if [[ "$panel_mode" == panel ]]; then click 70 685; else key F7; fi
+window | grep 'Rigged GLB exported'
+test -s "$d/test.rigged.glb"
 python3 - "$d/test.formwright" <<'PY'
 import struct,sys
 b=open(sys.argv[1],'rb').read()
@@ -172,6 +175,8 @@ window | grep 'Height: 100'
 grim "$d/reopened.png"
 if [[ "$panel_mode" == panel ]]; then click 150 441; else key F6; fi
 cmp "$d/test.glb" "$d/reopened.glb"
+if [[ "$panel_mode" == panel ]]; then click 70 685; else key F7; fi
+cmp "$d/test.rigged.glb" "$d/reopened.rigged.glb"
 close
 python3 - "$d" <<'PY'
 import sys

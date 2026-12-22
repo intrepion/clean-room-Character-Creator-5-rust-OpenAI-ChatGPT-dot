@@ -44,10 +44,16 @@ jobs:
           npm run build
           npm test
           node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+          node ../graphics/validation/validate.mjs $(find test-results -name posed.glb -o -name posed-rigged.glb)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name posed.glb -print) $(find test-results -name posed-rigged.glb -print)
+
           cp -a test-results root-evidence
           FORMWRIGHT_BASE=/formwright/ npm run build
           FORMWRIGHT_BASE=/formwright/ npm test
           node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+          node ../graphics/validation/validate.mjs $(find test-results -name posed.glb -o -name posed-rigged.glb)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name posed.glb -print) $(find test-results -name posed-rigged.glb -print)
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-visual-evidence

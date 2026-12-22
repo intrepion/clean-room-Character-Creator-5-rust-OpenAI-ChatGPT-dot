@@ -4,7 +4,7 @@ use crate::Session;
 use formwright_engine::{Appearance, Joint, Morph};
 
 const W: f32 = 224.;
-const H: f32 = 728.;
+const H: f32 = 760.;
 const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
 const MUTED: [f32; 3] = [0.35, 0.45, 0.53];
 const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
@@ -21,6 +21,7 @@ pub enum Command {
     Redo,
     Save,
     Export,
+    ExportRigged,
     Zoom(i8),
 }
 
@@ -68,6 +69,7 @@ fn controls(f: impl FnMut(Rect, Command)) {
         f(Rect::new(155., y, 31., 22.), Command::AdjustJoint(j, -150));
         f(Rect::new(188., y, 28., 22.), Command::AdjustJoint(j, 150));
     }
+    f(Rect::new(8., 672., 208., 30.), Command::ExportRigged);
     for (y, left, right) in [
         (
             358.,
@@ -328,13 +330,14 @@ pub fn build(
             Command::Redo => c.button_text(r, "REDO / Y"),
             Command::Save => c.button_text(r, "SAVE / F5"),
             Command::Export => c.button_text(r, "GLB / F6"),
+            Command::ExportRigged => c.button_text(r, "RIGGED GLB / F7"),
             Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
             Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
         }
     });
     c.text(
         12.,
-        680.,
+        712.,
         if session.dirty() {
             "* UNSAVED EDITS"
         } else {
@@ -344,6 +347,6 @@ pub fn build(
         ACCENT,
         32,
     );
-    c.text(12., 695., status, 1., TEXT, 32);
-    c.text(12., 714., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
+    c.text(12., 727., status, 1., TEXT, 32);
+    c.text(12., 746., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
 }
