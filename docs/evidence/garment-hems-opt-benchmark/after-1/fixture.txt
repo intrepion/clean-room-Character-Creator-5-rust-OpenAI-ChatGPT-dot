@@ -1,0 +1,3 @@
+fixture=neutral fingerprint=8a770a991c16bdfb vertices=23941 triangles=45330 static_bytes=1383456 rigged_bytes=1967640
+fixture=common fingerprint=55f7580768374f5c vertices=24768 triangles=46942 static_bytes=1430628 rigged_bytes=2034772
+fixture=hands fingerprint=deace663db9fcc6a vertices=24768 triangles=46942 static_bytes=1430628 rigged_bytes=2034972

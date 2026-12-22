@@ -189,9 +189,17 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
 // the base cage for outfit selection. A centroid fan avoids collinear fans
 // along subdivided edges and leaves the original surface unchanged.
 fn subdivide_edges(body: &Mesh, cuts: Cuts) -> Mesh {
-    let mut skin = body.clone();
+    let mut skin = Mesh {
+        positions: body.positions.clone(),
+        normals: body.normals.clone(),
+        uvs: body.uvs.clone(),
+        indices: Vec::with_capacity(body.indices.len()),
+    };
+    let mut touched = vec![false; body.positions.len()];
     let mut edge_ids = BTreeMap::new();
     for ((a, b), mut ts) in cuts {
+        touched[a as usize] = true;
+        touched[b as usize] = true;
         ts.sort_by(f32::total_cmp);
         ts.dedup();
         let ids = ts
@@ -215,15 +223,21 @@ fn subdivide_edges(body: &Mesh, cuts: Cuts) -> Mesh {
             .collect::<Vec<_>>();
         edge_ids.insert((a, b), ids);
     }
-    skin.indices.clear();
     let mut polygon = Vec::with_capacity(9);
     for t in body.indices.as_chunks::<3>().0 {
+        if !t.iter().any(|&id| touched[id as usize]) {
+            skin.indices.extend_from_slice(t);
+            continue;
+        }
         polygon.clear();
         for i in 0..3 {
             let a = t[i];
             let b = t[(i + 1) % 3];
             polygon.push(a);
-            if let Some(ids) = edge_ids.get(&(a.min(b), a.max(b))) {
+            if touched[a as usize]
+                && touched[b as usize]
+                && let Some(ids) = edge_ids.get(&(a.min(b), a.max(b)))
+            {
                 if a < b {
                     polygon.extend(ids.iter().copied());
                 } else {
