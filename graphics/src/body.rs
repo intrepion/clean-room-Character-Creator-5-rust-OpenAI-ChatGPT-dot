@@ -231,6 +231,13 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
             * (1.0
                 + 0.20 * morph(character, Morph::WaistWidth) * g(y, 1.11, 0.075)
                 + 0.16 * morph(character, Morph::HipWidth) * g(y, 0.91, 0.09));
+        // Broad neutral chest, sternum, abdomen and lumbar landmarks.
+        // Ring coefficients keep the relief continuous through the torso.
+        let chest = 0.012 * g(y, 1.245, 0.070) * mass;
+        let sternum = 0.004 * g(y, 1.245, 0.095);
+        let abdomen = 0.006 * g(y, 1.035, 0.065) * mass;
+        let lumbar = 0.014 * g(y, 1.09, 0.085);
+        let shoulder_blade = 0.007 * g(y, 1.245, 0.075);
         let lower = mesh.positions.len() as u32;
         for side in 0..=SIDES {
             let (s, c) = if side == 0 || side == SIDES {
@@ -238,9 +245,15 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
             } else {
                 (PI + TAU * side as f32 / SIDES as f32).sin_cos()
             };
+            let front = c.max(0.0);
+            let back = (-c).max(0.0);
+            let detail = chest * front * g(s.abs(), 0.33, 0.24) - sternum * front.powi(8)
+                + abdomen * front.powi(4)
+                + lumbar * back.powi(4)
+                - shoulder_blade * back * g(s.abs(), 0.5, 0.22);
             push(
                 &mut mesh,
-                [rx * width * s, y * height, cz + rz * mass * c],
+                [rx * width * s, y * height, cz + rz * mass * c + detail],
                 [side as f32 / SIDES as f32, y / 1.8],
             );
         }

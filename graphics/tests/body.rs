@@ -234,3 +234,29 @@ fn both_feet_have_five_connected_distinct_toes_above_floor() {
     );
     validate(&mesh);
 }
+
+#[test]
+fn neutral_torso_has_paired_chest_relief_and_a_lumbar_recess() {
+    let mesh = standing_body(&Character::default());
+    let z_at = |y: f32, x: f32, front: bool| {
+        mesh.positions
+            .iter()
+            .filter(|p| (p[1] - y).abs() < 0.002 && (p[0] - x).abs() < 0.006)
+            .map(|p| p[2] * if front { 1. } else { -1. })
+            .fold(f32::NEG_INFINITY, f32::max)
+    };
+    let sternum = z_at(1.245, 0., true);
+    for sign in [-1., 1.] {
+        let chest = z_at(1.245, sign * 0.048, true);
+        assert!(
+            chest > sternum + 0.001,
+            "chest relief {chest} sternum {sternum}"
+        );
+    }
+    let lumbar = z_at(1.110, 0., false);
+    let upper = z_at(1.245, 0., false);
+    assert!(
+        upper - lumbar > 0.020,
+        "lumbar recess {lumbar} upper {upper}"
+    );
+}
