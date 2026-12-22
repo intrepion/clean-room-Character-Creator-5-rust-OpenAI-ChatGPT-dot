@@ -4,7 +4,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 expected = {p.resolve() for p in (root / 'src').rglob('*.rs')}
-floors = {root / 'src/lib.rs': {'lines': (180,180), 'branches': (4,4)}, root / 'src/body.rs': {'lines': (359,359), 'branches': (28,28)}, root / 'src/scene.rs': {'lines': (525,525), 'branches': (42,42)}, root / 'src/outfit.rs': {'lines': (73,73), 'branches': (12,12)}, root / 'src/hair.rs': {'lines': (114,114), 'branches': (6,6)}}
+floors = {root / 'src/lib.rs': {'lines': (180,180), 'branches': (4,4)}, root / 'src/body.rs': {'lines': (396,396), 'branches': (48,48)}, root / 'src/scene.rs': {'lines': (525,525), 'branches': (42,42)}, root / 'src/outfit.rs': {'lines': (73,73), 'branches': (12,12)}, root / 'src/hair.rs': {'lines': (114,114), 'branches': (6,6)}}
 if expected != set(floors): raise SystemExit(f'Geometry coverage inventory changed: {expected ^ set(floors)}')
 report = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
 seen = set()

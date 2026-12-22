@@ -26,8 +26,8 @@ def load(path):
         offset += len(p)
     return tuple(np.concatenate(a, axis=0) for a in (positions, normals, indices, colors))
 
-def render(path, angle, center_y, scale, center_x=0):
-    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([center_x,center_y,0]))@rot.T; norm=n@rot.T
+def render(path, angle, center_y, scale, center_x=0, center_z=0, pitch=0):
+    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); b=np.deg2rad(pitch); tilt=np.array([[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]]); rot=tilt@rot; pos=(p-np.array([center_x,center_y,center_z]))@rot.T; norm=n@rot.T
     size=368; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
     light=np.array([-.38,.57,.73]); light/=np.linalg.norm(light)
     for ids,col in zip(tri,col):
@@ -41,6 +41,13 @@ def render(path, angle, center_y, scale, center_x=0):
     return Image.fromarray(img)
 
 base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''
+if mode == '--feet':
+    out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for c,(a,pitch) in enumerate([(0,50),(55,35),(90,0)]):
+        out.paste(render(base/'neutral.glb',a,.045,1150,.102,.075,pitch),(c*368,30))
+        draw.text((c*368+12,8),f'Connected toes | {a}°, elevation {pitch}°',fill='white')
+    out.save(base/'foot-closeups.png')
+    sys.exit(0)
 if mode == '--eyes':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,a in enumerate([0,45,75]):
