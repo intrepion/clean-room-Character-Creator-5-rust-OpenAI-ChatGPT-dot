@@ -130,7 +130,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         + 0.007 * g(u, -0.29, 0.20) * g(v, 0.30, 0.36)
         + 0.007 * g(u, 0.56, 0.28) * g(v, -0.17, 0.21)
         + 0.005 * g(u, 0.03, 0.36) * g(v, -0.99, 0.35);
-    let ear = sin * relief.min(0.022 * g(v, 0., 1.12));
+    let ear = 0.80 * sin * relief.min(0.022 * g(v, 0., 1.12));
     [
         x * width + ear,
         vertical_position(character, y),
