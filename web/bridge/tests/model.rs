@@ -62,3 +62,32 @@ fn invalid_and_noop_commands_leave_snapshot_and_history_untouched() {
     assert!(!m.undo());
     assert!(!m.redo());
 }
+
+#[test]
+fn browser_pose_bounds_and_exact_v2_restore() {
+    use formwright_engine::Joint;
+    let mut m = BrowserModel::new();
+    assert_eq!(m.joint(99), i32::MIN);
+    assert!(!m.set_joint(99, 0));
+    assert!(!m.set_joint(0, i32::MAX));
+    assert!(!m.set_joint(0, 451));
+    assert!(!m.set_joint(0, 0));
+    assert!(m.set_joint(1, 600));
+    assert_eq!(m.joint(1), 600);
+    let snapshot = m.snapshot();
+    assert_eq!(&snapshot[..8], b"FWRIGHT2");
+    assert_eq!(
+        Character::decode(&snapshot)
+            .unwrap()
+            .joint(Joint::LeftArmRaise),
+        600
+    );
+    let glb = m.glb();
+    assert!(m.undo());
+    assert_eq!(m.snapshot().len(), 44);
+    assert!(m.redo());
+    assert_eq!(m.snapshot(), snapshot);
+    let mut other = BrowserModel::new();
+    assert!(other.restore(&snapshot));
+    assert_eq!(other.glb(), glb);
+}

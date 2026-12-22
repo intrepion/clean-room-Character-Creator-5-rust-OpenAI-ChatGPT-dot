@@ -1,7 +1,15 @@
-# Version 1 project and replay
+# Versioned project and replay
 
-Project: 44 bytes, canonical, little-endian. 8 ASCII bytes FWRIGHT1, 12 signed i16 morph values in Morph::ALL order (-1000 through 1000), four u8 IDs in Appearance::ALL order (skin 0–7, eyes 0–5, hair 0–3, outfit 0–2), then a u64 FNV-1a fingerprint over the preceding 36 bytes. Offset basis 0xcbf29ce484222325, prime 0x100000001b3, wrapping multiplication. Diagnostic corruption check, not authenticity proof. Reject unsupported versions, malformed sizes, invalid ranges and mismatched checks. Presentation state and undo history are not persisted. No migration exists yet because v1 is the initial format.
+Project: 44 bytes, canonical, little-endian. 8 ASCII bytes FWRIGHT1, 12 signed i16 morph values in Morph::ALL order (-1000 through 1000), four u8 IDs in Appearance::ALL order (skin 0–7, eyes 0–5, hair 0–3, outfit 0–2), then a u64 FNV-1a fingerprint over the preceding 36 bytes. Offset basis 0xcbf29ce484222325, prime 0x100000001b3, wrapping multiplication. Diagnostic corruption check, not authenticity proof. Reject unsupported versions, malformed sizes, invalid ranges and mismatched checks. Presentation state and undo history are not persisted. The v1 contract is unchanged. A neutral pose always encodes as v1; all
+existing files and replay checkpoints decode unchanged. A nonneutral pose
+uses v2: magic FWRIGHT2, the same 28 bytes of morphs/appearance, followed by
+five signed i16 little-endian joint angles in Joint::ALL order (tenths of a
+degree), then the same fingerprint algorithm over the preceding 46 bytes,
+54 bytes total. Bounds: head yaw -450..450; left/right arm raise 0..750;
+left/right elbow bend 0..950. Checksum-valid out-of-bounds values and an
+all-zero pose in v2 are rejected as noncanonical. Undo/redo remains session
+state, and pose is part of optimistic save equality.
 
-Replay text begins `formwright-replay 1 default`, specifying version and neutral initial state, then one `morph FIELD VALUE` or `appearance FIELD VALUE` per line. The CLI emits one ordered fingerprint per command. Invalid inputs fail without changing a project; limit 64 KiB. Future formats will include arbitrary initial snapshots and explicit undo/redo events. The basic replay and checkpoints fixture is an exact v1 contract.
+Replay text begins `formwright-replay 1 default`, specifying version and neutral initial state, then one `morph FIELD VALUE` or `appearance FIELD VALUE` per line. The CLI emits one ordered fingerprint per command. Invalid inputs fail without changing a project; limit 64 KiB. Replay version 2 adds `joint FIELD VALUE`; version 1 explicitly rejects joint commands. Future formats will include arbitrary initial snapshots and explicit undo/redo events. The basic replay and checkpoints fixture is an exact v1 contract.
 
 Storage: cooperative create-new lock, expected canonical snapshot comparison before staging and publication, synced file data, same-directory atomic create-via-hardlink or rename update. Invalid files are never overwritten. No guarantee against non-cooperating external writers, malicious path changes, network filesystems, filesystem failure or power loss after publication before directory metadata becomes durable. Backups, platform-specific directory sync and stale-lock recovery are later work; v1 requires local filesystem supporting atomic publication.

@@ -103,3 +103,27 @@ fn reporting_invalid_and_busy_projects_does_not_mutate_files() {
         "invalid or unsupported project"
     );
 }
+
+#[test]
+fn pose_v2_save_reopen_conflict_and_neutral_downgrade() {
+    use formwright_engine::Joint;
+    let dir = Scratch::new();
+    let file = dir.0.join("pose.formwright");
+    let neutral = Character::default();
+    save(&file, None, &neutral).unwrap();
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetJoint(Joint::LeftArmRaise, 600))
+        .unwrap();
+    save(&file, Some(&neutral), editor.character()).unwrap();
+    let v2 = editor.character().encode();
+    assert_eq!(fs::read(&file).unwrap(), v2);
+    assert_eq!(load(&file).unwrap(), *editor.character());
+    assert!(matches!(
+        save(&file, Some(&neutral), &different(100)),
+        Err(Error::Conflict)
+    ));
+    assert_eq!(fs::read(&file).unwrap(), v2);
+    save(&file, Some(editor.character()), &neutral).unwrap();
+    assert_eq!(fs::read(&file).unwrap(), neutral.encode());
+}

@@ -1,4 +1,4 @@
-use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph};
 use formwright_storage::{load, save};
 use std::{
     error::Error,
@@ -22,6 +22,13 @@ const MORPHS: [&str; 12] = [
     "body-mass",
     "leg-length",
 ];
+const JOINTS: [&str; 5] = [
+    "head-yaw",
+    "left-arm-raise",
+    "right-arm-raise",
+    "left-elbow-bend",
+    "right-elbow-bend",
+];
 const APPEARANCES: [&str; 4] = ["skin", "eyes", "hair", "outfit"];
 fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error>> {
     match kind {
@@ -30,6 +37,13 @@ fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error
                 .iter()
                 .position(|x| *x == name)
                 .ok_or("unknown morph")?],
+            value.parse()?,
+        )),
+        "joint" => Ok(Command::SetJoint(
+            Joint::ALL[JOINTS
+                .iter()
+                .position(|x| *x == name)
+                .ok_or("unknown joint")?],
             value.parse()?,
         )),
         "appearance" => Ok(Command::SetAppearance(
@@ -47,6 +61,9 @@ fn inspect(character: &Character) {
     for (name, field) in MORPHS.iter().zip(Morph::ALL) {
         println!("{name}={}", character.morph(field));
     }
+    for (name, field) in JOINTS.iter().zip(Joint::ALL) {
+        println!("{name}={}", character.joint(field));
+    }
     for (name, field) in APPEARANCES.iter().zip(Appearance::ALL) {
         println!("{name}={}", character.appearance(field));
     }
@@ -61,14 +78,19 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         return Err("replay exceeds 64 KiB".into());
     }
     let mut lines = text.lines();
-    if lines.next() != Some("formwright-replay 1 default") {
-        return Err("unsupported replay header or initial state".into());
-    }
+    let pose_allowed = match lines.next() {
+        Some("formwright-replay 1 default") => false,
+        Some("formwright-replay 2 default") => true,
+        _ => return Err("unsupported replay header or initial state".into()),
+    };
     let mut editor = Editor::default();
     for (i, line) in lines.enumerate() {
         let mut fields = line.split_whitespace();
         match (fields.next(), fields.next(), fields.next(), fields.next()) {
             (Some(kind), Some(name), Some(value), None) => {
+                if kind == "joint" && !pose_allowed {
+                    return Err("pose commands require replay version 2".into());
+                }
                 editor.apply(command(kind, name, value)?)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());
             }
@@ -82,12 +104,12 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
         [action, file] if action == "new" => save(Path::new(file), None, &Character::default())?,
         [action, file] if action == "inspect" => inspect(&load(Path::new(file))?),
         [action, file] if action == "replay" => replay(Path::new(file))?,
-        [action, file, field, value] if action == "set-morph" || action == "set-appearance" => {
+        [action, file, field, value] if action == "set-morph" || action == "set-appearance" || action=="set-joint" => {
             let path = Path::new(file); let original = load(path)?; let mut editor = Editor::new(original.clone());
             editor.apply(command(action.trim_start_matches("set-"), field, value)?)?;
             save(path, Some(&original), editor.character())?;
         }
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or set-morph|set-appearance FILE FIELD VALUE").into()),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or set-morph|set-appearance|set-joint FILE FIELD VALUE").into()),
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 use formwright_desktop::Session;
 use formwright_desktop::panel::{Command, Layout, build, contains};
-use formwright_engine::{Appearance, Morph};
+use formwright_engine::{Appearance, Joint, Morph};
 #[test]
 fn click_only_controls_inside_panel_and_resize_consistent() {
     for size in [[1280, 900], [700, 600], [300, 250], [100, 60]] {
@@ -17,6 +17,12 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));
             assert_eq!(cmd(168., y + 10.), Some(Command::Adjust(m, -100)));
             assert_eq!(cmd(206., y + 10.), Some(Command::Adjust(m, 100)));
+        }
+        for (i, j) in Joint::ALL.into_iter().enumerate() {
+            let y = 550. + i as f32 * 24. + 10.;
+            assert_eq!(cmd(70., y), Some(Command::ResetJoint(j)));
+            assert_eq!(cmd(168., y), Some(Command::AdjustJoint(j, -150)));
+            assert_eq!(cmd(206., y), Some(Command::AdjustJoint(j, 150)));
         }
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
         assert_eq!(cmd(150., 369.), Some(Command::Cycle(Appearance::Eyes)));

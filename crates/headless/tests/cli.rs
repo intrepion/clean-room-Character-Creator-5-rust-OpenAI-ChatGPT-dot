@@ -90,7 +90,8 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 2 default\n".to_vec(),
+        b"formwright-replay 3 default\n".to_vec(),
+        b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
         b"formwright-replay 1 default\nappearance wrong 2\n".to_vec(),
@@ -153,4 +154,45 @@ fn unknown_four_argument_command_is_rejected() {
             .success()
     );
     assert!(!dir.0.join("a.formwright").exists());
+}
+
+#[test]
+fn pose_cli_checks_bounds_and_replay_v2() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "pose.formwright"]).status.success());
+    assert!(
+        run(
+            &dir,
+            &["set-joint", "pose.formwright", "left-arm-raise", "600"]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(dir.0.join("pose.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHT2");
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "pose.formwright"]).stdout)
+            .unwrap()
+            .contains("left-arm-raise=600")
+    );
+    for (name, value) in [
+        ("bad-joint", "0"),
+        ("head-yaw", "bad"),
+        ("left-arm-raise", "751"),
+    ] {
+        assert!(
+            !run(&dir, &["set-joint", "pose.formwright", name, value])
+                .status
+                .success()
+        );
+        assert_eq!(fs::read(dir.0.join("pose.formwright")).unwrap(), bytes);
+    }
+    fs::write(
+        dir.0.join("pose.txt"),
+        "formwright-replay 2 default\njoint left-arm-raise 600\n",
+    )
+    .unwrap();
+    let a = run(&dir, &["replay", "pose.txt"]);
+    assert!(a.status.success());
+    assert_eq!(a.stdout, run(&dir, &["replay", "pose.txt"]).stdout);
 }

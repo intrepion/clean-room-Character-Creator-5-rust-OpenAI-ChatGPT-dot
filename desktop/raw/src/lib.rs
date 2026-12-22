@@ -1,5 +1,5 @@
 //! Native editing session: model edits invalidate geometry; camera changes do not.
-use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph};
 use formwright_render::Camera;
 use std::{
     fs, io,
@@ -10,6 +10,7 @@ use std::{
 #[derive(Clone, Copy, Debug)]
 pub enum Action {
     Adjust(Morph, i16),
+    AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Undo,
     Redo,
@@ -61,6 +62,17 @@ impl Session {
                 self.editor
                     .apply(Command::SetMorph(m, next))
                     .expect("bounded morph")
+            }
+            Action::AdjustJoint(joint, delta) => {
+                let (lo, hi) = joint.range();
+                let next = self
+                    .character()
+                    .joint(joint)
+                    .saturating_add(delta)
+                    .clamp(lo, hi);
+                self.editor
+                    .apply(Command::SetJoint(joint, next))
+                    .expect("bounded joint")
             }
             Action::Cycle(kind) => {
                 let next = (self.character().appearance(kind) + 1) % kind.count();

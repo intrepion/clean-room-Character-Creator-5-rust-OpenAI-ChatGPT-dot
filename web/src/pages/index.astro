@@ -1,6 +1,7 @@
 ---
 import '../styles/studio.css';
 const base=import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const joints=[['Head yaw',-450,450],['Left arm raise',0,750],['Right arm raise',0,750],['Left elbow bend',0,950],['Right elbow bend',0,950]] as const;
 const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','Jaw width','Nose width','Eye spacing','Brow height','Chin depth','Body mass','Leg length'];
 ---
 <!doctype html>
@@ -31,6 +32,9 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <label for="eyes">Eyes</label><select id="eyes">{Array.from({length:6},(_,i)=><option value={i}>Eyes {i+1}</option>)}</select>
         <label for="hair">Hair</label><select id="hair"><option value="0">Dark crop</option><option value="1">Brown sweep</option><option value="2">Auburn sweep</option><option value="3">Silver crop</option></select>
         <label for="outfit">Outfit</label><select id="outfit"><option value="0">Studio jersey and trousers</option><option value="1">Long sleeve and trousers</option><option value="2">Sleeveless top and shorts</option></select>
+      </fieldset>
+      <fieldset><legend>Pose</legend>
+        {joints.map(([name,min,max],i)=><div class="shape"><label for={`joint-${i}`}>{name}</label><input id={`joint-${i}`} type="range" min={min} max={max} step="50" value="0" data-joint={i}/><output for={`joint-${i}`} id={`pose-value-${i}`}>0°</output></div>)}
       </fieldset>
       <fieldset><legend>Project</legend>
         <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="project">Download project</button></div>

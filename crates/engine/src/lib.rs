@@ -3,8 +3,11 @@ use std::collections::VecDeque;
 use std::fmt;
 
 const MAGIC: &[u8; 8] = b"FWRIGHT1";
+const MAGIC_POSED: &[u8; 8] = b"FWRIGHT2";
 pub const HISTORY_LIMIT: usize = 128;
-pub const PROJECT_BYTES: usize = 8 + 12 * 2 + 4 + 8;
+pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
+/// Maximum accepted canonical project size; neutral projects retain v1.
+pub const PROJECT_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,10 +60,37 @@ impl Appearance {
         }
     }
 }
+/// Original bounded pose axes, measured in tenths of one degree.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Joint {
+    HeadYaw,
+    LeftArmRaise,
+    RightArmRaise,
+    LeftElbowBend,
+    RightElbowBend,
+}
+impl Joint {
+    pub const ALL: [Self; 5] = [
+        Self::HeadYaw,
+        Self::LeftArmRaise,
+        Self::RightArmRaise,
+        Self::LeftElbowBend,
+        Self::RightElbowBend,
+    ];
+    pub const fn range(self) -> (i16, i16) {
+        match self {
+            Self::HeadYaw => (-450, 450),
+            Self::LeftArmRaise | Self::RightArmRaise => (0, 750),
+            Self::LeftElbowBend | Self::RightElbowBend => (0, 950),
+        }
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     SetMorph(Morph, i16),
     SetAppearance(Appearance, u8),
+    SetJoint(Joint, i16),
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
@@ -81,6 +111,7 @@ impl std::error::Error for Error {}
 pub struct Character {
     morphs: [i16; 12],
     appearance: [u8; 4],
+    joints: [i16; Joint::ALL.len()],
 }
 impl Character {
     pub fn morph(&self, morph: Morph) -> i16 {
@@ -88,6 +119,9 @@ impl Character {
     }
     pub fn appearance(&self, kind: Appearance) -> u8 {
         self.appearance[kind as usize]
+    }
+    pub fn joint(&self, joint: Joint) -> i16 {
+        self.joints[joint as usize]
     }
     fn edit(&mut self, command: Command) -> Result<bool, Error> {
         match command {
@@ -98,6 +132,13 @@ impl Character {
                 let field = &mut self.morphs[morph as usize];
                 Ok(std::mem::replace(field, value) != value)
             }
+            Command::SetJoint(joint, value) => {
+                let (lo, hi) = joint.range();
+                if !(lo..=hi).contains(&value) {
+                    return Err(Error::OutOfRange);
+                }
+                Ok(std::mem::replace(&mut self.joints[joint as usize], value) != value)
+            }
             Command::SetAppearance(kind, value) => {
                 if value >= kind.count() {
                     return Err(Error::OutOfRange);
@@ -107,21 +148,37 @@ impl Character {
             }
         }
     }
+    fn posed(&self) -> bool {
+        self.joints.iter().any(|&v| v != 0)
+    }
+    fn payload(&self) -> impl Iterator<Item = u8> + '_ {
+        let posed = self.posed();
+        let magic = if posed { MAGIC_POSED } else { MAGIC };
+        magic
+            .iter()
+            .copied()
+            .chain(self.morphs.iter().flat_map(|v| v.to_le_bytes()))
+            .chain(self.appearance)
+            .chain(
+                self.joints[..if posed { self.joints.len() } else { 0 }]
+                    .iter()
+                    .flat_map(|v| v.to_le_bytes()),
+            )
+    }
     pub fn encode(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(PROJECT_BYTES);
-        bytes.extend_from_slice(MAGIC);
-        for morph in self.morphs {
-            bytes.extend_from_slice(&morph.to_le_bytes());
-        }
-        bytes.extend_from_slice(&self.appearance);
+        bytes.extend(self.payload());
         bytes.extend_from_slice(&fingerprint_bytes(&bytes).to_le_bytes());
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
-        if bytes.len() != PROJECT_BYTES || &bytes[..8] != MAGIC {
-            return Err(Error::InvalidFile);
-        }
-        if bytes[36..] != fingerprint_bytes(&bytes[..36]).to_le_bytes() {
+        let posed = match bytes.len() {
+            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => false,
+            PROJECT_BYTES if &bytes[..8] == MAGIC_POSED => true,
+            _ => return Err(Error::InvalidFile),
+        };
+        let payload_end = bytes.len() - 8;
+        if bytes[payload_end..] != fingerprint_bytes(&bytes[..payload_end]).to_le_bytes() {
             return Err(Error::InvalidFile);
         }
         let mut character = Self::default();
@@ -138,20 +195,28 @@ impl Character {
                 .edit(Command::SetAppearance(*kind, *value))
                 .map_err(|_| Error::InvalidFile)?;
         }
+        if posed {
+            for (joint, pair) in Joint::ALL
+                .iter()
+                .zip(bytes[36..payload_end].as_chunks::<2>().0)
+            {
+                character
+                    .edit(Command::SetJoint(
+                        *joint,
+                        i16::from_le_bytes([pair[0], pair[1]]),
+                    ))
+                    .map_err(|_| Error::InvalidFile)?;
+            }
+            // Exactly one canonical spelling of a neutral project.
+            if !character.posed() {
+                return Err(Error::InvalidFile);
+            }
+        }
         Ok(character)
     }
     /// FNV-1a over canonical payload (diagnostic only, not a security hash).
     pub fn fingerprint(&self) -> u64 {
-        let mut hash = FNV_OFFSET;
-        for byte in MAGIC
-            .iter()
-            .copied()
-            .chain(self.morphs.iter().flat_map(|m| m.to_le_bytes()))
-            .chain(self.appearance)
-        {
-            hash = fnv_step(hash, byte);
-        }
-        hash
+        self.payload().fold(FNV_OFFSET, fnv_step)
     }
 }
 const FNV_OFFSET: u64 = 0xcbf29ce484222325;

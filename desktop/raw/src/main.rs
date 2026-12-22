@@ -3,7 +3,7 @@ use formwright_desktop::{
     Action, Session,
     panel::{self, Command as PanelCommand, Layout},
 };
-use formwright_engine::{Appearance, Morph};
+use formwright_engine::{Appearance, Joint, Morph};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
 use std::{path::PathBuf, sync::Arc};
@@ -369,6 +369,10 @@ impl App {
                 self.action(Action::Adjust(m, n));
                 self.title();
             }
+            PanelCommand::ResetJoint(j) => {
+                self.action(Action::AdjustJoint(j, -self.session.character().joint(j)))
+            }
+            PanelCommand::AdjustJoint(j, n) => self.action(Action::AdjustJoint(j, n)),
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
             PanelCommand::Undo => self.action(Action::Undo),
             PanelCommand::Redo => self.action(Action::Redo),
@@ -393,6 +397,11 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("2") => Action::Cycle(Appearance::Eyes),
             Key::Character(c) if c.eq_ignore_ascii_case("3") => Action::Cycle(Appearance::Outfit),
             Key::Character(c) if c.eq_ignore_ascii_case("4") => Action::Cycle(Appearance::Hair),
+            Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
+                let j = Joint::ALL[c.parse::<usize>().expect("pose key") - 5];
+                let value = self.session.character().joint(j);
+                Action::AdjustJoint(j, if value >= j.range().1 { -value } else { 150 })
+            }
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
             Key::Character(c) if c.eq_ignore_ascii_case("y") => Action::Redo,
             Key::Named(NamedKey::Tab) => {

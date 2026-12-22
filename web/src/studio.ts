@@ -10,6 +10,7 @@ const field = <T extends HTMLElement>(id: string): T => {
 const state = field<HTMLParagraphElement>('state');
 const backend = field<HTMLParagraphElement>('backend');
 const ranges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-morph]'));
+const poseRanges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-joint]'));
 let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
 let studio: BrowserStudio | undefined;
@@ -34,6 +35,11 @@ function update(text?:string){
     const index=Number(range.dataset.morph);
     range.value=String(model.morph(index));
     field<HTMLOutputElement>('value-'+index).value=range.value;
+  }
+  for(const range of poseRanges){
+    const index=Number(range.dataset.joint);
+    range.value=String(model.joint(index));
+    field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';
   }
   field<HTMLSelectElement>('skin').value=String(model.appearance(0));
   field<HTMLSelectElement>('eyes').value=String(model.appearance(1));
@@ -183,7 +189,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44)throw new Error('expected a 44-byte Formwright project');
+    if(file.size!==44&&file.size!==54)throw new Error('expected a 44- or 54-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -208,7 +214,7 @@ async function main(){
   try{
     previous=await readProject();
     if(previous!==null){
-      if(previous.length!==60||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
+      if((previous.length!==60&&previous.length!==72)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
     }
   }catch(error){storeUsable=false;loadNotice='Saved project unavailable; download edits as a separate copy.';}
   saved=bytes();
@@ -216,6 +222,11 @@ async function main(){
     const index=Number(range.dataset.morph);
     range.addEventListener('input',()=>{field<HTMLOutputElement>('value-'+index).value=range.value;});
     range.addEventListener('change',()=>{model.set_morph(index,Number(range.value));update();});
+  }
+  for(const range of poseRanges){
+    const index=Number(range.dataset.joint);
+    range.addEventListener('input',()=>{field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';});
+    range.addEventListener('change',()=>{model.set_joint(index,Number(range.value));update();});
   }
   for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});

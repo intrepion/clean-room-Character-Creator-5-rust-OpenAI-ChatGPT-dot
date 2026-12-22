@@ -1,6 +1,6 @@
 //! Browser editing adapter. Domain data and canonical files are shared with
 //! native clients; only presentation and browser storage live in JavaScript.
-use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
@@ -41,6 +41,20 @@ impl BrowserModel {
         };
         self.editor
             .apply(Command::SetAppearance(kind, value))
+            .unwrap_or(false)
+    }
+    pub fn joint(&self, index: u32) -> i32 {
+        Joint::ALL
+            .get(index as usize)
+            .map_or(i32::MIN, |&j| i32::from(self.editor.character().joint(j)))
+    }
+    pub fn set_joint(&mut self, index: u32, value: i32) -> bool {
+        let (Some(&joint), Ok(value)) = (Joint::ALL.get(index as usize), i16::try_from(value))
+        else {
+            return false;
+        };
+        self.editor
+            .apply(Command::SetJoint(joint, value))
             .unwrap_or(false)
     }
     pub fn undo(&mut self) -> bool {
