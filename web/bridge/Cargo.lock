@@ -205,6 +205,7 @@ dependencies = [
  "formwright-engine",
  "formwright-geometry",
  "formwright-render",
+ "js-sys",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
