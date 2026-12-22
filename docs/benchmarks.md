@@ -74,3 +74,21 @@ Same 35-joint fixture, three alternating serial rounds on the same host. The rig
 | hands / rigged_glb | 3.822 / 3.940 | 3.637 / 3.707 | -4.8% |
 
 [Raw serial results](evidence/skin-lookup-benchmark/) include per-process CPU, memory, size and fixture hashes. No external runtime code or dependencies added.
+
+## Original skin tone cost
+
+Same host and benchmark harness, three alternating rounds against the hair-tint-only parent 69ce044. This change adds bound skin/lid color arrays, retaining the existing renderer vertex stride.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 2.687 / 2.745 | 2.800 / 2.856 | +4.2% |
+| neutral / static_glb | 3.211 / 3.309 | 3.386 / 3.450 | +5.5% |
+| neutral / rigged_glb | 3.776 / 3.856 | 3.895 / 3.950 | +3.1% |
+| common / scene | 3.668 / 3.724 | 3.771 / 3.832 | +2.8% |
+| common / static_glb | 4.286 / 4.353 | 4.355 / 4.416 | +1.6% |
+| common / rigged_glb | 3.798 / 3.902 | 3.930 / 4.006 | +3.5% |
+| hands / scene | 3.669 / 3.711 | 3.783 / 3.836 | +3.1% |
+| hands / static_glb | 4.289 / 4.344 | 4.415 / 4.489 | +3.0% |
+| hands / rigged_glb | 3.858 / 3.935 | 3.985 / 4.072 | +3.3% |
+
+Neutral static and skinned GLBs grow ~48.3 KB for the new skin/lid attributes. [Raw results](evidence/skin-tone-benchmark/) include process CPU, RSS and binary size. This is the measured CPU-side cost of the diffuse color detail.

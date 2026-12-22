@@ -86,8 +86,8 @@ fn hair_tint_matches_shared_export_multiplier_without_new_vertex_stride() {
     let prepared = prepare(&scene).unwrap();
     let mut start = 0;
     for part in &scene.parts {
-        for (i, &uv) in part.mesh.uvs.iter().enumerate() {
-            let tint = part.material.vertex_tint(uv);
+        for i in 0..part.mesh.uvs.len() {
+            let tint = part.vertex_tint(i);
             let color = std::array::from_fn::<_, 3, _>(|k| {
                 part.material.color[k] * (f32::from(tint[k]) / 255.)
             });
@@ -104,6 +104,9 @@ fn hair_tint_matches_shared_export_multiplier_without_new_vertex_stride() {
     }
     let mut malformed = scene.clone();
     malformed.parts[0].mesh.uvs.pop();
+    assert!(prepare(&malformed).is_none());
+    let mut malformed = scene.clone();
+    malformed.parts[0].tints.as_mut().unwrap().pop();
     assert!(prepare(&malformed).is_none());
     let mut malformed = scene;
     malformed.parts[0].mesh.uvs[0][0] = f32::NAN;

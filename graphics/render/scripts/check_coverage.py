@@ -5,7 +5,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 expected = {p.resolve() for p in (root / 'src').rglob('*.rs')}
 # WGSL is checked by wgpu validation and actual pixel tests, not LLVM.
-floors = {root / 'src/lib.rs': {'lines': 78, 'branches': 30}, root / 'src/gpu.rs': {'lines': 184, 'branches': 12}}
+floors = {root / 'src/lib.rs': {'lines': 82, 'branches': 32}, root / 'src/gpu.rs': {'lines': 184, 'branches': 12}}
 if expected != set(floors): raise SystemExit('Renderer coverage inventory changed')
 report = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
 seen = set()
