@@ -1,6 +1,6 @@
 # Formwright
 
-Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. Detailed anatomy, realistic hair and clothing, graphical editing panels, web/mobile clients and server remain unfinished.
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, save and export. Detailed anatomy, realistic hair and clothing, assistive-technology support, web/mobile clients and server remain unfinished.
 
 ## Run the foundation
 
@@ -33,7 +33,7 @@ The GLB is an independently validated static snapshot of a basic original head/n
 cargo run --manifest-path desktop/raw/Cargo.toml --locked --release -- person.formwright person.glb
 ```
 
-An existing project opens automatically; a new path starts a neutral character. Tab selects a shape; +/− adjusts it; 1/2 cycle skin/eye colors; arrow keys and drag orbit; scroll zooms; Z/Y undo/redo; F5 saves; F6 exports the explicit GLB path without overwriting. Escape/close refuses unsaved changes unless you choose F10 after the warning. See [native viewport evidence and limitations](docs/native-viewport-pilot.md). There is no graphical editing panel yet.
+An existing project opens automatically; a new path starts a neutral character. Use the panel’s shape −/+ buttons, skin/eyes palette buttons, undo/redo, and save/GLB export. Alternatively Tab selects a shape; +/− adjusts it; 1/2 cycle skin/eye colors; arrow keys and drag orbit; Page Up/Down and scroll zoom; Z/Y undo/redo; F5 saves; F6 exports the explicit GLB path without overwriting. Escape/close refuses unsaved changes unless you choose F10 after the warning. See [graphical panel evidence and limitations](docs/native-panel-pilot.md) and the earlier [viewport evidence](docs/native-viewport-pilot.md).
 
 ## Checks
 

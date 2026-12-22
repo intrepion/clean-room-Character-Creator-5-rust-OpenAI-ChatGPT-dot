@@ -130,6 +130,17 @@ impl Renderer {
     /// One render pass. Invalid/suspended size or camera returns false;
     /// caller controls submission and presentation.
     pub fn render(&mut self, frame: Frame<'_>, mesh: &Uploaded) -> bool {
+        let width = frame.size[0];
+        self.render_viewport(frame, mesh, width)
+    }
+    /// Render the scene into the left portion; clear the complete target for
+    /// an opaque editor overlay. Depth storage remains full-target sized.
+    pub fn render_viewport(
+        &mut self,
+        frame: Frame<'_>,
+        mesh: &Uploaded,
+        viewport_width: u32,
+    ) -> bool {
         let Frame {
             device,
             queue,
@@ -139,7 +150,10 @@ impl Renderer {
             camera,
         } = frame;
         let [width, height] = size;
-        let Some(view) = camera.uniform(width, height) else {
+        if viewport_width > width {
+            return false;
+        }
+        let Some(view) = camera.uniform(viewport_width, height) else {
             return false;
         };
         if width > device.limits().max_texture_dimension_2d
@@ -205,6 +219,7 @@ impl Renderer {
             ..Default::default()
         });
         pass.set_pipeline(&self.pipeline);
+        pass.set_viewport(0., 0., viewport_width as f32, height as f32, 0., 1.);
         pass.set_bind_group(0, &self.bind, &[]);
         pass.set_vertex_buffer(0, mesh.vertex.slice(..));
         pass.set_index_buffer(mesh.index.slice(..), wgpu::IndexFormat::Uint32);

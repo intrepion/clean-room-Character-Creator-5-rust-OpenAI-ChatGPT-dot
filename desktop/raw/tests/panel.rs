@@ -1,0 +1,93 @@
+use formwright_desktop::Session;
+use formwright_desktop::panel::{Command, Layout, build, contains};
+use formwright_engine::{Appearance, Morph};
+#[test]
+fn click_only_controls_inside_panel_and_resize_consistent() {
+    for size in [[1280, 900], [700, 600], [300, 250], [100, 60]] {
+        let layout = Layout::new(size).unwrap();
+        assert_eq!(
+            layout.viewport_width(),
+            layout.point(0., 0.)[0].floor().max(1.) as u32
+        );
+        assert!(layout.viewport_width() < size[0]);
+        let p = |x, y| layout.point(x, y);
+        let cmd = |x, y| layout.command(p(x, y));
+        for (i, m) in Morph::ALL.into_iter().enumerate() {
+            let y = 67. + i as f32 * 24.;
+            assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));
+            assert_eq!(cmd(168., y + 10.), Some(Command::Adjust(m, -100)));
+            assert_eq!(cmd(206., y + 10.), Some(Command::Adjust(m, 100)));
+        }
+        assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
+        assert_eq!(cmd(150., 369.), Some(Command::Cycle(Appearance::Eyes)));
+        assert_eq!(cmd(40., 407.), Some(Command::Undo));
+        assert_eq!(cmd(150., 407.), Some(Command::Redo));
+        assert_eq!(cmd(40., 441.), Some(Command::Save));
+        assert_eq!(cmd(150., 441.), Some(Command::Export));
+        assert_eq!(cmd(40., 475.), Some(Command::Zoom(-1)));
+        assert_eq!(cmd(150., 475.), Some(Command::Zoom(1)));
+        assert_eq!(cmd(3., 15.), None);
+        assert_eq!(layout.command([0., 0.]), None);
+        assert!(contains(layout.point(3., 15.), layout));
+        assert!(!contains([0., 0.], layout));
+        assert_eq!(layout.command([f32::NAN, 0.]), None);
+    }
+    assert!(Layout::new([0, 600]).is_none());
+    assert!(Layout::new([600, 0]).is_none());
+}
+#[test]
+fn batched_panel_vertices_are_bounded_and_reflect_editor_state() {
+    let session = Session::new();
+    let layout = Layout::new([1200, 720]).unwrap();
+    let mut vertices = Vec::new();
+    build(layout, &session, Morph::Height, "READY", &mut vertices);
+    let neutral = vertices.clone();
+    assert!(!neutral.is_empty());
+    assert!(neutral.len() % 5 == 0 && neutral.len() < 160_000);
+    assert!(neutral.iter().all(|x| x.is_finite()));
+    for vertex in neutral.as_chunks::<5>().0 {
+        assert!((-1.0..=1.0).contains(&vertex[0]) && (-1.0..=1.0).contains(&vertex[1]));
+        assert!(vertex[2..].iter().all(|c| (0.0..=1.0).contains(c)));
+    }
+    build(layout, &session, Morph::JawWidth, "SAVED", &mut vertices);
+    assert_ne!(vertices, neutral);
+    let mut changed = session;
+    changed.apply(formwright_desktop::Action::Adjust(Morph::Height, 1000));
+    changed.apply(formwright_desktop::Action::Cycle(Appearance::Skin));
+    build(layout, &changed, Morph::Height, "READY", &mut vertices);
+    assert_ne!(vertices, neutral);
+}
+
+#[test]
+fn panel_supports_full_glyphs_and_capped_status() {
+    let session = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    let mut a = Vec::new();
+    let mut b = Vec::new();
+    build(
+        layout,
+        &session,
+        Morph::Height,
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        &mut a,
+    );
+    build(
+        layout,
+        &session,
+        Morph::Height,
+        "0123456789+-/:.* é",
+        &mut b,
+    );
+    assert_ne!(a, b);
+    let mut c = Vec::new();
+    let status = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
+    build(layout, &session, Morph::Height, status, &mut a);
+    build(
+        layout,
+        &session,
+        Morph::Height,
+        &format!("{status}EXTRA"),
+        &mut c,
+    );
+    assert_eq!(a, c);
+}

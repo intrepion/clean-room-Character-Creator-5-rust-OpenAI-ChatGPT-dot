@@ -10,7 +10,7 @@ Approved December 22, 2026. Formwright (working name): offline-first realistic a
 4. Save, close and reopen offline; model and appearance restored; failed save preserves current edits and existing disk copy.
 5. Export GLB and independently inspect in Blender; shape, materials, UVs and proportions match.
 
-Headless tests cover logical fragments of scenarios 3 and 4 only; none of the visual or full-workflow scenarios are accepted yet.
+The first native viewport and its graphical panel have passed isolated software-rendered interaction tests for undo/redo, save/reopen, and unchanged GLB content after reopening. Shape and skin controls have live visual evidence. The realistic anatomy, attachment/material deformation, independent Blender import and physical-platform acceptance remain open. This is not the finished first milestone.
 
 ## Incremental delivery
 
