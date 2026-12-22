@@ -378,6 +378,7 @@ impl App {
             PanelCommand::Redo => self.action(Action::Redo),
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
             PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
+            PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
         }
     }
@@ -425,6 +426,16 @@ impl App {
                     .export(&self.export)
                     .map(|()| "GLB exported".into())
                     .unwrap_or_else(|e| format!("Export failed: {e}"));
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F7) => {
+                let path = self.export.with_extension("rigged.glb");
+                self.status = self
+                    .session
+                    .export_rigged(&path)
+                    .map(|()| "Rigged GLB exported".into())
+                    .unwrap_or_else(|e| format!("Rigged export failed: {e}"));
                 self.title();
                 return;
             }

@@ -90,4 +90,6 @@ fn browser_pose_bounds_and_exact_v2_restore() {
     let mut other = BrowserModel::new();
     assert!(other.restore(&snapshot));
     assert_eq!(other.glb(), glb);
+    assert_eq!(other.rigged_glb(), m.rigged_glb());
+    assert_ne!(other.rigged_glb(), glb);
 }

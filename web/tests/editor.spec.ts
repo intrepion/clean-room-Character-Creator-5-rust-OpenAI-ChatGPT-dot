@@ -153,10 +153,14 @@ test('pose controls change rendered geometry, preserve v2 save and import, and r
   expect(project.readInt16LE(38)).toBe(750);
   const glb=await download(page,'#export');
   await writeFile(info.outputPath('posed.glb'),glb);
+  const rigged=await download(page,'#export-rigged');
+  expect(rigged.toString('utf8',20,20+rigged.readUInt32LE(12))).toContain('JOINTS_0');
+  await writeFile(info.outputPath('posed-rigged.glb'),rigged);
   await page.reload();
   await expect(canvas).toHaveAttribute('data-rendered','true');
   await expect(joint).toHaveValue('750');
   expect((await download(page,'#export')).equals(glb)).toBe(true);
+  expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
   await changedFrame(page,()=>joint.press('Home'));
   expect((await download(page,'#project')).subarray(0,8).toString()).toBe('FWRIGHT1');
   await page.locator('#import-file').setInputFiles({name:'pose.formwright',mimeType:'application/octet-stream',buffer:project});

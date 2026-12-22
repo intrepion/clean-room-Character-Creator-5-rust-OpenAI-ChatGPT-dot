@@ -137,6 +137,12 @@ fn posed_session_invalidates_geometry_and_preserves_exact_v2_export() {
     let glb2 = dir.0.join("reopened.glb");
     reopened.export(&glb2).unwrap();
     assert_eq!(fs::read(glb2).unwrap(), bytes);
+    let rigged = dir.0.join("posed.rigged.glb");
+    reopened.export_rigged(&rigged).unwrap();
+    let expected = fs::read(&rigged).unwrap();
+    assert!(!expected.is_empty());
+    assert!(reopened.export_rigged(&rigged).is_err());
+    assert_eq!(fs::read(&rigged).unwrap(), expected);
     assert_eq!(reopened.character(), s.character());
     assert!(
         reopened

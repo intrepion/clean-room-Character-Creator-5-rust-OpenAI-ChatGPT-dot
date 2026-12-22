@@ -249,7 +249,7 @@ mod hair;
 mod outfit;
 mod pose;
 mod scene;
-pub use scene::{Material, Part, Scene, character_glb, character_scene};
+pub use scene::{Material, Part, Scene, character_glb, character_scene, rigged_character_glb};
 
 fn skin_color(character: &Character) -> [f32; 3] {
     // Original neutral studio palette (linear RGB). Texture and subsurface

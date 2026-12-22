@@ -1,0 +1,76 @@
+// Independent GLB consumer: reconstruct the bind->posed skin from exported
+// JOINTS_0, WEIGHTS_0, inverse bind matrices and node-local transforms.
+// Compare to the shared editor's static export, not to implementation code.
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+function load(path){
+  const bytes=readFileSync(path);
+  assert.equal(bytes.subarray(0,4).toString(),'glTF');
+  const len=bytes.readUInt32LE(12);
+  const doc=JSON.parse(bytes.subarray(20,20+len).toString());
+  const binary=bytes.subarray(28+len);
+  function accessor(id){
+    const a=doc.accessors[id],v=doc.bufferViews[a.bufferView];
+    const size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type];
+    const start=(v.byteOffset??0)+(a.byteOffset??0);
+    const width={5123:2,5125:4,5126:4}[a.componentType];
+    const result=Array.from({length:a.count},(_,i)=>Array.from({length:size},(_,j)=>{
+      const offset=start+i*(v.byteStride??size*width)+j*width;
+      return a.componentType===5126?binary.readFloatLE(offset):a.componentType===5123?binary.readUInt16LE(offset):binary.readUInt32LE(offset);
+    }));
+    return result;
+  }
+  return {doc,accessor};
+}
+const add=(a,b)=>a.map((x,i)=>x+b[i]);
+const scale=(a,s)=>a.map(x=>x*s);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function rotate(q,v){
+  const u=q.slice(0,3),t=scale(cross(u,v),2);
+  return add(v,add(scale(t,q[3]),cross(u,t)));
+}
+function multiply(m,a,w){
+  return [0,1,2].map(i=>m[i]*a[0]+m[i+4]*a[1]+m[i+8]*a[2]+m[i+12]*w);
+}
+const norm=a=>scale(a,1/Math.hypot(...a));
+const [staticPath, riggedPath]=process.argv.slice(2);
+const stat=load(staticPath),rig=load(riggedPath);
+const skin=rig.doc.skins[0],matrices=rig.accessor(skin.inverseBindMatrices),parent=new Map();
+assert.equal(skin.joints.length,6);
+for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
+function world(i,v,position){
+  for(let id=i;id!==undefined;id=parent.get(id)){
+    const node=rig.doc.nodes[id];
+    v=rotate(node.rotation??[0,0,0,1],v);
+    if(position)v=add(v,node.translation??[0,0,0]);
+  }
+  return v;
+}
+let vertices=0,maxPos=0,maxNorm=0;
+for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
+  const s=stat.doc.meshes[0].primitives[i],rs=r.attributes,ss=s.attributes;
+  const pos=rig.accessor(rs.POSITION),normal=rig.accessor(rs.NORMAL);
+  const ids=rig.accessor(rs.JOINTS_0),weights=rig.accessor(rs.WEIGHTS_0);
+  const sp=stat.accessor(ss.POSITION),sn=stat.accessor(ss.NORMAL);
+  assert.deepEqual(rig.accessor(r.indices),stat.accessor(s.indices));
+  assert.deepEqual(rig.accessor(rs.TEXCOORD_0),stat.accessor(ss.TEXCOORD_0));
+  assert.equal(pos.length,sp.length);
+  for(let j=0;j<pos.length;j++){
+    assert.ok(Math.abs(weights[j].reduce((a,b)=>a+b,0)-1)<1e-6);
+    let p=[0,0,0],n=[0,0,0];
+    for(let k=0;k<4;k++){
+      const w=weights[j][k],id=ids[j][k];
+      assert.ok(w>=0&&id<skin.joints.length);
+      if(w===0){assert.equal(id,0);continue;}
+      p=add(p,scale(world(skin.joints[id],multiply(matrices[id],pos[j],1),true),w));
+      n=add(n,scale(world(skin.joints[id],multiply(matrices[id],normal[j],0),false),w));
+    }
+    n=norm(n);
+    maxPos=Math.max(maxPos,...p.map((x,k)=>Math.abs(x-sp[j][k])));
+    maxNorm=Math.max(maxNorm,...n.map((x,k)=>Math.abs(x-sn[j][k])));
+    vertices++;
+  }
+}
+assert.ok(maxPos<0.00002,`skin position error ${maxPos}`);
+assert.ok(maxNorm<0.00002,`skin normal error ${maxNorm}`);
+console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true}));

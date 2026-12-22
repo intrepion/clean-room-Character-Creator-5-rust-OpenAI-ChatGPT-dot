@@ -73,6 +73,9 @@ impl BrowserModel {
         self.editor = Editor::new(character);
         true
     }
+    pub fn rigged_glb(&self) -> Vec<u8> {
+        formwright_geometry::rigged_character_glb(self.editor.character()).unwrap_or_default()
+    }
     pub fn glb(&self) -> Vec<u8> {
         formwright_geometry::character_glb(self.editor.character()).unwrap_or_default()
     }

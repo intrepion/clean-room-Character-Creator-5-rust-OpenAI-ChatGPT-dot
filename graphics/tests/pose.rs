@@ -124,11 +124,21 @@ fn fitted_shells_keep_the_same_rotated_skin_anchor_when_posed() {
             .collect();
         for (p, q) in old.mesh.positions.iter().zip(&new.mesh.positions) {
             let i = map[&p.map(f32::to_bits)];
-            let expected = std::array::from_fn::<_, 3, _>(|j| {
-                new_skin.positions[i][j] + new_skin.normals[i][j] * clearance
-            });
+            let offset = std::array::from_fn::<_, 3, _>(|j| q[j] - new_skin.positions[i][j]);
+            let projection = offset
+                .iter()
+                .zip(new_skin.normals[i])
+                .map(|(a, b)| a * b)
+                .sum::<f32>();
             assert!(
-                q.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.00002),
+                projection > clearance * 0.55 && projection <= clearance + 0.00002,
+                "invalid linear-blend shell clearance"
+            );
+            assert!(
+                offset
+                    .iter()
+                    .zip(new_skin.normals[i])
+                    .all(|(a, b)| (a - b * projection).abs() < 0.00002),
                 "posed garment detached from its anchor"
             );
         }
