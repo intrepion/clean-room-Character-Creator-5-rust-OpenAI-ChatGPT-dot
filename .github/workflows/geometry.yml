@@ -58,12 +58,21 @@ jobs:
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/variant-character.glb
           node graphics/validation/validate.mjs target/geometry-ci/neutral-character.glb target/geometry-ci/variant-character.glb > target/geometry-ci/character-validator.jsonl
           cat target/geometry-ci/character-validator.jsonl
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_rigged -- target/geometry-ci/neutral.formwright target/geometry-ci/neutral-rigged.glb
+          cargo run --locked -q -p formwright-headless -- new target/geometry-ci/elbow.formwright
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/elbow.formwright left-elbow-bend 450
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/elbow.formwright target/geometry-ci/elbow.glb
+          node graphics/validation/compare_skin.mjs target/geometry-ci/elbow.glb target/geometry-ci/neutral-rigged.glb --edit-left-elbow > target/geometry-ci/import-edit-comparison.json
+          cat target/geometry-ci/import-edit-comparison.json
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-arm-raise 600
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-elbow-bend 450
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright head-yaw 300
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-hip-flex 400
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-knee-bend 600
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright spine-yaw 200
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright right-wrist-flex 300
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-ankle-flex 250
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright spine-bend 200
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/variant.formwright target/geometry-ci/posed.glb
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_rigged -- target/geometry-ci/variant.formwright target/geometry-ci/posed-rigged.glb
           node graphics/validation/validate.mjs target/geometry-ci/posed.glb target/geometry-ci/posed-rigged.glb > target/geometry-ci/rigged-validator.jsonl

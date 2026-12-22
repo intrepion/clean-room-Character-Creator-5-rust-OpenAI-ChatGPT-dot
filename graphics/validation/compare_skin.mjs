@@ -33,11 +33,21 @@ function multiply(m,a,w){
   return [0,1,2].map(i=>m[i]*a[0]+m[i+4]*a[1]+m[i+8]*a[2]+m[i+12]*w);
 }
 const norm=a=>scale(a,1/Math.hypot(...a));
-const [staticPath, riggedPath]=process.argv.slice(2);
+const [staticPath, riggedPath, edit]=process.argv.slice(2);
 const stat=load(staticPath),rig=load(riggedPath);
 const skin=rig.doc.skins[0],matrices=rig.accessor(skin.inverseBindMatrices),parent=new Map();
-assert.equal(skin.joints.length,11);
+assert.equal(skin.joints.length,15);
 for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
+let editedNode, savedRotation;
+if(edit!==undefined){
+  assert.equal(edit,'--edit-left-elbow');
+  editedNode=rig.doc.nodes.find(n=>n.name==='Left elbow');
+  assert.ok(editedNode,'missing editable left elbow');
+  savedRotation=editedNode.rotation;
+  assert.ok(savedRotation.every((x,i)=>x===[0,0,0,1][i]),'edit fixture must be neutral');
+  // An independent consumer changes the imported node's local transform.
+  editedNode.rotation=[-Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)];
+}
 function world(i,v,position){
   for(let id=i;id!==undefined;id=parent.get(id)){
     const node=rig.doc.nodes[id];
@@ -46,7 +56,7 @@ function world(i,v,position){
   }
   return v;
 }
-let vertices=0,maxPos=0,maxNorm=0;
+let vertices=0,maxPos=0,maxNorm=0,movedLeft=0,maxOther=0,maxReset=0;
 for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
   const s=stat.doc.meshes[0].primitives[i],rs=r.attributes,ss=s.attributes;
   const pos=rig.accessor(rs.POSITION),normal=rig.accessor(rs.NORMAL);
@@ -68,9 +78,29 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
     n=norm(n);
     maxPos=Math.max(maxPos,...p.map((x,k)=>Math.abs(x-sp[j][k])));
     maxNorm=Math.max(maxNorm,...n.map((x,k)=>Math.abs(x-sn[j][k])));
+    if(editedNode){
+      const movement=Math.hypot(...p.map((x,k)=>x-pos[j][k]));
+      if(pos[j][0]<-.28&&pos[j][1]<1.0&&pos[j][1]>.7){
+        if(movement>.02)movedLeft++;
+      }else if(pos[j][0]>.05)maxOther=Math.max(maxOther,movement);
+      editedNode.rotation=savedRotation;
+      let reset=[0,0,0];
+      for(let k=0;k<4;k++){
+        const w=weights[j][k],id=ids[j][k];
+        if(w===0)continue;
+        reset=add(reset,scale(world(skin.joints[id],multiply(matrices[id],pos[j],1),true),w));
+      }
+      maxReset=Math.max(maxReset,...reset.map((x,k)=>Math.abs(x-pos[j][k])));
+      editedNode.rotation=[-Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)];
+    }
     vertices++;
   }
 }
 assert.ok(maxPos<0.00002,`skin position error ${maxPos}`);
 assert.ok(maxNorm<0.00002,`skin normal error ${maxNorm}`);
-console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true}));
+if(editedNode){
+  assert.ok(movedLeft>100,'left hand and forearm must respond to imported bone edit');
+  assert.ok(maxOther<.00002,'opposite side must remain unchanged');
+  assert.ok(maxReset<.00002,'reset must recover exact bind geometry');
+}
+console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true,...(editedNode?{movedLeft,maxOther,maxReset}: {})}));

@@ -85,7 +85,7 @@ fn lower_body_pose_uses_v3_and_downgrades_to_exact_v2() {
     let v2 = e.character().encode();
     assert_eq!(&v2[..8], b"FWRIGHT2");
     assert_eq!(v2.len(), 54);
-    for joint in Joint::ALL.into_iter().skip(5) {
+    for joint in Joint::ALL.into_iter().skip(5).take(5) {
         e.apply(Command::SetJoint(joint, joint.range().1)).unwrap();
     }
     let v3 = e.character().encode();
@@ -95,8 +95,31 @@ fn lower_body_pose_uses_v3_and_downgrades_to_exact_v2() {
     bad[7] = b'9';
     assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
     assert_eq!(Character::decode(&v3), Ok(e.character().clone()));
-    for joint in Joint::ALL.into_iter().skip(5) {
+    for joint in Joint::ALL.into_iter().skip(5).take(5) {
         e.apply(Command::SetJoint(joint, 0)).unwrap();
     }
     assert_eq!(e.character().encode(), v2);
+}
+
+#[test]
+fn distal_pose_v4_roundtrip_preserves_older_canonical_snapshots() {
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftKneeBend, 450))
+        .unwrap();
+    let v3 = e.character().encode();
+    assert_eq!(v3.len(), 64);
+    for j in Joint::ALL.into_iter().skip(10) {
+        e.apply(Command::SetJoint(j, j.range().1)).unwrap();
+    }
+    let v4 = e.character().encode();
+    assert_eq!(&v4[..8], b"FWRIGHT4");
+    assert_eq!(v4.len(), 74);
+    assert_eq!(Character::decode(&v4), Ok(e.character().clone()));
+    let mut bad = v4;
+    bad[7] = b'9';
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+    for j in Joint::ALL.into_iter().skip(10) {
+        e.apply(Command::SetJoint(j, 0)).unwrap();
+    }
+    assert_eq!(e.character().encode(), v3);
 }

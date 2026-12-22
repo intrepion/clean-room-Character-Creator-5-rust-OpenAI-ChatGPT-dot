@@ -199,3 +199,23 @@ test('lower body and spine edits save a compatible v3 rig',async({page},info)=>{
   await expect(page.locator('#joint-6')).toHaveValue('600');
 
 });
+
+test('wrist ankle and spine bend persist in a v4 export',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  await changedFrame(page,()=>page.locator('#joint-10').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-12').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-14').press('End'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project.length).toBe(74);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHT4');
+  await writeFile(info.outputPath('distal.glb'),await download(page,'#export'));
+  const rigged=await download(page,'#export-rigged');
+  await writeFile(info.outputPath('distal-rigged.glb'),rigged);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#joint-10')).toHaveValue('450');
+  expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
+});

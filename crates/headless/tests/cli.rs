@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 4 default\n".to_vec(),
+        b"formwright-replay 5 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -225,4 +225,21 @@ fn replay_and_save_support_v3_but_reject_lower_joints_in_v2() {
         &fs::read(dir.0.join("lower.formwright")).unwrap()[..8],
         b"FWRIGHT3"
     );
+}
+
+#[test]
+fn distal_axis_requires_replay_v4() {
+    let dir = Scratch::new();
+    fs::write(
+        dir.0.join("distal.txt"),
+        "formwright-replay 3 default\njoint left-wrist-flex 200\n",
+    )
+    .unwrap();
+    assert!(!run(&dir, &["replay", "distal.txt"]).status.success());
+    fs::write(
+        dir.0.join("distal.txt"),
+        "formwright-replay 4 default\njoint left-wrist-flex 200\n",
+    )
+    .unwrap();
+    assert!(run(&dir, &["replay", "distal.txt"]).status.success());
 }
