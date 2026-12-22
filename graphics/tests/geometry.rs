@@ -165,3 +165,14 @@ fn paired_neck_tendons_interrupt_the_smooth_cylinder() {
         );
     }
 }
+
+#[test]
+fn nasal_base_has_two_local_recesses() {
+    let mesh = bust(&Character::default());
+    let ring = &mesh.positions[43 * 97..44 * 97];
+    for sign in [-1isize, 1] {
+        let z = |offset: isize| ring[(48 + sign * offset) as usize][2];
+        let recess = (z(0) + z(4)) * 0.5 - z(2);
+        assert!(recess > 0.002, "nasal base recess {recess}");
+    }
+}

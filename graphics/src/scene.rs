@@ -194,8 +194,9 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3]) -> Option<Mesh> {
         let t = row as f32 / ROWS as f32;
         for j in 0..=SIDES {
             let (s, c) = angle(j);
-            let inner_x = 0.0112 * c;
-            let inner_y = 0.0046 * s * (0.75 + 0.25 * s.abs());
+            let inner_x = 0.0122 * c;
+            let vertical = if s >= 0. { 0.0055 } else { 0.0049 };
+            let inner_y = vertical * s * (0.75 + 0.25 * s.abs()) + center[0].signum() * 0.0008 * c;
             let dx = inner_x + (0.017 * c - inner_x) * t;
             let dy = inner_y + (0.011 * s - inner_y) * t;
             let x = center[0] + dx;
@@ -262,8 +263,8 @@ fn eye_openings(skin: &Mesh, distance: f32, y: f32) -> Mesh {
         .positions
         .iter()
         .map(|p| {
-            let u = (p[0].abs() - distance) / 0.0135;
-            let v = (p[1] - y) / 0.0075;
+            let u = (p[0].abs() - distance) / 0.0145;
+            let v = (p[1] - y) / 0.0083;
             (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
         })
         .collect();
