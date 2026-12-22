@@ -1,0 +1,28 @@
+name: Geometry benchmark report
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scene-benchmark-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo test --manifest-path graphics/Cargo.toml --locked --example benchmark_scene
+      - run: python3 graphics/validation/test_benchmark_process.py
+      - name: Build once and measure the uninstrumented executable
+        run: |
+          cargo build --manifest-path graphics/Cargo.toml --locked --release --example benchmark_scene
+          python3 graphics/validation/benchmark_process.py graphics/target/release/examples/benchmark_scene target/scene-benchmark
+          rustc --version > target/scene-benchmark/toolchain.txt
+          uname -smr >> target/scene-benchmark/toolchain.txt
+          lscpu >> target/scene-benchmark/toolchain.txt
+          cargo tree --manifest-path graphics/Cargo.toml --locked --edges normal > target/scene-benchmark/dependencies.txt
+          cat target/scene-benchmark/samples.csv target/scene-benchmark/fixture.txt target/scene-benchmark/process.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: geometry-benchmark-report
+          path: target/scene-benchmark/
