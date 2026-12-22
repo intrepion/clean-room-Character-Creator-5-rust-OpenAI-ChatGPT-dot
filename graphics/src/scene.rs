@@ -265,22 +265,23 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
         append(&mut lids.mesh, eyelid(&patch, center)?);
     }
-    Some(Scene {
-        parts: vec![
-            Part {
-                mesh: skin,
-                material: Material {
-                    name: "Skin palette",
-                    color,
-                    roughness: 0.66,
-                },
+    let garments = crate::outfit::outfit_parts(&skin, character);
+    let mut parts = vec![
+        Part {
+            mesh: skin,
+            material: Material {
+                name: "Skin palette",
+                color,
+                roughness: 0.66,
             },
-            sclera,
-            iris,
-            pupil,
-            lids,
-        ],
-    })
+        },
+        sclera,
+        iris,
+        pupil,
+        lids,
+    ];
+    parts.extend(garments);
+    Some(Scene { parts })
 }
 
 /// Export scene of independently editable material primitives. All names are
@@ -288,7 +289,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
 pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
     let scene = character_scene(character)?;
     Some(encode_parts(
-        "Formwright ocular pilot",
+        "Formwright fitted outfit pilot",
         "Original character",
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))
@@ -403,7 +404,7 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 5);
+        assert_eq!(scene.parts.len(), 7);
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {

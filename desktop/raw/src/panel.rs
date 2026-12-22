@@ -4,7 +4,7 @@ use crate::Session;
 use formwright_engine::{Appearance, Morph};
 
 const W: f32 = 224.;
-const H: f32 = 560.;
+const H: f32 = 592.;
 const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
 const MUTED: [f32; 3] = [0.35, 0.45, 0.53];
 const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
@@ -52,6 +52,10 @@ fn controls(f: impl FnMut(Rect, Command)) {
         f(Rect::new(155., y, 31., 22.), Command::Adjust(m, -100));
         f(Rect::new(188., y, 28., 22.), Command::Adjust(m, 100));
     }
+    f(
+        Rect::new(8., 498., 208., 30.),
+        Command::Cycle(Appearance::Outfit),
+    );
     for (y, left, right) in [
         (
             358.,
@@ -262,8 +266,10 @@ pub fn build(
             Command::Cycle(kind) => {
                 let label = if kind == Appearance::Skin {
                     "SKIN"
-                } else {
+                } else if kind == Appearance::Eyes {
                     "EYES"
+                } else {
+                    "OUTFIT"
                 };
                 let value = session.character().appearance(kind) + 1;
                 c.text(
@@ -285,7 +291,7 @@ pub fn build(
     });
     c.text(
         12.,
-        507.,
+        541.,
         if session.dirty() {
             "* UNSAVED EDITS"
         } else {
@@ -295,6 +301,6 @@ pub fn build(
         ACCENT,
         32,
     );
-    c.text(12., 521., status, 1., TEXT, 32);
-    c.text(12., 540., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
+    c.text(12., 555., status, 1., TEXT, 32);
+    c.text(12., 574., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
 }

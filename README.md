@@ -1,6 +1,6 @@
 # Formwright
 
-Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, save and export. Detailed anatomy, realistic hair and clothing, assistive-technology support, mobile clients and server remain unfinished. A local WebGL2 browser editor with installable offline PWA support is available as an early pilot.
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, three original fitted outfit choices, save and export. [Outfit pilot](docs/original-outfits-pilot.md). Detailed anatomy, realistic hair and cloth simulation, assistive-technology support, mobile clients and server remain unfinished. A local WebGL2 browser editor with installable offline PWA support is available as an early pilot.
 
 ## Run the foundation
 
@@ -33,7 +33,7 @@ The GLB is an independently validated static snapshot of a basic original head/n
 cargo run --manifest-path desktop/raw/Cargo.toml --locked --release -- person.formwright person.glb
 ```
 
-An existing project opens automatically; a new path starts a neutral character. Use the panel’s shape −/+ buttons, skin/eyes palette buttons, undo/redo, and save/GLB export. Alternatively Tab selects a shape; +/− adjusts it; 1/2 cycle skin/eye colors; arrow keys and drag orbit; Page Up/Down and scroll zoom; Z/Y undo/redo; F5 saves; F6 exports the explicit GLB path without overwriting. Escape/close refuses unsaved changes unless you choose F10 after the warning. See [graphical panel evidence and limitations](docs/native-panel-pilot.md) and the earlier [viewport evidence](docs/native-viewport-pilot.md).
+An existing project opens automatically; a new path starts a neutral character. Use the panel’s shape −/+ buttons, skin/eyes palette buttons, undo/redo, and save/GLB export. Alternatively Tab selects a shape; +/− adjusts it; 1/2/3 cycle skin/eye colors and outfits; arrow keys and drag orbit; Page Up/Down and scroll zoom; Z/Y undo/redo; F5 saves; F6 exports the explicit GLB path without overwriting. Escape/close refuses unsaved changes unless you choose F10 after the warning. See [graphical panel evidence and limitations](docs/native-panel-pilot.md) and the earlier [viewport evidence](docs/native-viewport-pilot.md).
 
 ## Browser editor pilot
 
@@ -48,7 +48,7 @@ python3 scripts/serve.py 4368
 ```
 
 Open http://127.0.0.1:4368/ in a browser. Use the labeled shape sliders,
-skin/eye selectors, orbit/zoom controls, undo/redo and local save. Download a
+skin/eye/outfit selectors, orbit/zoom controls, undo/redo and local save. Download a
 canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md).
 The WebGPU backend is experimental with a checked startup probe and verified WebGL2 fallback; WebGL2 is the default. See [GPU recovery evidence](docs/browser-webgpu-fallback.md). Offline installation and portable project opening are verified locally. Public deployment is not yet enabled. See [offline and update behavior](docs/browser-offline-pilot.md).
 
