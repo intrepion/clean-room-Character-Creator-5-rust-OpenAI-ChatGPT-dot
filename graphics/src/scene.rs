@@ -388,7 +388,7 @@ fn face_landmarks(
     character: &Character,
     eye_distance: f32,
     color: [f32; 3],
-) -> Option<[Part; 2]> {
+) -> Option<[Part; 3]> {
     let height = 1. + 0.10 * morph(character, Morph::Height);
     let brow_y = body_y(
         character,
@@ -438,7 +438,14 @@ fn face_landmarks(
             [line - 0.00022 - 0.0052 * taper * height, line - 0.00022]
         })?,
     );
-    Some([brows, lips])
+    // A closed-mouth division follows the same neutral face and lip curve.
+    // Slightly recessed beneath the lip surfaces; it is not a mouth cavity.
+    let mut division = part("Lip division", lips.material.color.map(|c| c * 0.64), 0.7);
+    division.mesh = facial_ribbon(&patch, 0., half_width, 0.00062, |u| {
+        let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+        [line - 0.00022, line + 0.00022]
+    })?;
+    Some([brows, lips, division])
 }
 fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
     let height = 1. + 0.10 * morph(c, Morph::Height);
@@ -783,7 +790,7 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 10);
+        assert_eq!(scene.parts.len(), 11);
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {
@@ -813,5 +820,38 @@ mod tests {
         let mouth = vertical_position(&c, 1.596);
         patch(&mut skin, mouth + 0.0001, mouth + 0.012);
         assert!(face_landmarks(&skin, &c, 0.034, [0.5; 3]).is_none());
+        // Upper and lower surfaces exist, but an artificial gap at the
+        // mouth division must not produce a floating colored ribbon.
+        let mut split_skin = empty();
+        patch(&mut split_skin, 1.66, 1.71);
+        for j in 0..32 {
+            let u0 = j as f32 / 32. * 2. - 1.;
+            let u1 = (j + 1) as f32 / 32. * 2. - 1.;
+            let line = |u: f32| mouth + 0.001 * g(u.abs(), 0.4, 0.35);
+            for upper in [false, true] {
+                let bound = |u: f32| {
+                    if upper {
+                        [line(u) + 0.00022, mouth + 0.012]
+                    } else {
+                        [mouth - 0.012, line(u) - 0.00022]
+                    }
+                };
+                let [lo0, hi0] = bound(u0);
+                let [lo1, hi1] = bound(u1);
+                let base = split_skin.positions.len() as u32;
+                for p in [
+                    [0.028 * u0, lo0, 0.08],
+                    [0.028 * u1, lo1, 0.08],
+                    [0.028 * u0, hi0, 0.08],
+                    [0.028 * u1, hi1, 0.08],
+                ] {
+                    vertex(&mut split_skin, p, [0., 0., 1.], [0., 0.]);
+                }
+                split_skin
+                    .indices
+                    .extend([base, base + 1, base + 2, base + 1, base + 3, base + 2]);
+            }
+        }
+        assert!(face_landmarks(&split_skin, &c, 0.034, [0.5; 3]).is_none());
     }
 }

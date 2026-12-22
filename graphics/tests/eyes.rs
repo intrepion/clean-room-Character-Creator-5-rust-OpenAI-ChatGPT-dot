@@ -270,3 +270,35 @@ fn original_skin_tint_is_bounded_varied_and_pose_invariant() {
         skin.material.color
     );
 }
+
+#[test]
+fn closed_lips_have_a_subtle_continuous_division() {
+    let mut e = Editor::default();
+    let neutral = character_scene(e.character()).unwrap();
+    let seam = part(&neutral.parts, "Lip division");
+    let lip = part(&neutral.parts, "Lips");
+    assert!(
+        seam.material
+            .color
+            .iter()
+            .zip(lip.material.color)
+            .all(|(x, y)| *x < y && *x > y * 0.40)
+    );
+    assert!(
+        seam.mesh
+            .positions
+            .iter()
+            .all(|p| (1.59..1.605).contains(&p[1]))
+    );
+    assert!(
+        seam.mesh.positions.iter().any(|p| p[0] < -0.02)
+            && seam.mesh.positions.iter().any(|p| p[0] > 0.02)
+    );
+    e.apply(Command::SetJoint(formwright_engine::Joint::HeadYaw, 350))
+        .unwrap();
+    let posed = character_scene(e.character()).unwrap();
+    assert_ne!(
+        seam.mesh.positions,
+        part(&posed.parts, "Lip division").mesh.positions
+    );
+}

@@ -176,3 +176,15 @@ fn nasal_base_has_two_local_recesses() {
         assert!(recess > 0.002, "nasal base recess {recess}");
     }
 }
+
+#[test]
+fn neutral_pinna_projection_stays_close_to_the_head_silhouette() {
+    let mesh = bust(&Character::default());
+    let side = mesh
+        .positions
+        .iter()
+        .filter(|p| (1.61..=1.69).contains(&p[1]))
+        .map(|p| p[0].abs())
+        .fold(0., f32::max);
+    assert!(side < 0.094, "ear-to-ear half breadth {side}");
+}
