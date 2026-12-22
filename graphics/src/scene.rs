@@ -291,7 +291,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
 pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
     let scene = character_scene(character)?;
     Some(encode_parts(
-        "Formwright original hairstyle pilot",
+        "Formwright connected digit pilot",
         "Original character",
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))

@@ -26,8 +26,8 @@ def load(path):
         offset += len(p)
     return tuple(np.concatenate(a, axis=0) for a in (positions, normals, indices, colors))
 
-def render(path, angle, center_y, scale):
-    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([0,center_y,0]))@rot.T; norm=n@rot.T
+def render(path, angle, center_y, scale, center_x=0):
+    p,n,tri,col=load(path); a=np.deg2rad(angle); rot=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); pos=(p-np.array([center_x,center_y,0]))@rot.T; norm=n@rot.T
     size=368; screen=pos[:,:2]*[scale,-scale]+[size/2,size/2]; z=pos[:,2]; depth=np.full((size,size),-1e9); img=np.full((size,size,3),[32,38,48],dtype=np.uint8)
     light=np.array([-.38,.57,.73]); light/=np.linalg.norm(light)
     for ids,col in zip(tri,col):
@@ -40,7 +40,15 @@ def render(path, angle, center_y, scale):
         nn=w0[...,None]*norm[ids[0]]+w1[...,None]*norm[ids[1]]+w2[...,None]*norm[ids[2]];nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-12); l=np.clip(nn@light,0,1);rgb=(np.clip((.22+.78*l[...,None])*col,0,1)**(1/2.2)*255).astype(np.uint8); img[lo[1]:hi[1]+1,lo[0]:hi[0]+1][mask]=rgb[mask];patch[mask]=zs[mask]
     return Image.fromarray(img)
 
-base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''; center_y,scale={'--body':(0.90,190),'--head':(1.66,1450)}.get(mode,(1.56,700)); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
+base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''
+if mode == '--hands':
+    out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for c,a in enumerate([0,45,160]):
+        out.paste(render(base/'neutral.glb',a,.82,1700,.35),(c*368,30))
+        draw.text((c*368+12,8),f'Connected hand | {a}°',fill='white')
+    out.save(base/'hand-closeups.png')
+    sys.exit(0)
+center_y,scale={'--body':(0.90,190),'--head':(1.66,1450)}.get(mode,(1.56,700)); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
 for r,p in enumerate(['neutral','variant']):
  for c,a in enumerate([0,40,90]):
   out.paste(render(base/(p+'.glb'),a,center_y,scale),(c*368,r*398+30));draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')
