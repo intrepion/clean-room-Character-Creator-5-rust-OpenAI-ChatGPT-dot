@@ -133,3 +133,21 @@ fn ear_helix_surrounds_a_recessed_concha_on_both_sides() {
         );
     }
 }
+
+#[test]
+fn ear_silhouette_is_smooth_between_adjacent_head_sections() {
+    let mesh = bust(&Character::default());
+    let silhouette: Vec<_> = mesh
+        .positions
+        .as_chunks::<97>()
+        .0
+        .iter()
+        .filter(|r| (1.61..=1.69).contains(&r[0][1]))
+        .map(|r| r.iter().map(|p| p[0]).fold(f32::NEG_INFINITY, f32::max))
+        .collect();
+    let bend = silhouette
+        .windows(3)
+        .map(|v| (v[2] - 2. * v[1] + v[0]).abs())
+        .fold(0., f32::max);
+    assert!(bend < 0.0045, "ear silhouette has abrupt ridges: {bend}");
+}
