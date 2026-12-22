@@ -151,3 +151,17 @@ fn ear_silhouette_is_smooth_between_adjacent_head_sections() {
         .fold(0., f32::max);
     assert!(bend < 0.0045, "ear silhouette has abrupt ridges: {bend}");
 }
+
+#[test]
+fn paired_neck_tendons_interrupt_the_smooth_cylinder() {
+    let mesh = bust(&Character::default());
+    let ring = &mesh.positions[20 * 97..21 * 97];
+    for sign in [-1isize, 1] {
+        let z = |offset: isize| ring[(48 + sign * offset) as usize][2];
+        let local_relief = z(9) - (z(5) + z(13)) * 0.5;
+        assert!(
+            local_relief > 0.0025,
+            "paired neck relief only {local_relief}"
+        );
+    }
+}
