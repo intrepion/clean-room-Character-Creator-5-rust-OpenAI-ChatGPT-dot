@@ -20,3 +20,7 @@ updates:
     directory: "/graphics/render"
     schedule:
       interval: weekly
+  - package-ecosystem: cargo
+    directory: "/desktop/raw"
+    schedule:
+      interval: weekly
