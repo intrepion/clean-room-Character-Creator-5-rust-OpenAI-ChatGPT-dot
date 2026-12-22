@@ -131,3 +131,37 @@ test('four sculpted hair presets visibly change hair and persist through reload'
   expect((await download(page,'#project')).equals(project)).toBe(true);
   await writeFile(info.outputPath('hair.glb'),await download(page,'#export'));
 });
+
+test('pose controls change rendered geometry, preserve v2 save and import, and reset to v1',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const before=await canvas.screenshot();
+  const joint=page.locator('#joint-1');
+  await changedFrame(page,()=>joint.press('End'));
+  await expect(page.locator('#pose-value-1')).toHaveText('75°');
+  const posed=await canvas.screenshot({path:info.outputPath('posed.png')});
+  expect(posed.equals(before)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await expect(joint).toHaveValue('0');
+  await changedFrame(page,()=>page.locator('#redo').click());
+  await expect(joint).toHaveValue('750');
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project.length).toBe(54);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHT2');
+  expect(project.readInt16LE(38)).toBe(750);
+  const glb=await download(page,'#export');
+  await writeFile(info.outputPath('posed.glb'),glb);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(joint).toHaveValue('750');
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>joint.press('Home'));
+  expect((await download(page,'#project')).subarray(0,8).toString()).toBe('FWRIGHT1');
+  await page.locator('#import-file').setInputFiles({name:'pose.formwright',mimeType:'application/octet-stream',buffer:project});
+  await expect(page.locator('#import-confirm')).toBeVisible();
+  await page.locator('#import-confirm').click();
+  await expect(joint).toHaveValue('750');
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+});

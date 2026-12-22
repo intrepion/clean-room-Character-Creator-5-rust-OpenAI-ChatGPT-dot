@@ -109,3 +109,39 @@ fn camera_bounds_and_failed_operations_preserve_edit() {
     assert!(s.save(&first).is_err());
     assert!(s.dirty());
 }
+#[test]
+fn posed_session_invalidates_geometry_and_preserves_exact_v2_export() {
+    use formwright_engine::Joint;
+    let dir = Temp::new();
+    let path = dir.0.join("pose.formwright");
+    let glb = dir.0.join("pose.glb");
+    let mut s = Session::default();
+    assert!(
+        !s.apply(Action::AdjustJoint(Joint::LeftArmRaise, -150))
+            .geometry
+    );
+    assert!(
+        s.apply(Action::AdjustJoint(Joint::LeftArmRaise, 1000))
+            .geometry
+    );
+    assert_eq!(s.character().joint(Joint::LeftArmRaise), 750);
+    assert!(
+        !s.apply(Action::AdjustJoint(Joint::LeftArmRaise, 150))
+            .geometry
+    );
+    s.save(&path).unwrap();
+    s.export(&glb).unwrap();
+    let bytes = fs::read(&glb).unwrap();
+    let mut reopened = Session::default();
+    reopened.reload(&path).unwrap();
+    let glb2 = dir.0.join("reopened.glb");
+    reopened.export(&glb2).unwrap();
+    assert_eq!(fs::read(glb2).unwrap(), bytes);
+    assert_eq!(reopened.character(), s.character());
+    assert!(
+        reopened
+            .apply(Action::AdjustJoint(Joint::LeftArmRaise, -750))
+            .geometry
+    );
+    assert_eq!(reopened.character().encode().len(), 44);
+}

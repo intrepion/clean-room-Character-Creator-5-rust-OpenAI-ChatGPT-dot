@@ -1,10 +1,10 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::Session;
-use formwright_engine::{Appearance, Morph};
+use formwright_engine::{Appearance, Joint, Morph};
 
 const W: f32 = 224.;
-const H: f32 = 592.;
+const H: f32 = 728.;
 const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
 const MUTED: [f32; 3] = [0.35, 0.45, 0.53];
 const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
@@ -14,6 +14,8 @@ const TILE: [f32; 3] = [0.045, 0.065, 0.09];
 pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
+    ResetJoint(Joint),
+    AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Undo,
     Redo,
@@ -60,6 +62,12 @@ fn controls(f: impl FnMut(Rect, Command)) {
         Rect::new(114., 498., 102., 30.),
         Command::Cycle(Appearance::Hair),
     );
+    for (i, j) in Joint::ALL.into_iter().enumerate() {
+        let y = 550. + i as f32 * 24.;
+        f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
+        f(Rect::new(155., y, 31., 22.), Command::AdjustJoint(j, -150));
+        f(Rect::new(188., y, 28., 22.), Command::AdjustJoint(j, 150));
+    }
     for (y, left, right) in [
         (
             358.,
@@ -208,18 +216,28 @@ impl Canvas<'_> {
     fn text(&mut self, x: f32, y: f32, s: &str, scale: f32, c: [f32; 3], max: usize) {
         for (i, ch) in s.chars().take(max).enumerate() {
             for (row, bits) in glyph(ch.to_ascii_uppercase()).into_iter().enumerate() {
-                for col in 0..5 {
-                    if bits & (16 >> col) != 0 {
-                        self.rect(
-                            Rect::new(
-                                x + (i * 6 + col) as f32 * scale,
-                                y + row as f32 * scale,
-                                scale,
-                                scale,
-                            ),
-                            c,
-                        );
+                // Adjacent set pixels form one rectangle with exactly the
+                // same coverage, keeping the expanded pose panel bounded.
+                let mut col = 0;
+                while col < 5 {
+                    if bits & (16 >> col) == 0 {
+                        col += 1;
+                        continue;
                     }
+                    let first = col;
+                    col += 1;
+                    while col < 5 && bits & (16 >> col) != 0 {
+                        col += 1;
+                    }
+                    self.rect(
+                        Rect::new(
+                            x + (i * 6 + first) as f32 * scale,
+                            y + row as f32 * scale,
+                            (col - first) as f32 * scale,
+                            scale,
+                        ),
+                        c,
+                    );
                 }
             }
         }
@@ -243,6 +261,7 @@ pub fn build(
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
     c.text(12., 38., "CHARACTER STUDIO", 1., MUTED, 32);
     c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
+    c.text(12., 535., "POSE / DEGREES - RESET LABEL", 1., ACCENT, 32);
     controls(|r, cmd| {
         let active = matches!(cmd,Command::Select(m) if m==selected);
         c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
@@ -259,7 +278,7 @@ pub fn build(
                     6,
                 );
             }
-            Command::Adjust(_, n) => c.text(
+            Command::Adjust(_, n) | Command::AdjustJoint(_, n) => c.text(
                 r.x + 10.,
                 r.y + 6.,
                 if n < 0 { "-" } else { "+" },
@@ -267,6 +286,24 @@ pub fn build(
                 TEXT,
                 1,
             ),
+            Command::ResetJoint(j) => {
+                let name = match j {
+                    Joint::HeadYaw => "HEAD YAW",
+                    Joint::LeftArmRaise => "L ARM",
+                    Joint::RightArmRaise => "R ARM",
+                    Joint::LeftElbowBend => "L ELBOW",
+                    Joint::RightElbowBend => "R ELBOW",
+                };
+                c.text(r.x + 4., r.y + 7., name, 1., color, 16);
+                c.text(
+                    r.x + 108.,
+                    r.y + 7.,
+                    &format!("{:+}", session.character().joint(j) / 10),
+                    1.,
+                    TEXT,
+                    6,
+                );
+            }
             Command::Cycle(kind) => {
                 let label = if kind == Appearance::Skin {
                     "SKIN"
@@ -297,7 +334,7 @@ pub fn build(
     });
     c.text(
         12.,
-        541.,
+        680.,
         if session.dirty() {
             "* UNSAVED EDITS"
         } else {
@@ -307,6 +344,6 @@ pub fn build(
         ACCENT,
         32,
     );
-    c.text(12., 555., status, 1., TEXT, 32);
-    c.text(12., 574., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
+    c.text(12., 695., status, 1., TEXT, 32);
+    c.text(12., 714., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
 }

@@ -247,6 +247,7 @@ pub use body::standing_body;
 
 mod hair;
 mod outfit;
+mod pose;
 mod scene;
 pub use scene::{Material, Part, Scene, character_glb, character_scene};
 

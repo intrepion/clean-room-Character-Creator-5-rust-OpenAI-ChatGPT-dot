@@ -1,0 +1,79 @@
+use formwright_engine::{Character, Command, Editor, Error, Joint};
+
+#[test]
+fn pose_commands_roundtrip_and_neutral_keeps_the_exact_v1_contract() {
+    let old = Character::default().encode();
+    assert_eq!(old.len(), 44);
+    assert_eq!(&old[..8], b"FWRIGHT1");
+    let mut editor = Editor::new(Character::decode(&old).unwrap());
+    for (i, joint) in Joint::ALL.into_iter().enumerate() {
+        let (lo, hi) = joint.range();
+        let value = if i % 2 == 0 { hi } else { lo };
+        editor.apply(Command::SetJoint(joint, value)).unwrap();
+        assert_eq!(editor.character().joint(joint), value);
+    }
+    let bytes = editor.character().encode();
+    assert_eq!(&bytes[..8], b"FWRIGHT2");
+    assert_eq!(bytes.len(), 44 + 2 * Joint::ALL.len());
+    assert_eq!(Character::decode(&bytes), Ok(editor.character().clone()));
+    assert_ne!(
+        editor.character().fingerprint(),
+        Character::default().fingerprint()
+    );
+    for joint in Joint::ALL {
+        editor.apply(Command::SetJoint(joint, 0)).unwrap();
+    }
+    assert_eq!(editor.character().encode(), old);
+    assert!(editor.undo());
+    assert_ne!(editor.character().encode(), old);
+    assert!(editor.redo());
+    assert_eq!(editor.character().encode(), old);
+}
+#[test]
+fn pose_limits_are_atomic_and_malformed_v2_is_rejected() {
+    let mut editor = Editor::default();
+    for joint in Joint::ALL {
+        let (lo, hi) = joint.range();
+        assert_eq!(
+            editor.apply(Command::SetJoint(joint, lo - 1)),
+            Err(Error::OutOfRange)
+        );
+        assert_eq!(
+            editor.apply(Command::SetJoint(joint, hi + 1)),
+            Err(Error::OutOfRange)
+        );
+        assert_eq!(editor.character().joint(joint), 0);
+    }
+    let joint = Joint::ALL[0];
+    editor
+        .apply(Command::SetJoint(joint, joint.range().1))
+        .unwrap();
+    let bytes = editor.character().encode();
+    for i in 0..bytes.len() {
+        assert!(Character::decode(&bytes[..i]).is_err());
+        let mut bad = bytes.clone();
+        bad[i] ^= 1;
+        assert!(Character::decode(&bad).is_err());
+    }
+}
+#[test]
+fn valid_checksum_rejects_out_of_range_pose_and_noncanonical_neutral_v2() {
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::HeadYaw, 100)).unwrap();
+    let bytes = e.character().encode();
+    let fix = |v: &mut Vec<u8>| {
+        let end = v.len() - 8;
+        let h = v[..end].iter().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        v[end..].copy_from_slice(&h.to_le_bytes());
+    };
+    let mut zero = bytes.clone();
+    zero[36..38].fill(0);
+    fix(&mut zero);
+    assert_eq!(Character::decode(&zero), Err(Error::InvalidFile));
+    let mut bad = bytes;
+    bad[36..38].copy_from_slice(&451i16.to_le_bytes());
+    fix(&mut bad);
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+}

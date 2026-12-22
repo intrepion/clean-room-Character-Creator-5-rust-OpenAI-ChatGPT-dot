@@ -1,5 +1,32 @@
 {
-  "crates/engine/src/lib.rs": {"lines": [116, 116], "branches": [18, 18]},
-  "crates/headless/src/main.rs": {"lines": [65, 65], "branches": [14, 14]},
-  "crates/storage/src/lib.rs": {"lines": [71, 73], "branches": [10, 12]}
+  "crates/engine/src/lib.rs": {
+    "lines": [
+      151,
+      151
+    ],
+    "branches": [
+      28,
+      28
+    ]
+  },
+  "crates/headless/src/main.rs": {
+    "lines": [
+      76,
+      76
+    ],
+    "branches": [
+      18,
+      18
+    ]
+  },
+  "crates/storage/src/lib.rs": {
+    "lines": [
+      71,
+      73
+    ],
+    "branches": [
+      10,
+      12
+    ]
+  }
 }

@@ -467,6 +467,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
     parts.extend(landmarks);
     parts.extend(garments);
     parts.push(hair);
+    crate::pose::apply_pose(&mut parts, character);
     Some(Scene { parts })
 }
 
