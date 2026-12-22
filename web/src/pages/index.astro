@@ -1,0 +1,43 @@
+---
+import '../styles/studio.css';
+const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','Jaw width','Nose width','Eye spacing','Brow height','Chin depth','Body mass','Leg length'];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith("/") ? "" : "/") + "icon.svg"}>
+  <meta name="theme-color" content="#182231">
+  <title>Formwright — Character studio</title>
+  <meta name="description" content="An original, offline-first character design studio.">
+</head>
+<body>
+  <header><div><strong>Formwright</strong><span>Character studio · early pilot</span></div><p id="backend" role="status">Loading renderer…</p></header>
+  <main>
+    <section aria-label="Character viewport" class="viewport">
+      <canvas id="viewport" tabindex="0" aria-label="3D character. Use arrow keys to orbit, Page Up and Page Down to zoom."></canvas>
+      <p class="hint">Drag to orbit · Scroll to zoom · Arrow keys / Page Up / Page Down</p>
+      <div class="camera"><button id="zoom-in" type="button">Zoom in</button><button id="zoom-out" type="button">Zoom out</button><button id="reset-view" type="button">Reset view</button></div>
+    </section>
+    <aside aria-label="Editing controls" class="panel">
+      <fieldset><legend>Shape</legend>
+        {morphs.map((name,i)=><div class="shape"><label for={`morph-${i}`}>{name}</label><input id={`morph-${i}`} type="range" min="-1000" max="1000" step="100" value="0" data-morph={i}/><output for={`morph-${i}`} id={`value-${i}`}>0</output></div>)}
+      </fieldset>
+      <fieldset><legend>Appearance</legend>
+        <label for="skin">Skin</label><select id="skin">{Array.from({length:8},(_,i)=><option value={i}>Skin {i+1}</option>)}</select>
+        <label for="eyes">Eyes</label><select id="eyes">{Array.from({length:6},(_,i)=><option value={i}>Eyes {i+1}</option>)}</select>
+      </fieldset>
+      <fieldset><legend>Project</legend>
+        <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="project">Download project</button></div>
+        <p id="state" role="status" aria-live="polite">Loading project…</p>
+      </fieldset>
+      <p class="notice">Original anatomical pilot. Hair, fitted clothing, detailed anatomy and Blender verification are in progress.</p>
+    </aside>
+  </main>
+  <noscript>Formwright requires WebAssembly and JavaScript to run.</noscript>
+  <script>
+    import '../studio';
+  </script>
+</body>
+</html>

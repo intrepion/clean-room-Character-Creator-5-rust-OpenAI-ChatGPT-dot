@@ -1,0 +1,70 @@
+//! Browser editing adapter. Domain data and canonical files are shared with
+//! native clients; only presentation and browser storage live in JavaScript.
+use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen::prelude::*;
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[derive(Default)]
+pub struct BrowserModel {
+    editor: Editor,
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+impl BrowserModel {
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen(constructor))]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn morph(&self, index: u32) -> i32 {
+        Morph::ALL
+            .get(index as usize)
+            .map_or(i32::MIN, |&m| i32::from(self.editor.character().morph(m)))
+    }
+    pub fn appearance(&self, index: u32) -> i32 {
+        Appearance::ALL.get(index as usize).map_or(i32::MIN, |&a| {
+            i32::from(self.editor.character().appearance(a))
+        })
+    }
+    pub fn set_morph(&mut self, index: u32, value: i32) -> bool {
+        let (Some(&kind), Ok(value)) = (Morph::ALL.get(index as usize), i16::try_from(value))
+        else {
+            return false;
+        };
+        self.editor
+            .apply(Command::SetMorph(kind, value))
+            .unwrap_or(false)
+    }
+    pub fn set_appearance(&mut self, index: u32, value: i32) -> bool {
+        let (Some(&kind), Ok(value)) = (Appearance::ALL.get(index as usize), u8::try_from(value))
+        else {
+            return false;
+        };
+        self.editor
+            .apply(Command::SetAppearance(kind, value))
+            .unwrap_or(false)
+    }
+    pub fn undo(&mut self) -> bool {
+        self.editor.undo()
+    }
+    pub fn redo(&mut self) -> bool {
+        self.editor.redo()
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.editor.character().encode()
+    }
+    pub fn restore(&mut self, bytes: &[u8]) -> bool {
+        let Ok(character) = Character::decode(bytes) else {
+            return false;
+        };
+        self.editor = Editor::new(character);
+        true
+    }
+    pub fn glb(&self) -> Vec<u8> {
+        formwright_geometry::character_glb(self.editor.character()).unwrap_or_default()
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+mod studio;
+#[cfg(target_arch = "wasm32")]
+pub use studio::BrowserStudio;

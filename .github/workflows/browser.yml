@@ -1,0 +1,71 @@
+name: Browser editor pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser-model-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo fmt --manifest-path web/bridge/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path web/bridge/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path web/bridge/Cargo.toml --locked
+      - run: cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+      - run: cargo +nightly-2026-12-18 llvm-cov --manifest-path web/bridge/Cargo.toml --locked --branch --json --output-path browser-coverage.json --lib --test model
+      - run: python3 web/bridge/check_coverage.py browser-coverage.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-model-coverage
+          path: browser-coverage.json
+  browser-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: cargo clippy --manifest-path web/bridge/Cargo.toml --target wasm32-unknown-unknown --locked -- -D warnings
+      - working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix ../graphics/validation
+          scripts/build-wasm.sh
+          npx tsc --noEmit
+          npx playwright install --with-deps chromium
+          npm run build
+          npm test
+          node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+          cp -a test-results root-evidence
+          FORMWRIGHT_BASE=/formwright/ npm run build
+          FORMWRIGHT_BASE=/formwright/ npm test
+          node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-visual-evidence
+          path: |
+            web/root-evidence
+            web/test-results
+  browser-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file web/bridge/Cargo.lock
+      - run: python3 web/bridge/check_licenses.py
+      - working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          node --input-type=module -e "import { optimize } from 'svgo'; import fs from 'node:fs'; if (!optimize(fs.readFileSync('public/icon.svg','utf8')).data.includes('<svg')) process.exit(1)"
