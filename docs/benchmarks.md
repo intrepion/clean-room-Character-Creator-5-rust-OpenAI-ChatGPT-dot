@@ -92,3 +92,21 @@ Same host and benchmark harness, three alternating rounds against the hair-tint-
 | hands / rigged_glb | 3.858 / 3.935 | 3.985 / 4.072 | +3.3% |
 
 Neutral static and skinned GLBs grow ~48.3 KB for the new skin/lid attributes. [Raw results](evidence/skin-tone-benchmark/) include process CPU, RSS and binary size. This is the measured CPU-side cost of the diffuse color detail.
+
+## Clipped neckline cost
+
+Three serial alternating rounds on the same host; prior 6aa4d39 skin-tone revision vs smoothly clipped original neckline. Same deterministic fixture, with a slightly larger fitted top due to better shoulder coverage and shared clipped edge vertices.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 2.798 / 2.843 | 2.922 / 2.974 | +4.4% |
+| neutral / static_glb | 3.374 / 3.447 | 3.524 / 3.595 | +4.4% |
+| neutral / rigged_glb | 3.864 / 3.927 | 4.061 / 4.152 | +5.1% |
+| common / scene | 3.778 / 3.824 | 3.904 / 3.962 | +3.3% |
+| common / static_glb | 4.380 / 4.441 | 4.533 / 4.623 | +3.5% |
+| common / rigged_glb | 3.950 / 4.025 | 4.096 / 4.176 | +3.7% |
+| hands / scene | 3.778 / 3.826 | 3.907 / 3.958 | +3.4% |
+| hands / static_glb | 4.361 / 4.435 | 4.508 / 4.588 | +3.4% |
+| hands / rigged_glb | 3.944 / 4.013 | 4.107 / 4.202 | +4.1% |
+
+[Raw results](evidence/neckline-benchmark/) include exact fixture fingerprint, geometry counts, output bytes and process metrics.
