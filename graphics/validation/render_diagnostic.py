@@ -77,7 +77,7 @@ if mode == '--hands':
         draw.text((c*368+12,8),f'Connected hand | {a}°',fill='white')
     out.save(base/'hand-closeups.png')
     sys.exit(0)
-center_y,scale={'--body':(0.90,190),'--head':(1.66,1450)}.get(mode,(1.56,700)); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
+center_y,scale={'--body':(0.90,190),'--head':(1.66,1450),'--neck':(1.48,1250)}.get(mode,(1.56,700)); out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
 for r,p in enumerate(['neutral','variant']):
  for c,a in enumerate([0,40,90]):
   out.paste(render(base/(p+'.glb'),a,center_y,scale),(c*368,r*398+30));draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')

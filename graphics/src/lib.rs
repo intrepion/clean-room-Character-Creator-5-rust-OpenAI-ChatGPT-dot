@@ -93,6 +93,22 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         +0.008*g(x,0.0,0.031)*g(y,1.590,0.006) // lower lip
         -0.003*g(x,0.0,0.036)*g(y,1.596,0.0025) // lip division
         +(0.009+0.008*morph(character,Morph::ChinDepth))*g(x,0.0,0.032)*g(y,1.570,0.014);
+    // Paired sternocleidomastoid paths converge toward the medial
+    // clavicle at the base and spread toward the jaw. The soft
+    // suprasternal recess and subtle central laryngeal prominence
+    // remain continuous with the original shoulder and chin surface.
+    let neck_detail = if (1.38..=1.55).contains(&y) {
+        let tendon_x = 0.016 + (y - 1.445) * 0.21;
+        let tendon = 0.006 * g(yaw, tendon_x, 0.010) * g(y, 1.49, 0.033);
+        let notch = -0.0045 * g(x, 0., 0.015) * g(y, 1.448, 0.012);
+        let larynx = 0.0027 * g(x, 0., 0.017) * g(y, 1.497, 0.010);
+        let fade = g(y, 1.487, 0.036);
+        let clavicle = 0.005 * g(y, 1.409 + yaw * 0.13, 0.011) * g(yaw, 0.068, 0.052);
+        let throat = (tendon + notch + larynx) * fade;
+        (throat + clavicle) * cos.max(0.).powi(2)
+    } else {
+        0.
+    };
     let head_weight = g(y, 1.675, 0.108);
     let jaw_weight = g(y, 1.585, 0.035);
     let shoulder_weight = g(y, 1.37, 0.053);
@@ -117,7 +133,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     [
         x * width + ear,
         vertical_position(character, y),
-        centre + rz * cos + front * features,
+        centre + rz * cos + front * features + neck_detail,
     ]
 }
 fn vertical_position(character: &Character, y: f32) -> f32 {
