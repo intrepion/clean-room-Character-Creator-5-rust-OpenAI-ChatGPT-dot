@@ -1,24 +1,29 @@
-//! Original six-joint hierarchy and linear blend skinning metadata.
+//! Original eleven-joint hierarchy and linear blend skinning metadata.
 //! The neutral scene is the bind shape. All joint translations are in metres.
 use crate::{add, morph, sub, unit};
 use formwright_engine::{Character, Joint, Morph};
-pub(crate) const NAMES: [&str; 6] = [
+pub(crate) const NAMES: [&str; 11] = [
     "Root",
     "Head",
     "Left shoulder",
     "Left elbow",
     "Right shoulder",
     "Right elbow",
+    "Spine",
+    "Left hip",
+    "Left knee",
+    "Right hip",
+    "Right knee",
 ];
-const PARENT: [usize; 6] = [0, 0, 0, 2, 0, 4];
+const PARENT: [usize; 11] = [0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9];
 #[derive(Clone, Copy)]
 pub(crate) struct Weights {
     pub joints: [u16; 4],
     pub values: [f32; 4],
 }
 pub(crate) struct Rig {
-    pub pivots: [[f32; 3]; 6],
-    pub rotations: [[f32; 4]; 6],
+    pub pivots: [[f32; 3]; 11],
+    pub rotations: [[f32; 4]; 11],
     height: f32,
     leg: f32,
     shoulder: f32,
@@ -29,7 +34,12 @@ fn smooth(t: f32) -> f32 {
     t * t * (3. - 2. * t)
 }
 fn y(value: f32, height: f32, leg: f32) -> f32 {
-    (value + leg * (1.79 - value).max(0.) / (1.79 - 0.91)) * height
+    let blend = if value <= 0.91 {
+        value / 0.91
+    } else {
+        (1.79 - value).max(0.) / (1.79 - 0.91)
+    };
+    (value + leg * blend) * height
 }
 fn quaternion(axis: usize, angle: f32) -> [f32; 4] {
     let (s, c) = (angle * 0.5).sin_cos();
@@ -53,6 +63,11 @@ impl Rig {
             [-0.258 * shoulder, y(1.095, height, leg), 0.],
             [0.174 * shoulder, y(1.309, height, leg), 0.],
             [0.258 * shoulder, y(1.095, height, leg), 0.],
+            [0., y(1.045, height, leg), -0.008],
+            [-0.086 * hip, y(0.91, height, leg), -0.007],
+            [-0.096 * hip, y(0.56, height, leg), 0.012],
+            [0.086 * hip, y(0.91, height, leg), -0.007],
+            [0.096 * hip, y(0.56, height, leg), 0.012],
         ];
         let rotations = [
             [0., 0., 0., 1.],
@@ -61,6 +76,11 @@ impl Rig {
             quaternion(0, -radians(c, Joint::LeftElbowBend)),
             quaternion(2, radians(c, Joint::RightArmRaise)),
             quaternion(0, -radians(c, Joint::RightElbowBend)),
+            quaternion(1, radians(c, Joint::SpineYaw)),
+            quaternion(0, -radians(c, Joint::LeftHipFlex)),
+            quaternion(0, radians(c, Joint::LeftKneeBend)),
+            quaternion(0, -radians(c, Joint::RightHipFlex)),
+            quaternion(0, radians(c, Joint::RightKneeBend)),
         ];
         Self {
             pivots,
@@ -85,8 +105,31 @@ impl Rig {
             * smooth((self.y(1.50) - source[1]) / (self.y(1.50) - self.y(1.39)))
             * smooth((source[1] - 0.55 * self.height) / (0.18 * self.height));
         let elbow = arm * smooth((self.y(1.13) - source[1]) / (self.y(1.13) - self.y(1.04)));
-        let values = [(1. - neck - arm).max(0.), neck, arm - elbow, elbow];
-        let ids = [0, 1, arm_joint, arm_joint + 1];
+        // The leg lane fades below the pelvis, and stays laterally inside
+        // the hips. It cannot capture the hanging hands beside the legs.
+        let lower = smooth((self.y(0.97) - source[1]) / (self.y(0.97) - self.y(0.84)))
+            * smooth((0.245 * self.hip - source[0].abs()) / (0.045 * self.hip));
+        let spine = smooth((source[1] - self.y(1.0)) / (self.y(1.20) - self.y(1.0)));
+        let (ids, values) = if lower > 0. {
+            let hip = if left { 7 } else { 9 };
+            let knee = lower * smooth((self.y(0.60) - source[1]) / (self.y(0.60) - self.y(0.51)));
+            ([0, hip, hip + 1, 0], [1. - lower, lower - knee, knee, 0.])
+        } else if neck > 0. {
+            (
+                [0, 6, 1, 0],
+                [(1. - neck) * (1. - spine), (1. - neck) * spine, neck, 0.],
+            )
+        } else {
+            (
+                [0, 6, arm_joint, arm_joint + 1],
+                [
+                    (1. - arm) * (1. - spine),
+                    (1. - arm) * spine,
+                    arm - elbow,
+                    elbow,
+                ],
+            )
+        };
         // glTF reserves the zero influence lane for joint index zero.
         // Nonzero joint IDs with zero weights trigger validator warnings.
         let joints = std::array::from_fn(|i| if values[i] == 0. { 0 } else { ids[i] });
@@ -103,7 +146,10 @@ impl Rig {
     }
     pub fn node_json(&self, index: usize) -> String {
         let child = match index {
-            0 => ",\"children\":[2,3,5]",
+            0 => ",\"children\":[7,8,10]",
+            6 => ",\"children\":[2,3,5]",
+            7 => ",\"children\":[9]",
+            9 => ",\"children\":[11]",
             2 => ",\"children\":[4]",
             4 => ",\"children\":[6]",
             _ => "",

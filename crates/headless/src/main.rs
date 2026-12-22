@@ -22,12 +22,17 @@ const MORPHS: [&str; 12] = [
     "body-mass",
     "leg-length",
 ];
-const JOINTS: [&str; 5] = [
+const JOINTS: [&str; 10] = [
     "head-yaw",
     "left-arm-raise",
     "right-arm-raise",
     "left-elbow-bend",
     "right-elbow-bend",
+    "spine-yaw",
+    "left-hip-flex",
+    "right-hip-flex",
+    "left-knee-bend",
+    "right-knee-bend",
 ];
 const APPEARANCES: [&str; 4] = ["skin", "eyes", "hair", "outfit"];
 fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error>> {
@@ -78,9 +83,10 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         return Err("replay exceeds 64 KiB".into());
     }
     let mut lines = text.lines();
-    let pose_allowed = match lines.next() {
-        Some("formwright-replay 1 default") => false,
-        Some("formwright-replay 2 default") => true,
+    let version = match lines.next() {
+        Some("formwright-replay 1 default") => 1,
+        Some("formwright-replay 2 default") => 2,
+        Some("formwright-replay 3 default") => 3,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -88,10 +94,14 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         let mut fields = line.split_whitespace();
         match (fields.next(), fields.next(), fields.next(), fields.next()) {
             (Some(kind), Some(name), Some(value), None) => {
-                if kind == "joint" && !pose_allowed {
+                if kind == "joint" && version < 2 {
                     return Err("pose commands require replay version 2".into());
                 }
-                editor.apply(command(kind, name, value)?)?;
+                let cmd = command(kind, name, value)?;
+                if matches!(cmd,Command::SetJoint(j,_) if j as usize>=5 && version<3) {
+                    return Err("lower body and spine require replay version 3".into());
+                }
+                editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());
             }
             _ => return Err(format!("malformed command at line {}", i + 1).into()),

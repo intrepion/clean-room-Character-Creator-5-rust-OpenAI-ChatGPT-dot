@@ -481,7 +481,7 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
         scene.parts.iter().map(|p| (&p.mesh, &p.material)),
     ))
 }
-/// Export a six-joint skinned character using the neutral bind geometry
+/// Export a eleven-joint skinned character using the neutral bind geometry
 /// and the authored joint rotations. Static snapshot export remains separate.
 pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
     let mut rest = formwright_engine::Editor::new(character.clone());
@@ -636,13 +636,13 @@ fn encode_parts_inner(
             data.len() - offset
         ));
         accessors.push(format!(
-            r#"{{"bufferView":{inverse},"componentType":5126,"count":6,"type":"MAT4"}}"#
+            r#"{{"bufferView":{inverse},"componentType":5126,"count":11,"type":"MAT4"}}"#
         ));
-        let nodes = (0..6)
+        let nodes = (0..11)
             .map(|i| rig.node_json(i))
             .collect::<Vec<_>>()
             .join(",");
-        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[1,2,3,4,5,6]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[1,2,3,4,5,6,7,8,9,10,11]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     } else {
         write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     }

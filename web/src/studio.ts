@@ -189,7 +189,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54)throw new Error('expected a 44- or 54-byte Formwright project');
+    if(file.size!==44&&file.size!==54&&file.size!==64)throw new Error('expected a 44-, 54- or 64-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -214,7 +214,7 @@ async function main(){
   try{
     previous=await readProject();
     if(previous!==null){
-      if((previous.length!==60&&previous.length!==72)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
+      if((previous.length!==60&&previous.length!==72&&previous.length!==88)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
     }
   }catch(error){storeUsable=false;loadNotice='Saved project unavailable; download edits as a separate copy.';}
   saved=bytes();

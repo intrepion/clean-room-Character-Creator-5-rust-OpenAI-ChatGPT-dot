@@ -169,3 +169,33 @@ test('pose controls change rendered geometry, preserve v2 save and import, and r
   await expect(joint).toHaveValue('750');
   expect((await download(page,'#export')).equals(glb)).toBe(true);
 });
+
+test('lower body and spine edits save a compatible v3 rig',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const before=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#joint-6').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-8').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-5').press('End'));
+  const after=await canvas.screenshot({path:info.outputPath('fullbody.png')});
+  expect(after.equals(before)).toBe(false);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const project=await download(page,'#project');
+  expect(project.length).toBe(64);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHT3');
+  const glb=await download(page,'#export');
+  const rigged=await download(page,'#export-rigged');
+  await writeFile(info.outputPath('fullbody.glb'),glb);
+  await writeFile(info.outputPath('fullbody-rigged.glb'),rigged);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#joint-6')).toHaveValue('600');
+  expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
+  await changedFrame(page,()=>page.locator('#joint-6').press('Home'));
+  await page.locator('#import-file').setInputFiles({name:'fullbody.formwright',mimeType:'application/octet-stream',buffer:project});
+  await expect(page.locator('#import-confirm')).toBeVisible();
+  await page.locator('#import-confirm').click();
+  await expect(page.locator('#joint-6')).toHaveValue('600');
+
+});
