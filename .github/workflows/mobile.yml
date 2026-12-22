@@ -1,0 +1,54 @@
+name: Native mobile bridge
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  mobile-abi:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --manifest-path mobile/bridge/Cargo.toml --check
+      - run: cargo clippy --manifest-path mobile/bridge/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path mobile/bridge/Cargo.toml --locked
+  mobile-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo +1.100.1 install cargo-llvm-cov --version 0.9.4 --locked
+      - run: cargo +nightly-2026-12-18 llvm-cov --manifest-path mobile/bridge/Cargo.toml --locked --lib --branch --json --output-path mobile-coverage.json
+      - run: python3 mobile/bridge/scripts/check-coverage.py mobile-coverage.json
+  native-language-host:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            mode: swift
+          - os: ubuntu-latest
+            mode: kotlin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: npm ci --ignore-scripts --prefix graphics/validation
+      - name: Build and exercise native language wrapper
+        shell: bash
+        run: |
+          set -o pipefail
+          mobile/bridge/scripts/host-smoke.sh "${{ matrix.mode }}" | tee mobile-host.log
+          out=$(sed -n 's/^Evidence: //p' mobile-host.log)
+          node graphics/validation/validate.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
+          node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"

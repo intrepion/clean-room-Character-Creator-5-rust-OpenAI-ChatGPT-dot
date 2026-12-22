@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "formwright-mobile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+formwright-engine = { path = "../../crates/engine" }
+formwright-geometry = { path = "../../graphics" }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

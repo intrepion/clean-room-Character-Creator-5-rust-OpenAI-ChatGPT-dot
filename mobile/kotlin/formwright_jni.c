@@ -1,0 +1,51 @@
+#include <jni.h>
+#include <limits.h>
+#include <stdint.h>
+#include "formwright.h"
+
+static FwModel *model(jlong handle) {
+    return (FwModel *)(uintptr_t)handle;
+}
+JNIEXPORT jlong JNICALL Java_org_formwright_NativeModel_create(JNIEnv *env, jobject self) {
+    (void)env; (void)self;
+    return fw_abi_version() == 1 ? (jlong)(uintptr_t)fw_new() : 0;
+}
+JNIEXPORT void JNICALL Java_org_formwright_NativeModel_destroy(JNIEnv *env, jobject self, jlong handle) {
+    (void)env; (void)self;
+    fw_free(model(handle));
+}
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_read(JNIEnv *env, jobject self, jlong handle, jint kind, jint index) {
+    (void)env; (void)self;
+    return fw_get(model(handle), (uint32_t)kind, (uint32_t)index);
+}
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_write(JNIEnv *env, jobject self, jlong handle, jint kind, jint index, jint value) {
+    (void)env; (void)self;
+    return fw_set(model(handle), (uint32_t)kind, (uint32_t)index, value);
+}
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_step(JNIEnv *env, jobject self, jlong handle, jboolean redo) {
+    (void)env; (void)self;
+    return redo ? fw_redo(model(handle)) : fw_undo(model(handle));
+}
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_load(JNIEnv *env, jobject self, jlong handle, jbyteArray bytes) {
+    (void)self;
+    if (!bytes) return -1;
+    jsize len = (*env)->GetArrayLength(env, bytes);
+    if (len <= 0 || (size_t)len > fw_max_project_bytes()) return -1;
+    jbyte *data = (*env)->GetByteArrayElements(env, bytes, NULL);
+    if (!data) return -1;
+    jint result = fw_restore(model(handle), (const uint8_t *)data, (size_t)len);
+    (*env)->ReleaseByteArrayElements(env, bytes, data, JNI_ABORT);
+    return result;
+}
+JNIEXPORT jbyteArray JNICALL Java_org_formwright_NativeModel_save(JNIEnv *env, jobject self, jlong handle, jint kind) {
+    (void)self;
+    FwBlob *blob = fw_export(model(handle), (uint32_t)kind);
+    if (!blob) return NULL;
+    size_t len = fw_blob_len(blob);
+    jbyteArray bytes = len <= INT_MAX ? (*env)->NewByteArray(env, (jsize)len) : NULL;
+    if (bytes) {
+        (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)len, (const jbyte *)fw_blob_data(blob));
+    }
+    fw_blob_free(blob);
+    return bytes;
+}

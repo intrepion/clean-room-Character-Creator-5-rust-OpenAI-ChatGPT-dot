@@ -1,0 +1,34 @@
+import Foundation
+import FormwrightNative
+
+/// Owns one Rust editor. Keep on one serialized UI thread; do not share handles.
+final class NativeModel {
+    private let model: OpaquePointer
+    init() {
+        precondition(fw_abi_version() == 1)
+        model = fw_new()!
+    }
+    deinit { fw_free(model) }
+
+    func get(_ kind: UInt32, _ index: UInt32) -> Int32 {
+        fw_get(model, kind, index)
+    }
+    @discardableResult
+    func set(_ kind: UInt32, _ index: UInt32, _ value: Int32) -> Int32 {
+        fw_set(model, kind, index, value)
+    }
+    func undo() -> Int32 { fw_undo(model) }
+    func redo() -> Int32 { fw_redo(model) }
+
+    func restore(_ data: Data) -> Bool {
+        data.withUnsafeBytes { span in
+            fw_restore(model, span.bindMemory(to: UInt8.self).baseAddress, span.count) == 1
+        }
+    }
+    func export(_ kind: UInt32) -> Data? {
+        guard let blob = fw_export(model, kind) else { return nil }
+        defer { fw_blob_free(blob) }
+        guard let bytes = fw_blob_data(blob) else { return nil }
+        return Data(bytes: bytes, count: fw_blob_len(blob))
+    }
+}

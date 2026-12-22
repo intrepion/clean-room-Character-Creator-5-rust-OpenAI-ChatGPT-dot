@@ -1,0 +1,34 @@
+#ifndef FORMWRIGHT_H
+#define FORMWRIGHT_H
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef struct Model FwModel;
+typedef struct Blob FwBlob;
+/* Use an owned model from one serialized thread. No concurrent access,
+ * double free, or stale pointers. Null handles return failure.
+ * Set/get kinds: 0 morph, 1 appearance, 2 joint; index is the canonical
+ * engine enum order. Mutations: 1 changed, 0 unchanged, -1 invalid.
+ * Invalid get returns INT32_MIN. Restore resets history on success.
+ * Export kinds: 0 snapshot, 1 static GLB, 2 skinned GLB.
+ * Free returned blobs exactly once; data stays readable until free,
+ * independently of the model. No host allocator crosses the ABI. */
+uint32_t fw_abi_version(void);
+size_t fw_max_project_bytes(void);
+FwModel *fw_new(void);
+void fw_free(FwModel *model);
+int32_t fw_get(const FwModel *model, uint32_t kind, uint32_t index);
+int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
+int32_t fw_undo(FwModel *model);
+int32_t fw_redo(FwModel *model);
+int32_t fw_restore(FwModel *model, const uint8_t *bytes, size_t len);
+FwBlob *fw_export(const FwModel *model, uint32_t kind);
+const uint8_t *fw_blob_data(const FwBlob *blob);
+size_t fw_blob_len(const FwBlob *blob);
+void fw_blob_free(FwBlob *blob);
+#ifdef __cplusplus
+}
+#endif
+#endif

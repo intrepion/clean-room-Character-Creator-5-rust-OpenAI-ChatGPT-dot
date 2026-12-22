@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Native language integration on a Linux or macOS host; not a mobile app launch.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+mode="${1:-both}"
+if [[ "$mode" != swift && "$mode" != kotlin && "$mode" != both ]]; then
+  echo 'Usage: host-smoke.sh [swift|kotlin|both]' >&2
+  exit 2
+fi
+export CARGO_TARGET_DIR="$PWD/mobile/bridge/target"
+cargo build --manifest-path mobile/bridge/Cargo.toml --locked --release
+lib="$CARGO_TARGET_DIR/release"
+out=$(mktemp -d "$CARGO_TARGET_DIR/host-smoke.XXXXXXXX")
+export LD_LIBRARY_PATH="$lib"
+export DYLD_LIBRARY_PATH="$lib"
+if [[ "$mode" == swift || "$mode" == both ]]; then
+  swiftc -I mobile/bridge/include -L "$lib" -lformwright_mobile \
+    mobile/swift/NativeModel.swift mobile/swift/Smoke.swift -o "$out/swift-smoke"
+  "$out/swift-smoke" "$out"
+fi
+if [[ "$mode" == kotlin || "$mode" == both ]]; then
+  case "$(uname -s)" in
+    Linux) os=linux; extension=so; flags=(-shared) ;;
+    Darwin) os=darwin; extension=dylib; flags=(-dynamiclib) ;;
+    *) echo 'Unsupported JNI smoke host' >&2; exit 2 ;;
+  esac
+  : "${JAVA_HOME:?Set JAVA_HOME to your installed JDK}"
+  cc -std=c11 -Wall -Wextra -Werror -fPIC "${flags[@]}" \
+    -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/$os" -I mobile/bridge/include \
+    mobile/kotlin/formwright_jni.c -L "$lib" -lformwright_mobile \
+    -o "$out/libformwright_jni.$extension"
+  kotlinc mobile/kotlin/NativeModel.kt mobile/kotlin/Smoke.kt -include-runtime -d "$out/kotlin-smoke.jar"
+  java -Xcheck:jni --enable-native-access=ALL-UNNAMED -Djava.library.path="$out" \
+    -jar "$out/kotlin-smoke.jar" "$out"
+fi
+if [[ "$mode" == both ]]; then
+  for extension in formwright glb; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
+  cmp "$out/swift-rigged.glb" "$out/kotlin-rigged.glb"
+fi
+echo "Evidence: $out"
