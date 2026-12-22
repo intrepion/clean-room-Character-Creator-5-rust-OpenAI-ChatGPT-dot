@@ -128,3 +128,21 @@ Three serial alternating rounds, cd56cd1 curved-neckline parent vs complete clip
 | hands / rigged_glb | 4.150 / 4.215 | 5.907 / 5.980 | +42.3% |
 
 [Raw results](evidence/garment-hems-benchmark/) include process metrics and exact fingerprints. The measured slowdown warrants follow-up optimization rather than relaxing the bend/anchor tests.
+
+## Skip unaffected garment skin triangles
+
+Three serial alternating rounds, 86909db shared skin anchor revision vs touched-vertex mask and no discarded index copy. Neutral static and rigged GLBs are byte-identical before/after; same fixtures, topology and rendering.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 4.643 / 4.735 | 3.576 / 3.671 | -23.0% |
+| neutral / static_glb | 5.260 / 5.357 | 4.190 / 4.259 | -20.3% |
+| neutral / rigged_glb | 5.941 / 6.010 | 4.865 / 4.941 | -18.1% |
+| common / scene | 5.637 / 5.687 | 4.615 / 4.675 | -18.1% |
+| common / static_glb | 6.363 / 6.478 | 5.343 / 5.424 | -16.0% |
+| common / rigged_glb | 5.856 / 5.980 | 4.880 / 4.966 | -16.7% |
+| hands / scene | 5.638 / 5.682 | 4.631 / 4.688 | -17.9% |
+| hands / static_glb | 6.357 / 6.419 | 5.331 / 5.412 | -16.1% |
+| hands / rigged_glb | 5.855 / 5.974 | 4.862 / 4.954 | -17.0% |
+
+[Raw results](evidence/garment-hems-opt-benchmark/) preserve every measured fixture and process metric. All exact skin anchors and geometry remain intact.
