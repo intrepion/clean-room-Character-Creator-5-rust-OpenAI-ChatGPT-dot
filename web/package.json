@@ -7,10 +7,11 @@
     "node": "26.15.1"
   },
   "scripts": {
-    "build": "astro build",
+    "build": "astro build && node scripts/offline-build-cli.mjs",
     "dev": "astro dev",
     "preview": "astro preview",
-    "test": "playwright test"
+    "test": "node scripts/test-browser.mjs",
+    "test:cache": "node --experimental-test-coverage --test-coverage-include=scripts/offline-build.mjs --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/cache-policy.node.mjs"
   },
   "dependencies": {
     "astro": "7.5.3"

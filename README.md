@@ -1,6 +1,6 @@
 # Formwright
 
-Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, save and export. Detailed anatomy, realistic hair and clothing, assistive-technology support, browser PWA, mobile clients and server remain unfinished. A local WebGL2 browser editor is available as an early pilot.
+Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, save and export. Detailed anatomy, realistic hair and clothing, assistive-technology support, mobile clients and server remain unfinished. A local WebGL2 browser editor with installable offline PWA support is available as an early pilot.
 
 ## Run the foundation
 
@@ -50,8 +50,7 @@ python3 scripts/serve.py 4368
 Open http://127.0.0.1:4368/ in a browser. Use the labeled shape sliders,
 skin/eye selectors, orbit/zoom controls, undo/redo and local save. Download a
 canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md).
-The WebGPU backend is experimental; verified WebGL2 is the default. The offline
-service worker and public deployment are not yet enabled.
+The WebGPU backend is experimental; verified WebGL2 is the default. Offline installation and portable project opening are verified locally. Public deployment is not yet enabled. See [offline and update behavior](docs/browser-offline-pilot.md).
 
 ## Checks
 

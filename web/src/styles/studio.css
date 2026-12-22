@@ -23,3 +23,9 @@ button:hover{background:#354957}button:focus-visible,select:focus-visible,input:
 #state{min-height:1.5rem;font-size:.86rem;color:#a8e6dd;margin-bottom:0}
 .notice{line-height:1.5}
 @media(max-width:720px){main{display:flex;flex-direction:column;height:auto}.viewport{height:clamp(330px,60dvh,520px)}.panel{border-left:0;border-top:3px solid #72c9c2;overflow:visible}.shape{font-size:.95rem}header{flex-wrap:wrap}}
+
+.status-stack{text-align:right}
+.import-label{display:block;margin-top:.7rem;color:#a8e6dd;font-size:.85rem}
+#import-file{max-width:100%;font-size:.8rem;margin:.4rem 0}
+#import-pending{margin-top:.5rem;padding:.5rem;border:1px solid #a8e6dd;border-radius:4px;font-size:.84rem}
+#import-pending p{margin:.25rem 0 .5rem}

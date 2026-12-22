@@ -8,7 +8,7 @@ import sys
 base = "/" + os.environ.get("FORMWRIGHT_BASE", "/").strip("/")
 if base != "/":
     base += "/"
-root = Path(__file__).resolve().parents[1] / "dist"
+root = Path(os.environ.get("FORMWRIGHT_TEST_DIST", str(Path(__file__).resolve().parents[1] / "dist"))).resolve()
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):

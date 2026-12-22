@@ -39,6 +39,7 @@ jobs:
           npm ci --ignore-scripts --prefix ../graphics/validation
           scripts/build-wasm.sh
           npx tsc --noEmit
+          npm run test:cache
           npx playwright install --with-deps chromium
           npm run build
           npm test
