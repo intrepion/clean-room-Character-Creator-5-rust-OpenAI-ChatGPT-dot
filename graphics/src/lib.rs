@@ -202,7 +202,20 @@ pub fn bust(character: &Character) -> Mesh {
 /// GLB 2.0 with a single PBR skin material and indexed triangles. The
 /// editable project remains the source of truth; this export is a snapshot.
 pub fn glb(character: &Character) -> Vec<u8> {
-    let mesh = bust(character);
+    encode_glb(character, &bust(character), "bust pilot", "Original bust")
+}
+
+/// Static snapshot of the connected standing-body geometry pilot.
+pub fn body_glb(character: &Character) -> Vec<u8> {
+    encode_glb(
+        character,
+        &standing_body(character),
+        "standing body pilot",
+        "Original standing body",
+    )
+}
+
+fn encode_glb(character: &Character, mesh: &Mesh, label: &str, name: &str) -> Vec<u8> {
     let mut bin = Vec::new();
     let mut min = [f32::INFINITY; 3];
     let mut max = [f32::NEG_INFINITY; 3];
@@ -246,7 +259,7 @@ pub fn glb(character: &Character) -> Vec<u8> {
     let count = mesh.indices.len();
     let size = bin.len();
     let json = format!(
-        r#"{{"asset":{{"version":"2.0","generator":"Formwright original bust pilot"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"Original bust"}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2}},"indices":3,"material":0}}]}}],"materials":[{{"name":"Skin palette","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":0.66}}}}],"buffers":[{{"byteLength":{size}}}],"bufferViews":[{{"buffer":0,"byteOffset":0,"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{normal_offset},"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{uv_offset},"byteLength":{},"target":34962}},{{"buffer":0,"byteOffset":{idx_offset},"byteLength":{},"target":34963}}],"accessors":[{{"bufferView":0,"componentType":5126,"count":{n},"type":"VEC3","min":{min:?},"max":{max:?}}},{{"bufferView":1,"componentType":5126,"count":{n},"type":"VEC3"}},{{"bufferView":2,"componentType":5126,"count":{n},"type":"VEC2"}},{{"bufferView":3,"componentType":5125,"count":{count},"type":"SCALAR"}}]}}"#,
+        r#"{{"asset":{{"version":"2.0","generator":"Formwright original {label}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2}},"indices":3,"material":0}}]}}],"materials":[{{"name":"Skin palette","pbrMetallicRoughness":{{"baseColorFactor":[{r},{g},{b},1],"metallicFactor":0,"roughnessFactor":0.66}}}}],"buffers":[{{"byteLength":{size}}}],"bufferViews":[{{"buffer":0,"byteOffset":0,"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{normal_offset},"byteLength":{normal_offset},"target":34962}},{{"buffer":0,"byteOffset":{uv_offset},"byteLength":{},"target":34962}},{{"buffer":0,"byteOffset":{idx_offset},"byteLength":{},"target":34963}}],"accessors":[{{"bufferView":0,"componentType":5126,"count":{n},"type":"VEC3","min":{min:?},"max":{max:?}}},{{"bufferView":1,"componentType":5126,"count":{n},"type":"VEC3"}},{{"bufferView":2,"componentType":5126,"count":{n},"type":"VEC2"}},{{"bufferView":3,"componentType":5125,"count":{count},"type":"SCALAR"}}]}}"#,
         idx_offset - uv_offset,
         size - idx_offset
     );
@@ -266,3 +279,6 @@ pub fn glb(character: &Character) -> Vec<u8> {
     out.extend(bin);
     out
 }
+
+mod body;
+pub use body::standing_body;
