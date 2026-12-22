@@ -108,7 +108,7 @@ fn distal_pose_v4_roundtrip_preserves_older_canonical_snapshots() {
         .unwrap();
     let v3 = e.character().encode();
     assert_eq!(v3.len(), 64);
-    for j in Joint::ALL.into_iter().skip(10) {
+    for j in Joint::ALL.into_iter().skip(10).take(5) {
         e.apply(Command::SetJoint(j, j.range().1)).unwrap();
     }
     let v4 = e.character().encode();
@@ -118,8 +118,35 @@ fn distal_pose_v4_roundtrip_preserves_older_canonical_snapshots() {
     let mut bad = v4;
     bad[7] = b'9';
     assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
-    for j in Joint::ALL.into_iter().skip(10) {
+    for j in Joint::ALL.into_iter().skip(10).take(5) {
         e.apply(Command::SetJoint(j, 0)).unwrap();
     }
     assert_eq!(e.character().encode(), v3);
+}
+
+#[test]
+fn finger_pose_is_canonical_and_old_distal_bytes_are_retained() {
+    use formwright_engine::{Character, Command, Editor, Joint};
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftWristFlex, 300))
+        .unwrap();
+    let old = e.character().encode();
+    assert_eq!(old.len(), 74);
+    e.apply(Command::SetJoint(Joint::LeftFingerCurl, 650))
+        .unwrap();
+    let new = e.character().encode();
+    assert_eq!(&new[..8], b"FWRIGHT5");
+    assert_eq!(new.len(), 82);
+    let mut corrupt = new.clone();
+    corrupt[7] = b'9';
+    assert!(Character::decode(&corrupt).is_err());
+    assert_eq!(Character::decode(&new).unwrap(), *e.character());
+    assert!(
+        e.apply(Command::SetJoint(Joint::LeftThumbCurl, 901))
+            .is_err()
+    );
+    e.apply(Command::SetJoint(Joint::LeftFingerCurl, 0))
+        .unwrap();
+    assert_eq!(e.character().encode(), old);
+    assert_eq!(Character::decode(&old).unwrap(), *e.character());
 }

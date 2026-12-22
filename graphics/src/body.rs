@@ -170,6 +170,35 @@ fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
 /// Connected full-body topology pilot with shared pelvis and shoulder edges.
 /// Hands and feet have individually connected digits.
 pub fn standing_body(character: &Character) -> Mesh {
+    standing_body_and_digits(character).0
+}
+pub(crate) struct DigitGuide {
+    pub root: [f32; 3],
+    pub middle: [f32; 3],
+    pub points: Vec<[f32; 3]>,
+    pub ring_len: usize,
+}
+fn record_digit(
+    mesh: &Mesh,
+    boundary: &[u32],
+    direction: [f32; 3],
+    length: f32,
+    start: usize,
+) -> DigitGuide {
+    let root = boundary
+        .iter()
+        .map(|i| mesh.positions[*i as usize])
+        .fold([0.; 3], add)
+        .map(|v| v / boundary.len() as f32);
+    DigitGuide {
+        root,
+        middle: add(root, direction.map(|v| v * length * 0.46)),
+        points: mesh.positions[start..].to_vec(),
+        ring_len: boundary.len(),
+    }
+}
+pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<DigitGuide>) {
+    let mut digits = Vec::with_capacity(10);
     let mut mesh = bust(character);
     let stride = SIDES + 1;
     let bottom = (mesh.positions.len() - 2) as u32;
@@ -247,11 +276,19 @@ pub fn standing_body(character: &Character) -> Mesh {
     leg(&mut mesh, &right, 1.0, character);
     for (lo, sign) in [(18, -1.0), (66, 1.0)] {
         let boundary = shoulder_boundary(&rows, lo);
-        arm(&mut mesh, &boundary, sign, character);
+        arm(&mut mesh, &boundary, sign, character, &mut digits);
     }
     compact(&mut mesh, &mut seams);
     let delta = 0.08 * morph(character, Morph::LegLength);
-    for p in &mut mesh.positions {
+    for p in mesh
+        .positions
+        .iter_mut()
+        .chain(digits.iter_mut().flat_map(|d| {
+            std::iter::once(&mut d.root)
+                .chain(std::iter::once(&mut d.middle))
+                .chain(d.points.iter_mut())
+        }))
+    {
         let y = p[1] / height;
         let weight = if y <= 0.91 {
             y / 0.91
@@ -261,7 +298,7 @@ pub fn standing_body(character: &Character) -> Mesh {
         p[1] = (y + delta * weight) * height;
     }
     recalculate_normals(&mut mesh, &seams);
-    mesh
+    (mesh, digits)
 }
 
 fn shoulder_boundary(rows: &[u32], lo: u32) -> Vec<u32> {
@@ -288,7 +325,13 @@ const ARM: [[f32; 4]; 11] = [
     [0.342, 0.872, 0.032, 0.018],
     [0.356, 0.828, 0.035, 0.012],
 ];
-fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
+fn arm(
+    mesh: &mut Mesh,
+    boundary: &[u32],
+    sign: f32,
+    character: &Character,
+    digits: &mut Vec<DigitGuide>,
+) {
     let height = 1.0 + 0.1 * morph(character, Morph::Height);
     let shoulder = 1.0 + 0.13 * morph(character, Morph::ShoulderWidth);
     let mass = 1.0 + 0.12 * morph(character, Morph::BodyMass);
@@ -344,6 +387,7 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
             let mut socket = previous[2..=6].to_vec();
             socket.extend(next[2..=6].iter().rev().copied());
             let direction = unit([-sign * 0.60, -0.73, 0.32]);
+            let start = mesh.positions.len();
             digit(
                 mesh,
                 &socket,
@@ -353,6 +397,7 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
                 0.0115 * mass,
                 0.057 * mass,
             );
+            digits.push(record_digit(mesh, &socket, direction, 0.057 * mass, start));
         } else {
             join(mesh, &previous, &next);
         }
@@ -402,6 +447,7 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
         let direction = unit(add(down, breadth.map(|x| x * spread)));
         let across = unit(cross(direction, [0., 0., 1.]));
         let across = across.map(|x| x * sign);
+        let start = mesh.positions.len();
         digit(
             mesh,
             &root,
@@ -411,6 +457,7 @@ fn arm(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
             0.010 * mass,
             length * mass,
         );
+        digits.push(record_digit(mesh, &root, direction, length * mass, start));
     }
 }
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {

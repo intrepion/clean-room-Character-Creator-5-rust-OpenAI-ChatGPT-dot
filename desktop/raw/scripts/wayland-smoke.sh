@@ -143,6 +143,8 @@ if [[ "$panel_mode" == panel ]]; then click 70 540; click 206 582; else key p; k
 grim "$d/lower-pose.png"
 if [[ "$panel_mode" == panel ]]; then click 70 540; click 206 558; else key p; key 5; fi
 grim "$d/distal-pose.png"
+if [[ "$panel_mode" == panel ]]; then click 70 540; click 206 558; else key p; key 5; fi
+grim "$d/finger-pose.png"
 key Escape
 window | grep 'Unsaved changes'
 # Resize precisely the isolated, verified app window.
@@ -169,7 +171,8 @@ test -s "$d/test.rigged.glb"
 python3 - "$d/test.formwright" <<'PY'
 import struct,sys
 b=open(sys.argv[1],'rb').read()
-assert len(b)==74 and b[:8]==b'FWRIGHT4'
+assert len(b)==82 and b[:8]==b'FWRIGHT5'
+assert struct.unpack_from('<h',b,66)==(150,)
 assert struct.unpack_from('<h',b,56)==(150,)
 assert struct.unpack_from('<h',b,48)==(150,)
 assert struct.unpack_from('<h', b,38)==(150,)
@@ -190,7 +193,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from collections import Counter
 d=Path(sys.argv[1])
-frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','hair','posed','lower-pose','distal-pose','reopened','smaller','larger')}
+frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','hair','posed','lower-pose','distal-pose','finger-pose','reopened','smaller','larger')}
 for name, frame in frames.items():
     # Original studio background and many shaded model pixels, not empty/blank.
     counts=Counter(frame.getdata())

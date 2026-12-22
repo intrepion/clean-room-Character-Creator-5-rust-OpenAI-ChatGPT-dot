@@ -36,7 +36,7 @@ const norm=a=>scale(a,1/Math.hypot(...a));
 const [staticPath, riggedPath, edit]=process.argv.slice(2);
 const stat=load(staticPath),rig=load(riggedPath);
 const skin=rig.doc.skins[0],matrices=rig.accessor(skin.inverseBindMatrices),parent=new Map();
-assert.equal(skin.joints.length,15);
+assert.equal(skin.joints.length,35);
 for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
 let editedNode, savedRotation;
 if(edit!==undefined){

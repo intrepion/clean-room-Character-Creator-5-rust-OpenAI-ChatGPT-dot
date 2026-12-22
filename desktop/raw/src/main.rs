@@ -379,7 +379,7 @@ impl App {
                 self.title();
             }
             PanelCommand::TogglePosePage => {
-                self.pose_page = (self.pose_page + 1) % 3;
+                self.pose_page = (self.pose_page + 1) % 4;
                 self.title();
             }
             PanelCommand::ResetJoint(j) => {
@@ -412,12 +412,16 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("3") => Action::Cycle(Appearance::Outfit),
             Key::Character(c) if c.eq_ignore_ascii_case("4") => Action::Cycle(Appearance::Hair),
             Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
-                let j = Joint::ALL[c.parse::<usize>().expect("pose key") - 5 + self.pose_page * 5];
+                let Some(&j) =
+                    Joint::ALL.get(c.parse::<usize>().expect("pose key") - 5 + self.pose_page * 5)
+                else {
+                    return;
+                };
                 let value = self.session.character().joint(j);
                 Action::AdjustJoint(j, if value >= j.range().1 { -value } else { 150 })
             }
             Key::Character(c) if c.eq_ignore_ascii_case("p") => {
-                self.pose_page = (self.pose_page + 1) % 3;
+                self.pose_page = (self.pose_page + 1) % 4;
                 self.title();
                 return;
             }

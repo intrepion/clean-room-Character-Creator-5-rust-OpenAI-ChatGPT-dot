@@ -35,13 +35,26 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         let distal = layout.with_pose_page(2);
-        for (i, j) in Joint::ALL.into_iter().skip(10).enumerate() {
+        for (i, j) in Joint::ALL.into_iter().skip(10).take(5).enumerate() {
             let y = 550. + i as f32 * 24. + 10.;
             assert_eq!(
                 distal.command(distal.point(70., y)),
                 Some(Command::ResetJoint(j))
             );
         }
+        let hands = layout.with_pose_page(3);
+        for (i, j) in Joint::ALL.into_iter().skip(15).enumerate() {
+            let y = 560. + i as f32 * 24.;
+            assert_eq!(
+                hands.command(hands.point(70., y)),
+                Some(Command::ResetJoint(j))
+            );
+            assert_eq!(
+                hands.command(hands.point(206., y)),
+                Some(Command::AdjustJoint(j, 150))
+            );
+        }
+        assert_eq!(hands.command(hands.point(70., 656.)), None);
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
         assert_eq!(cmd(150., 369.), Some(Command::Cycle(Appearance::Eyes)));
@@ -98,6 +111,14 @@ fn batched_panel_vertices_are_bounded_and_reflect_editor_state() {
     assert!(vertices.len() < 160_000);
     build(
         layout.with_pose_page(2),
+        &changed,
+        Morph::Height,
+        "READY",
+        &mut vertices,
+    );
+    assert!(vertices.len() < 160_000);
+    build(
+        layout.with_pose_page(3),
         &changed,
         Morph::Height,
         "READY",

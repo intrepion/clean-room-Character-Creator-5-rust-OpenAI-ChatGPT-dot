@@ -67,7 +67,11 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     );
     f(Rect::new(8., 532., 208., 16.), Command::TogglePosePage);
     let start = pose_page * 5;
-    for (i, j) in Joint::ALL[start..start + 5].iter().copied().enumerate() {
+    for (i, j) in Joint::ALL[start..(start + 5).min(Joint::ALL.len())]
+        .iter()
+        .copied()
+        .enumerate()
+    {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
         f(Rect::new(155., y, 31., 22.), Command::AdjustJoint(j, -150));
@@ -102,7 +106,7 @@ impl Layout {
         })
     }
     pub fn with_pose_page(mut self, page: usize) -> Self {
-        self.pose_page = if page < 3 { page } else { 0 };
+        self.pose_page = if page < 4 { page } else { 0 };
         self
     }
     /// Width of the scene region adjacent to the panel, never behind it.
@@ -305,7 +309,8 @@ pub fn build(
                 match layout.pose_page {
                     0 => "UPPER POSE / P",
                     1 => "LOWER POSE / P",
-                    _ => "DISTAL POSE / P",
+                    2 => "DISTAL POSE / P",
+                    _ => "HAND POSE / P",
                 },
                 1.,
                 ACCENT,
@@ -328,6 +333,10 @@ pub fn build(
                     Joint::LeftAnkleFlex => "L ANKLE",
                     Joint::RightAnkleFlex => "R ANKLE",
                     Joint::SpineBend => "SPINE BEND",
+                    Joint::LeftFingerCurl => "L FINGERS",
+                    Joint::RightFingerCurl => "R FINGERS",
+                    Joint::LeftThumbCurl => "L THUMB",
+                    Joint::RightThumbCurl => "R THUMB",
                 };
                 c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                 c.text(
