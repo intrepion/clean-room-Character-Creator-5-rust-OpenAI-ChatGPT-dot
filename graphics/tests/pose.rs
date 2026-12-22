@@ -1,4 +1,3 @@
-mod common;
 use formwright_engine::{Character, Command, Editor, Joint, Morph};
 use formwright_geometry::{character_glb, character_scene};
 #[test]
@@ -91,80 +90,69 @@ fn extreme_morph_poses_still_produce_finite_meshes() {
 #[test]
 fn fitted_shells_keep_the_same_rotated_skin_anchor_when_posed() {
     use std::collections::BTreeMap;
-    let mut e = Editor::default();
-    let before = character_scene(e.character()).unwrap();
-    e.apply(Command::SetJoint(Joint::LeftArmRaise, 650))
+    for outfit in 0..formwright_engine::Appearance::Outfit.count() {
+        let mut e = Editor::default();
+        e.apply(Command::SetAppearance(
+            formwright_engine::Appearance::Outfit,
+            outfit,
+        ))
         .unwrap();
-    e.apply(Command::SetJoint(Joint::LeftElbowBend, 800))
-        .unwrap();
-    let after = character_scene(e.character()).unwrap();
-    let old_skin = &before.parts[0].mesh;
-    let new_skin = &after.parts[0].mesh;
-    for (name, clearance) in [("Fitted top", 0.008), ("Fitted bottoms", 0.004)] {
-        let old = before
-            .parts
-            .iter()
-            .find(|p| p.material.name == name)
+        let before = character_scene(e.character()).unwrap();
+        e.apply(Command::SetJoint(Joint::LeftArmRaise, 650))
             .unwrap();
-        let new = after
-            .parts
-            .iter()
-            .find(|p| p.material.name == name)
+        e.apply(Command::SetJoint(Joint::LeftElbowBend, 800))
             .unwrap();
-        let map: BTreeMap<_, _> = old_skin
-            .positions
-            .iter()
-            .zip(&old_skin.normals)
-            .enumerate()
-            .map(|(i, (p, n))| {
-                (
-                    std::array::from_fn::<_, 3, _>(|j| (p[j] + n[j] * clearance).to_bits()),
-                    i,
-                )
-            })
-            .collect();
-        for (p, q) in old.mesh.positions.iter().zip(&new.mesh.positions) {
-            let Some(&i) = map.get(&p.map(f32::to_bits)) else {
-                assert_eq!(name, "Fitted top");
-                let (a, b, t) = common::clipped_anchor(old_skin, *p, clearance)
-                    .expect("valid clipped bind edge");
-                let body = std::array::from_fn::<_, 3, _>(|j| {
-                    new_skin.positions[a][j]
-                        + (new_skin.positions[b][j] - new_skin.positions[a][j]) * t
-                });
-                let normal = std::array::from_fn::<_, 3, _>(|j| {
-                    new_skin.normals[a][j] + (new_skin.normals[b][j] - new_skin.normals[a][j]) * t
-                });
-                let projection = (0..3).map(|j| (q[j] - body[j]) * normal[j]).sum::<f32>();
-                assert!(
-                    projection > clearance * 0.5 && projection < clearance * 1.3,
-                    "clipped neckline clearance {projection}"
-                );
-                let expected = std::array::from_fn::<_, 3, _>(|j| body[j] + clearance * normal[j]);
-                let error = (0..3)
-                    .map(|j| (q[j] - expected[j]).powi(2))
-                    .sum::<f32>()
-                    .sqrt();
-                assert!(error < 0.0015, "clipped posed edge detached {error}");
-                continue;
-            };
-            let offset = std::array::from_fn::<_, 3, _>(|j| q[j] - new_skin.positions[i][j]);
-            let projection = offset
+        e.apply(Command::SetJoint(Joint::LeftHipFlex, 300)).unwrap();
+        e.apply(Command::SetJoint(Joint::LeftKneeBend, 450))
+            .unwrap();
+        let after = character_scene(e.character()).unwrap();
+        let old_skin = &before.parts[0].mesh;
+        let new_skin = &after.parts[0].mesh;
+        for (name, clearance) in [("Fitted top", 0.008), ("Fitted bottoms", 0.004)] {
+            let old = before
+                .parts
                 .iter()
-                .zip(new_skin.normals[i])
-                .map(|(a, b)| a * b)
-                .sum::<f32>();
-            assert!(
-                projection > clearance * 0.55 && projection <= clearance + 0.00002,
-                "invalid linear-blend shell clearance"
-            );
-            assert!(
-                offset
+                .find(|p| p.material.name == name)
+                .unwrap();
+            let new = after
+                .parts
+                .iter()
+                .find(|p| p.material.name == name)
+                .unwrap();
+            let map: BTreeMap<_, _> = old_skin
+                .positions
+                .iter()
+                .zip(&old_skin.normals)
+                .enumerate()
+                .map(|(i, (p, n))| {
+                    (
+                        std::array::from_fn::<_, 3, _>(|j| (p[j] + n[j] * clearance).to_bits()),
+                        i,
+                    )
+                })
+                .collect();
+            for (p, q) in old.mesh.positions.iter().zip(&new.mesh.positions) {
+                let i = *map
+                    .get(&p.map(f32::to_bits))
+                    .expect("shared exact skin anchor");
+                let offset = std::array::from_fn::<_, 3, _>(|j| q[j] - new_skin.positions[i][j]);
+                let projection = offset
                     .iter()
                     .zip(new_skin.normals[i])
-                    .all(|(a, b)| (a - b * projection).abs() < 0.00002),
-                "posed garment detached from its anchor"
-            );
+                    .map(|(a, b)| a * b)
+                    .sum::<f32>();
+                assert!(
+                    projection > clearance * 0.55 && projection <= clearance + 0.00002,
+                    "invalid linear-blend shell clearance"
+                );
+                assert!(
+                    offset
+                        .iter()
+                        .zip(new_skin.normals[i])
+                        .all(|(a, b)| (a - b * projection).abs() < 0.00002),
+                    "posed garment detached from its anchor"
+                );
+            }
         }
     }
 }

@@ -40,13 +40,15 @@ const OUTFITS: [Outfit; 3] = [
     },
 ];
 
+type Cuts = BTreeMap<(u32, u32), Vec<f32>>;
+
 fn panel_mesh(
     body: &Mesh,
     reference: &Mesh,
     clearance: f32,
     select: impl Fn([f32; 3]) -> bool,
     distance: impl Fn([f32; 3]) -> f32,
-) -> Mesh {
+) -> (Mesh, Cuts) {
     assert_eq!(body.positions.len(), reference.positions.len());
     assert_eq!(body.indices, reference.indices);
     let mut mesh = Mesh {
@@ -58,6 +60,7 @@ fn panel_mesh(
     let mut mapped = vec![u32::MAX; body.positions.len()];
     let distances: Vec<_> = reference.positions.iter().copied().map(distance).collect();
     let mut edges = BTreeMap::<(u32, u32), u32>::new();
+    let mut cuts = Cuts::new();
     for triangle in body.indices.as_chunks::<3>().0 {
         if !triangle
             .iter()
@@ -95,12 +98,10 @@ fn panel_mesh(
                     let pb = body.positions[b];
                     let na = body.normals[a];
                     let nb = body.normals[b];
-                    let p = std::array::from_fn(|j| {
-                        let x = pa[j] + na[j] * clearance;
-                        let y = pb[j] + nb[j] * clearance;
-                        x + (y - x) * t
-                    });
                     let n = unit(std::array::from_fn(|j| na[j] + (nb[j] - na[j]) * t));
+                    let p =
+                        std::array::from_fn(|j| (pa[j] + (pb[j] - pa[j]) * t) + n[j] * clearance);
+                    cuts.entry((a as u32, b as u32)).or_default().push(t);
                     let uv = std::array::from_fn(|j| {
                         body.uvs[a][j] + (body.uvs[b][j] - body.uvs[a][j]) * t
                     });
@@ -118,7 +119,7 @@ fn panel_mesh(
                 .extend([polygon[0], polygon[j], polygon[j + 1]]);
         }
     }
-    mesh
+    (mesh, cuts)
 }
 
 /// Shared neutral atlas for fitted surfaces; editing never rebuilds a second body.
@@ -126,20 +127,14 @@ pub(crate) fn reference_body() -> &'static Mesh {
     static REFERENCE: OnceLock<Mesh> = OnceLock::new();
     REFERENCE.get_or_init(|| standing_body(&Character::default()))
 }
-pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
+pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Mesh) {
     let reference = reference_body();
     let outfit = OUTFITS[character.appearance(Appearance::Outfit) as usize];
-    let top = panel_mesh(
+    let (top, mut cuts) = panel_mesh(
         body,
         reference,
         0.008,
-        |[x, y, _]| {
-            if x.abs() <= 0.18 {
-                y >= 1.02
-            } else {
-                y >= outfit.sleeve
-            }
-        },
+        |[_, y, _]| (0.78..=1.62).contains(&y),
         |[x, y, z]| {
             // A shallow crew neckline wraps up over both shoulders and
             // dips at the front, rather than cutting the body horizontally.
@@ -147,34 +142,114 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> [Part; 2] {
             let shoulder = lateral * lateral * (3. - 2. * lateral);
             let forward = (z / 0.065).clamp(0., 1.);
             let collar = outfit.collar + 0.040 * shoulder - 0.015 * (1. - shoulder) * forward;
-            collar - y
+            let span = ((x.abs() - 0.155) / 0.05).clamp(0., 1.);
+            let transition = span * span * (3. - 2. * span);
+            let hem = 1.02 + (outfit.sleeve - 1.02) * transition;
+            (collar - y).min(y - hem)
         },
     );
-    let pants = panel_mesh(
+    let (pants, pants_cuts) = panel_mesh(
         body,
         reference,
         0.004,
-        |[x, y, _]| x.abs() <= 0.18 && y <= 1.065 && y >= outfit.pants_hem,
-        |_| 1.,
+        |[x, y, _]| x.abs() <= 0.3 && y <= 1.15,
+        |[x, y, _]| (0.18 - x.abs()).min(1.065 - y).min(y - outfit.pants_hem),
     );
-    [
-        Part {
-            tints: None,
-            mesh: top,
-            material: Material {
-                name: "Fitted top",
-                color: outfit.top,
-                roughness: 0.9,
+    for (edge, ts) in pants_cuts {
+        cuts.entry(edge).or_default().extend(ts);
+    }
+    let skin = subdivide_edges(body, cuts);
+    (
+        [
+            Part {
+                tints: None,
+                mesh: top,
+                material: Material {
+                    name: "Fitted top",
+                    color: outfit.top,
+                    roughness: 0.9,
+                },
             },
-        },
-        Part {
-            tints: None,
-            mesh: pants,
-            material: Material {
-                name: "Fitted bottoms",
-                color: outfit.pants,
-                roughness: 0.92,
+            Part {
+                tints: None,
+                mesh: pants,
+                material: Material {
+                    name: "Fitted bottoms",
+                    color: outfit.pants,
+                    roughness: 0.92,
+                },
             },
-        },
-    ]
+        ],
+        skin,
+    )
+}
+
+// Each new garment boundary has a corresponding actual skin vertex. Both
+// move through the same rig weights. Split only incident triangles, retaining
+// the base cage for outfit selection. A centroid fan avoids collinear fans
+// along subdivided edges and leaves the original surface unchanged.
+fn subdivide_edges(body: &Mesh, cuts: Cuts) -> Mesh {
+    let mut skin = body.clone();
+    let mut edge_ids = BTreeMap::new();
+    for ((a, b), mut ts) in cuts {
+        ts.sort_by(f32::total_cmp);
+        ts.dedup();
+        let ids = ts
+            .into_iter()
+            .map(|t| {
+                let (a, b) = (a as usize, b as usize);
+                let p = std::array::from_fn(|j| {
+                    body.positions[a][j] + (body.positions[b][j] - body.positions[a][j]) * t
+                });
+                let n = unit(std::array::from_fn(|j| {
+                    body.normals[a][j] + (body.normals[b][j] - body.normals[a][j]) * t
+                }));
+                let uv =
+                    std::array::from_fn(|j| body.uvs[a][j] + (body.uvs[b][j] - body.uvs[a][j]) * t);
+                let id = skin.positions.len() as u32;
+                skin.positions.push(p);
+                skin.normals.push(n);
+                skin.uvs.push(uv);
+                id
+            })
+            .collect::<Vec<_>>();
+        edge_ids.insert((a, b), ids);
+    }
+    skin.indices.clear();
+    let mut polygon = Vec::with_capacity(9);
+    for t in body.indices.as_chunks::<3>().0 {
+        polygon.clear();
+        for i in 0..3 {
+            let a = t[i];
+            let b = t[(i + 1) % 3];
+            polygon.push(a);
+            if let Some(ids) = edge_ids.get(&(a.min(b), a.max(b))) {
+                if a < b {
+                    polygon.extend(ids.iter().copied());
+                } else {
+                    polygon.extend(ids.iter().rev().copied());
+                }
+            }
+        }
+        if polygon.len() == 3 {
+            skin.indices.extend_from_slice(t);
+        } else {
+            let [a, b, c] = t.map(|id| id as usize);
+            let center = skin.positions.len() as u32;
+            skin.positions.push(std::array::from_fn(|j| {
+                (body.positions[a][j] + body.positions[b][j] + body.positions[c][j]) / 3.
+            }));
+            skin.normals.push(unit(std::array::from_fn(|j| {
+                (body.normals[a][j] + body.normals[b][j] + body.normals[c][j]) / 3.
+            })));
+            skin.uvs.push(std::array::from_fn(|j| {
+                (body.uvs[a][j] + body.uvs[b][j] + body.uvs[c][j]) / 3.
+            }));
+            for i in 0..polygon.len() {
+                skin.indices
+                    .extend([center, polygon[i], polygon[(i + 1) % polygon.len()]]);
+            }
+        }
+    }
+    skin
 }
