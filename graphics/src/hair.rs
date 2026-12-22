@@ -43,6 +43,11 @@ const STYLES: [Style; 4] = [
         color: [0.47, 0.43, 0.37],
     },
 ];
+pub(crate) fn brow_color(character: &Character) -> [f32; 3] {
+    STYLES[character.appearance(Appearance::Hair) as usize]
+        .color
+        .map(|v| v * 0.68)
+}
 fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let front = (z / (x.abs() + z.abs() + 0.01)).clamp(-1., 1.);
     let temple = 0.009 * (1. - front.abs());

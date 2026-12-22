@@ -153,3 +153,46 @@ fn through_pupil_skin_is_open_and_globe_sits_deeper_in_socket() {
         }
     }
 }
+
+#[test]
+fn original_brows_and_lips_follow_morphed_face_and_hair_palette() {
+    let mut e = Editor::default();
+    let neutral = character_scene(e.character()).unwrap();
+    let brow = part(&neutral.parts, "Eyebrows");
+    let lip = part(&neutral.parts, "Lips");
+    assert!(brow.mesh.positions.iter().any(|p| p[0] < 0.));
+    assert!(brow.mesh.positions.iter().any(|p| p[0] > 0.));
+    for (p, min, max) in [(brow, 1.67, 1.71), (lip, 1.58, 1.61)] {
+        assert!(p.mesh.positions.iter().all(|p| p[1] > min && p[1] < max));
+        assert!(p.mesh.indices.len() > 100);
+        assert!(
+            p.mesh
+                .normals
+                .iter()
+                .all(|n| (n.iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 1e-3)
+        );
+    }
+    e.apply(Command::SetAppearance(Appearance::Hair, 3))
+        .unwrap();
+    let silver = character_scene(e.character()).unwrap();
+    assert_ne!(
+        brow.material.color,
+        part(&silver.parts, "Eyebrows").material.color
+    );
+    assert_eq!(
+        brow.mesh.positions,
+        part(&silver.parts, "Eyebrows").mesh.positions
+    );
+    e.apply(Command::SetMorph(Morph::BrowHeight, 1000)).unwrap();
+    e.apply(Command::SetAppearance(Appearance::Skin, 5))
+        .unwrap();
+    let changed = character_scene(e.character()).unwrap();
+    assert_ne!(
+        brow.mesh.positions,
+        part(&changed.parts, "Eyebrows").mesh.positions
+    );
+    assert_ne!(
+        lip.material.color,
+        part(&changed.parts, "Lips").material.color
+    );
+}

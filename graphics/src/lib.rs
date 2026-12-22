@@ -106,12 +106,14 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     let v = (y - 1.650) / 0.031;
     let u = (cos + 0.16 + 0.07 * v) / 0.20;
     let radius = (u * u + v * v).sqrt();
-    let ear = sin
-        * (0.012 * g(radius, 0.0, 0.90) + 0.021 * g(radius, 0.78, 0.22)
-            - 0.004 * g(radius, 0.0, 0.32)
-            + 0.007 * g(u, -0.29, 0.20) * g(v, 0.30, 0.36)
-            + 0.012 * g(u, 0.56, 0.22) * g(v, -0.17, 0.21)
-            + 0.009 * g(u, 0.03, 0.32) * g(v, -0.99, 0.28));
+    let relief = 0.012 * g(radius, 0.0, 0.90)
+        + 0.012 * g(radius, 0.78, 0.32)
+        + 0.012 * g(u.abs(), 0.67, 0.34) * g(v, 0., 0.85)
+        - 0.008 * g(radius, 0.0, 0.40)
+        + 0.007 * g(u, -0.29, 0.20) * g(v, 0.30, 0.36)
+        + 0.007 * g(u, 0.56, 0.28) * g(v, -0.17, 0.21)
+        + 0.005 * g(u, 0.03, 0.36) * g(v, -0.99, 0.35);
+    let ear = sin * relief.min(0.022 * g(v, 0., 1.12));
     [
         x * width + ear,
         vertical_position(character, y),

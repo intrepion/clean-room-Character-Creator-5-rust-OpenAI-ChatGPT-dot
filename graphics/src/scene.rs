@@ -63,17 +63,17 @@ struct SurfaceTriangle {
     p: [[f32; 3]; 3],
     n: [[f32; 3]; 3],
 }
-fn face_patch(mesh: &Mesh, x: f32, y: f32) -> Vec<SurfaceTriangle> {
+fn face_patch(mesh: &Mesh, x: f32, y: f32, rx: f32, ry: f32) -> Vec<SurfaceTriangle> {
     mesh.indices
         .as_chunks::<3>()
         .0
         .iter()
         .filter_map(|tri| {
             let p = tri.map(|i| mesh.positions[i as usize]);
-            (p.iter().any(|p| p[0] >= x - 0.018)
-                && p.iter().any(|p| p[0] <= x + 0.018)
-                && p.iter().any(|p| p[1] >= y - 0.012)
-                && p.iter().any(|p| p[1] <= y + 0.012))
+            (p.iter().any(|p| p[0] >= x - rx)
+                && p.iter().any(|p| p[0] <= x + rx)
+                && p.iter().any(|p| p[1] >= y - ry)
+                && p.iter().any(|p| p[1] <= y + ry))
             .then(|| SurfaceTriangle {
                 p,
                 n: tri.map(|i| mesh.normals[i as usize]),
@@ -312,6 +312,103 @@ fn eye_openings(skin: &Mesh, distance: f32, y: f32) -> Mesh {
     }
     mesh
 }
+// Tapered painted-surface ribbons, sampled against the actual morphed
+// head. These are original flat material landmarks, not strand or makeup
+// textures. Near-pointed ends retain a small nondegenerate width.
+fn facial_ribbon(
+    skin: &[SurfaceTriangle],
+    x: f32,
+    rx: f32,
+    offset: f32,
+    bounds: impl Fn(f32) -> [f32; 2],
+) -> Option<Mesh> {
+    const STEPS: usize = 32;
+    const ROWS: usize = 3;
+    let stride = ROWS + 1;
+    let mut mesh = empty();
+    for j in 0..=STEPS {
+        let u = j as f32 / STEPS as f32 * 2. - 1.;
+        let [lower, upper] = bounds(u);
+        for k in 0..=ROWS {
+            let t = k as f32 / ROWS as f32;
+            let px = x + rx * u;
+            let py = lower + (upper - lower) * t;
+            let (z, n) = front_sample(skin, px, py)?;
+            vertex(
+                &mut mesh,
+                [px, py, z + offset],
+                n,
+                [j as f32 / STEPS as f32, t],
+            );
+        }
+    }
+    for j in 0..STEPS {
+        for k in 0..ROWS {
+            let a = (j * stride + k) as u32;
+            let b = a + stride as u32;
+            let c = a + 1;
+            mesh.indices.extend([a, b, c, b, b + 1, c]);
+        }
+    }
+    Some(mesh)
+}
+fn face_landmarks(
+    skin: &Mesh,
+    character: &Character,
+    eye_distance: f32,
+    color: [f32; 3],
+) -> Option<[Part; 2]> {
+    let height = 1. + 0.10 * morph(character, Morph::Height);
+    let brow_y = body_y(
+        character,
+        vertical_position(
+            character,
+            1.682 + 0.009 * morph(character, Morph::BrowHeight),
+        ),
+    );
+    let mut brows = part("Eyebrows", crate::hair::brow_color(character), 0.85);
+    for sign in [-1., 1.] {
+        let x = sign * eye_distance;
+        let rx = 0.016 * (1. + 0.13 * morph(character, Morph::HeadWidth));
+        let patch = face_patch(skin, x, brow_y, rx + 0.003, 0.014);
+        append(
+            &mut brows.mesh,
+            facial_ribbon(&patch, x, rx, 0.00035, |u| {
+                let a = u * sign;
+                let arch = 0.005 * g(a, 0.3, 0.75) - 0.0015 * a;
+                let thickness = (0.0003 + 0.0034 * (1. - a * a)) * height;
+                let center = brow_y + arch * height;
+                [center - thickness * 0.5, center + thickness * 0.5]
+            })?,
+        );
+    }
+    let mouth_y = body_y(character, vertical_position(character, 1.596));
+    let half_width = 0.028 * (1. + 0.16 * morph(character, Morph::JawWidth));
+    let patch = face_patch(skin, 0., mouth_y, half_width + 0.003, 0.014);
+    let mut lips = part(
+        "Lips",
+        [color[0] * 0.85, color[1] * 0.68, color[2] * 0.70],
+        0.59,
+    );
+    append(
+        &mut lips.mesh,
+        facial_ribbon(&patch, 0., half_width, 0.00065, |u| {
+            let taper = (1. - u * u).max(0.05);
+            let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+            let cupid = 0.0034 + 0.0017 * g(u.abs(), 0.36, 0.23);
+            [line + 0.00022, line + 0.00022 + cupid * taper * height]
+        })?,
+    );
+    append(
+        &mut lips.mesh,
+        facial_ribbon(&patch, 0., half_width, 0.00065, |u| {
+            let taper = (1. - u * u).max(0.05);
+            let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+            [line - 0.00022 - 0.0052 * taper * height, line - 0.00022]
+        })?,
+    );
+    Some([brows, lips])
+}
 pub fn character_scene(character: &Character) -> Option<Scene> {
     let skin = standing_body(character);
     let color = skin_color(character);
@@ -341,7 +438,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
     let distance = (0.034 + 0.006 * morph(character, Morph::EyeSpacing)) * width;
     for sign in [-1.0, 1.0] {
         let x = sign * distance;
-        let patch = face_patch(&skin, x, y);
+        let patch = face_patch(&skin, x, y, 0.018, 0.012);
         let z = front_sample(&patch, x, y)?.0 - 0.0101;
         let center = [x, y, z];
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
@@ -349,6 +446,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
         append(&mut lids.mesh, eyelid(&patch, center)?);
     }
+    let landmarks = face_landmarks(&skin, character, distance, color)?;
     let garments = crate::outfit::outfit_parts(&skin, character);
     let hair = crate::hair::hair_part(&skin, character);
     let skin = eye_openings(&skin, distance, y);
@@ -366,6 +464,7 @@ pub fn character_scene(character: &Character) -> Option<Scene> {
         pupil,
         lids,
     ];
+    parts.extend(landmarks);
     parts.extend(garments);
     parts.push(hair);
     Some(Scene { parts })
@@ -495,10 +594,35 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 8);
+        assert_eq!(scene.parts.len(), 10);
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {
         assert!(eyelid(&[], [0., 0., 0.]).is_none());
+    }
+    #[test]
+    fn missing_landmark_surface_fails_without_partial_geometry() {
+        let c = Character::default();
+        assert!(facial_ribbon(&[], 0., 0.01, 0.001, |_| [0., 0.01]).is_none());
+        let mut skin = empty();
+        assert!(face_landmarks(&skin, &c, 0.034, [0.5; 3]).is_none());
+        fn patch(mesh: &mut Mesh, lo: f32, hi: f32) {
+            let base = mesh.positions.len() as u32;
+            for p in [
+                [-0.1, lo, 0.08],
+                [0.1, lo, 0.08],
+                [-0.1, hi, 0.08],
+                [0.1, hi, 0.08],
+            ] {
+                vertex(mesh, p, [0., 0., 1.], [0., 0.]);
+            }
+            mesh.indices
+                .extend([base, base + 1, base + 2, base + 1, base + 3, base + 2]);
+        }
+        patch(&mut skin, 1.66, 1.71);
+        assert!(face_landmarks(&skin, &c, 0.034, [0.5; 3]).is_none());
+        let mouth = vertical_position(&c, 1.596);
+        patch(&mut skin, mouth + 0.0001, mouth + 0.012);
+        assert!(face_landmarks(&skin, &c, 0.034, [0.5; 3]).is_none());
     }
 }
