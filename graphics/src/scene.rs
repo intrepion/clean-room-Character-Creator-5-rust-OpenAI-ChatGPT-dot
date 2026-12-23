@@ -304,7 +304,7 @@ fn globe_band_sides(center: [f32; 3], first: f32, last: f32, steps: usize, sides
 }
 // Lid annulus: almond aperture over the globe, outer rim lies on the sampled
 // skin. Its preliminary seam is explicit; later weld it to face topology.
-fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32) -> Option<Mesh> {
+fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32, closure: f32) -> Option<Mesh> {
     const ROWS: usize = 4;
     let mut mesh = empty();
     let stride = SIDES + 1;
@@ -317,7 +317,16 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32) -> Option<Me
             let inner_y =
                 vertical * opening * s * (0.75 + 0.25 * s.abs()) + center[0].signum() * 0.0008 * c;
             let dx = inner_x + (0.017 * c - inner_x) * t;
-            let dy = inner_y + (0.011 * s - inner_y) * t;
+            let mut dy = inner_y + (0.011 * s - inner_y) * t;
+            // Both lids meet on a slightly lowered, sloped seam. The upper
+            // lid travels farther; the fixed outer ring stays attached.
+            if closure > 0. {
+                let seam = center[0].signum() * 0.0008 * c - 0.0016 * opening * s.abs();
+                dy += (seam - inner_y) * closure * (1. - t);
+            } else if closure < 0. {
+                let lift = if s >= 0. { 0.0015 } else { 0.0005 };
+                dy += lift * -closure * s * (1. - t);
+            }
             let x = center[0] + dx;
             let y = center[1] + dy;
             let (face, skin_normal) = front_sample(skin, x, y)?;
@@ -377,12 +386,16 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32) -> Option<Me
 // from the inner eyelid rim, so eye spacing/opening and bind-space pose
 // use the same attachment. Three-sided cross sections avoid decal/culling
 // ambiguity and add only 294 vertices for both eyes.
-fn upper_lashes(lid: &Mesh, side: f32) -> Mesh {
+fn upper_lashes(lid: &Mesh, side: f32, closure: f32) -> Mesh {
     let mut mesh = empty();
     for j in 2..=22 {
         let root = lid.positions[j];
         let (s, c) = angle(j);
-        let direction = unit([0.30 * c, 0.20 + 0.34 * s, 0.92]);
+        let direction = unit([
+            0.30 * c,
+            0.20 + 0.34 * s - closure.max(0.) * (0.36 + 0.30 * s),
+            0.92,
+        ]);
         let a = unit(cross([0., 1., 0.], direction));
         let b = cross(direction, a);
         let length = (0.0030 + 0.0013 * s + 0.0007 * side * c) * [0.84, 1.04, 0.94, 1.0][j % 4];
@@ -1099,6 +1112,7 @@ fn bind_scene(character: &Character) -> Option<BindGeometry> {
         + 0.25 * morph(character, Morph::ShoulderWidth) * g(reference_y, 1.37, 0.053);
     let distance = (0.034 + 0.006 * morph(character, Morph::EyeSpacing)) * width;
     let opening = 1. + 0.20 * morph(character, Morph::EyeOpening);
+    let closure = morph(character, Morph::LidClosure);
     let mut centers = [[0.; 3]; 2];
     for (i, sign) in [-1.0, 1.0].into_iter().enumerate() {
         let x = sign * distance;
@@ -1109,8 +1123,8 @@ fn bind_scene(character: &Character) -> Option<BindGeometry> {
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
         append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
-        let lid = eyelid(&patch, center, opening)?;
-        append(&mut lashes.mesh, upper_lashes(&lid, sign));
+        let lid = eyelid(&patch, center, opening, closure)?;
+        append(&mut lashes.mesh, upper_lashes(&lid, sign, closure));
         append(&mut lids.mesh, lid);
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
@@ -1434,7 +1448,7 @@ mod tests {
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {
-        assert!(eyelid(&[], [0., 0., 0.], 1.).is_none());
+        assert!(eyelid(&[], [0., 0., 0.], 1., 0.).is_none());
     }
     #[test]
     fn missing_landmark_surface_fails_without_partial_geometry() {

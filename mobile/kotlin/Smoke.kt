@@ -126,11 +126,26 @@ fun main(args: Array<String>) {
         check(jaw.open(saved) && jaw.get(0,20)==1000)
         check(jaw.set(0,20,-1000)==1 && jaw.set(0,20,0)==1 && jaw.save().contentEquals(original))
     }
+    StudioSession().use { blink ->
+        val original=blink.save()
+        val openPreview=blink.preview.data()
+        check(blink.set(0,21,1000)==1)
+        val saved=blink.save()
+        check(saved.size==109 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTF")
+        val packet=blink.preview.data()
+        check(packet!=openPreview)
+        File(args[0],"kotlin-blink.formwright").writeBytes(saved)
+        File(args[0],"kotlin-blink.glb").writeBytes(blink.export(1)!!)
+        File(args[0],"kotlin-blink-rigged.glb").writeBytes(blink.export(2)!!)
+        File(args[0],"kotlin-blink.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(blink.open(saved) && blink.get(0,21)==1000)
+        check(blink.set(0,21,0)==1 && blink.save().contentEquals(original) && blink.preview.data()==openPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview
-        check((0 until 21).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
-        check((0 until 21).count { regions.morphRegion(it)==1 }==13)
+        check((0 until 22).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
+        check((0 until 22).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->

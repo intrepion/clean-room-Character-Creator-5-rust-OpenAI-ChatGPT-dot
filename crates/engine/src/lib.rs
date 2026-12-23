@@ -16,6 +16,7 @@ const MAGIC_CHEST_DEPTH: &[u8; 8] = b"FWRIGHTB";
 const MAGIC_GARMENT_COLOR: &[u8; 8] = b"FWRIGHTC";
 const MAGIC_JAW_OPENING: &[u8; 8] = b"FWRIGHTD";
 const MAGIC_EYE_GAZE: &[u8; 8] = b"FWRIGHTE";
+const MAGIC_LID_CLOSURE: &[u8; 8] = b"FWRIGHTF";
 const LEGACY_JOINTS: usize = 19;
 const LEGACY_APPEARANCES: usize = 4;
 const V8_APPEARANCES: usize = 5;
@@ -24,6 +25,7 @@ const V7_MORPHS: usize = 17;
 const V9_MORPHS: usize = 18;
 const V10_MORPHS: usize = 19;
 const V11_MORPHS: usize = 20;
+const V13_MORPHS: usize = 21;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
@@ -40,7 +42,8 @@ pub const PROJECT_V10_BYTES: usize = PROJECT_V9_BYTES + 2;
 pub const PROJECT_V11_BYTES: usize = PROJECT_V10_BYTES + 2;
 pub const PROJECT_V12_BYTES: usize = PROJECT_V11_BYTES + 2;
 pub const PROJECT_V13_BYTES: usize = PROJECT_V12_BYTES + 2;
-pub const PROJECT_BYTES: usize = PROJECT_V13_BYTES + 4;
+pub const PROJECT_V14_BYTES: usize = PROJECT_V13_BYTES + 4;
+pub const PROJECT_BYTES: usize = PROJECT_V14_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +69,7 @@ pub enum Morph {
     ArmLength,
     ChestDepth,
     JawOpening,
+    LidClosure,
 }
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,10 +101,11 @@ impl Morph {
             | Self::EyeOpening
             | Self::Smile
             | Self::LipFullness
-            | Self::JawOpening => ShapeRegion::Face,
+            | Self::JawOpening
+            | Self::LidClosure => ShapeRegion::Face,
         }
     }
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -122,6 +127,7 @@ impl Morph {
         Self::ArmLength,
         Self::ChestDepth,
         Self::JawOpening,
+        Self::LidClosure,
     ];
 }
 /// Original starting shapes; appearance and pose are deliberately independent.
@@ -140,15 +146,15 @@ impl ProportionPreset {
             Self::Balanced => [0; Morph::ALL.len()],
             Self::Longline => [
                 400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
-                -200, 100, 0, 0, 0, 0, 0,
+                -200, 100, 0, 0, 0, 0, 0, 0,
             ],
             Self::Broad => [
                 100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200,
-                -100, 0, 0, 0, 0, 0,
+                -100, 0, 0, 0, 0, 0, 0,
             ],
             Self::Compact => [
                 -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200, 0,
-                0, 0, 0, 0,
+                0, 0, 0, 0, 0,
             ],
         }
     }
@@ -335,6 +341,7 @@ impl Character {
     fn appearance_count(&self) -> usize {
         if self.pose_count() > LEGACY_JOINTS
             || self.morph(Morph::JawOpening) != 0
+            || self.morph(Morph::LidClosure) != 0
             || self.appearance(Appearance::TopColor) != 0
             || self.appearance(Appearance::BottomColor) != 0
         {
@@ -350,8 +357,10 @@ impl Character {
         }
     }
     fn morph_count(&self) -> usize {
-        if self.pose_count() > LEGACY_JOINTS || self.morph(Morph::JawOpening) != 0 {
+        if self.morph(Morph::LidClosure) != 0 {
             Morph::ALL.len()
+        } else if self.pose_count() > LEGACY_JOINTS || self.morph(Morph::JawOpening) != 0 {
+            V13_MORPHS
         } else if self.morph(Morph::ChestDepth) != 0 || self.appearance_count() > V8_APPEARANCES {
             V11_MORPHS
         } else if self.morph(Morph::ArmLength) != 0 {
@@ -371,7 +380,7 @@ impl Character {
     }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
         let morph_count = self.morph_count();
-        let count = if self.pose_count() > LEGACY_JOINTS {
+        let count = if morph_count > V13_MORPHS || self.pose_count() > LEGACY_JOINTS {
             Joint::ALL.len()
         } else if morph_count > LEGACY_MORPHS {
             LEGACY_JOINTS
@@ -379,7 +388,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if count > LEGACY_JOINTS {
+        let magic = if morph_count > V13_MORPHS {
+            MAGIC_LID_CLOSURE
+        } else if count > LEGACY_JOINTS {
             MAGIC_EYE_GAZE
         } else if morph_count > V11_MORPHS {
             MAGIC_JAW_OPENING
@@ -460,9 +471,12 @@ impl Character {
                 (LEGACY_JOINTS, V11_MORPHS, Appearance::ALL.len())
             }
             PROJECT_V13_BYTES if &bytes[..8] == MAGIC_JAW_OPENING => {
-                (LEGACY_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
+                (LEGACY_JOINTS, V13_MORPHS, Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_EYE_GAZE => {
+            PROJECT_V14_BYTES if &bytes[..8] == MAGIC_EYE_GAZE => {
+                (Joint::ALL.len(), V13_MORPHS, Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_LID_CLOSURE => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
@@ -513,7 +527,7 @@ impl Character {
         {
             return Err(Error::InvalidFile);
         }
-        if (morph_count == LEGACY_MORPHS || posed > LEGACY_JOINTS)
+        if (morph_count == LEGACY_MORPHS || (posed > LEGACY_JOINTS && morph_count <= V13_MORPHS))
             && character.pose_count() != posed
         {
             return Err(Error::InvalidFile);
