@@ -496,3 +496,27 @@ fn nasion_has_a_soft_midline_recess_between_bridge_and_forehead() {
         );
     }
 }
+
+#[test]
+fn lower_lip_and_chin_have_a_tapered_mentolabial_recess() {
+    for depth in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetMorph(Morph::ChinDepth, depth))
+            .unwrap();
+        let mesh = bust(editor.character());
+        let at = |row: usize, side: usize| mesh.positions[row * 97 + side][2];
+        let depression = |side| (at(33, side) + at(37, side)) * 0.5 - at(35, side);
+        let central = depression(48);
+        let off = (depression(40) + depression(56)) * 0.5;
+        println!("Chin {depth}: central {central:.6}, lateral {off:.6}");
+        assert!(
+            (0.0035..0.006).contains(&central),
+            "lower lip to chin recess {central}"
+        );
+        assert!(
+            central > off + 0.001,
+            "central recess {central} vs lateral {off}"
+        );
+    }
+}

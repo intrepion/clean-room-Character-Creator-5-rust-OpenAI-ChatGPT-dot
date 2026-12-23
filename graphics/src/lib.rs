@@ -147,7 +147,14 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
-    let features = nasion+philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
+    // The lower lip transitions into the chin through a soft central
+    // mentolabial fold; the lateral jaw and lip rim stay continuous.
+    let mentolabial = if (1.568..=1.590).contains(&y) {
+        -0.0023 * g(x, 0., 0.020) * g(y, 1.5795, 0.0065)
+    } else {
+        0.
+    };
+    let features = mentolabial+nasion+philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
