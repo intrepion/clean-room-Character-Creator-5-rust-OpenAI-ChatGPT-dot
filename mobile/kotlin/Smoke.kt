@@ -128,5 +128,18 @@ fun main(args: Array<String>) {
         check(studio.undo()==1 && studio.save().contentEquals(right))
         check(studio.undo()==1 && studio.save().contentEquals(left))
     }
+    NativeModel().use { face ->
+        val neutral=face.export(0)!!
+        check(face.set(0,16,1000)==1)
+        val smile=face.export(0)!!
+        check(smile.size==92 && smile.copyOfRange(0,8).decodeToString()=="FWRIGHT7")
+        NativeModel().use { saved -> check(saved.restore(smile) && saved.export(0)!!.contentEquals(smile)) }
+        File(args[0],"kotlin-smile.formwright").writeBytes(smile)
+        File(args[0],"kotlin-smile.glb").writeBytes(face.export(1)!!)
+        File(args[0],"kotlin-smile-rigged.glb").writeBytes(face.export(2)!!)
+        val packet=face.preview()!!.data()
+        File(args[0],"kotlin-smile.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(face.undo()==1 && face.export(0)!!.contentEquals(neutral))
+    }
     println("Kotlin JVM native host smoke passed")
 }

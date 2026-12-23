@@ -33,7 +33,7 @@ class MainActivity : Activity() {
     private val fields =
         listOf("Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
             "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
-            "Nose projection","Mouth width","Ear projection","Eye opening")
+            "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown")
             .mapIndexed { i,n -> Field(n,0,i,50) } +
         listOf("Skin","Eyes","Hair","Outfit").mapIndexed { i,n -> Field(n,1,i,1) } +
         listOf("Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",

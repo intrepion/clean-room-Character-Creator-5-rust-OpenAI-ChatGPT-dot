@@ -205,7 +205,7 @@ PRESET
     click 40 407
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
-    for y in 291 309 327 345; do click 206 "$y"; done
+    for y in 279 296 313 330; do click 206 "$y"; done
     click 40 441
     python3 - "$d/test.formwright" <<'PY2'
 import struct,sys
@@ -214,6 +214,17 @@ assert len(b)==90 and b[:8]==b'FWRIGHT6'
 assert struct.unpack_from('<4h', b,32)==(100,100,100,100)
 PY2
     for i in 1 2 3 4; do click 40 407; done
+    click 40 441
+    cmp "$d/legacy.formwright" "$d/test.formwright"
+    click 206 347
+    click 40 441
+    python3 - "$d/test.formwright" <<'SMILE'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert b[:8]==b'FWRIGHT7' and len(b)==92
+assert struct.unpack_from('<h',b,40)==(100,)
+SMILE
+    click 40 407
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
 fi

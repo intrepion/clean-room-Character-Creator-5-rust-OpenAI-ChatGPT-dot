@@ -66,6 +66,16 @@ fn g(value: f32, centre: f32, width: f32) -> f32 {
 fn morph(character: &Character, field: Morph) -> f32 {
     f32::from(character.morph(field)) / 1000.0
 }
+// Original closed-mouth expression. Both corners lift or lower while
+// the center stays anchored; the same curve drives relief and lip ribbons.
+fn smile_curve(character: &Character, u: f32) -> f32 {
+    let smile = morph(character, Morph::Smile);
+    if smile == 0. {
+        0.
+    } else {
+        0.006 * smile * u.clamp(-1., 1.).powi(2)
+    }
+}
 fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     let [y, rx, rz, centre] = profile(ring);
     // Exactly duplicate the UV seam, including negative-zero representation.
@@ -85,16 +95,23 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     // and distinct pinna topology are later work.
     let projection = 1. + 0.32 * morph(character, Morph::NoseProjection);
     let mouth_scale = 1. + 0.20 * morph(character, Morph::MouthWidth);
+    let lip_y = y - smile_curve(character, x / (0.028 * mouth_scale));
+    let smile = morph(character, Morph::Smile);
+    let cheek_expression = if smile == 0. {
+        0.
+    } else {
+        0.004 * smile * g(yaw, 0.048, 0.022) * g(y, 1.625, 0.024)
+    };
     let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
         -0.012*g(yaw,eye,0.020)*g(y,1.666,0.011) // orbital recesses
         +0.008*g(yaw,eye,0.026)*g(y,brow_y,0.008) // brow ridge
-        +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020) // cheek plane
-        +0.006*g(x/mouth_scale,0.0,0.029)*g(y,1.601,0.0055) // upper lip
-        +0.008*g(x/mouth_scale,0.0,0.031)*g(y,1.590,0.006) // lower lip
-        -0.003*g(x/mouth_scale,0.0,0.036)*g(y,1.596,0.0025) // lip division
+        +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020)+cheek_expression // cheek plane
+        +0.006*g(x/mouth_scale,0.0,0.029)*g(lip_y,1.601,0.0055) // upper lip
+        +0.008*g(x/mouth_scale,0.0,0.031)*g(lip_y,1.590,0.006) // lower lip
+        -0.003*g(x/mouth_scale,0.0,0.036)*g(lip_y,1.596,0.0025) // lip division
         +(0.009+0.008*morph(character,Morph::ChinDepth))*g(x,0.0,0.032)*g(y,1.570,0.014);
     // Paired sternocleidomastoid paths converge toward the medial
     // clavicle at the base and spread toward the jaw. The soft

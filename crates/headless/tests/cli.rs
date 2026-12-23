@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 7 default\n".to_vec(),
+        b"formwright-replay 8 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -292,4 +292,41 @@ fn extended_face_cli_and_replay_v6() {
     )
     .unwrap();
     assert!(run(&dir, &["replay", "face.replay"]).status.success());
+}
+
+#[test]
+fn smile_expression_cli_and_replay_v7() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "face.formwright"]).status.success());
+    assert!(
+        run(&dir, &["set-morph", "face.formwright", "smile", "-700"])
+            .status
+            .success()
+    );
+    let bytes = fs::read(dir.0.join("face.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHT7");
+    assert_eq!(bytes.len(), 92);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "face.formwright"]).stdout)
+            .unwrap()
+            .contains("smile=-700")
+    );
+    fs::write(
+        dir.0.join("smile.replay"),
+        "formwright-replay 6 default\nmorph smile 500\n",
+    )
+    .unwrap();
+    assert!(!run(&dir, &["replay", "smile.replay"]).status.success());
+    fs::write(
+        dir.0.join("smile.replay"),
+        "formwright-replay 7 default\nmorph smile 500\n",
+    )
+    .unwrap();
+    assert!(run(&dir, &["replay", "smile.replay"]).status.success());
+    assert!(
+        run(&dir, &["set-morph", "face.formwright", "smile", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("face.formwright")).unwrap().len(), 44);
 }

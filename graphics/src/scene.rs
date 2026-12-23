@@ -446,7 +446,8 @@ fn face_landmarks(
         &mut lips.mesh,
         facial_ribbon(&patch, 0., half_width, 0.00065, |u| {
             let taper = (1. - u * u).max(0.05);
-            let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+            let line = mouth_y
+                + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
             let cupid = 0.0034 + 0.0017 * g(u.abs(), 0.36, 0.23);
             [line + 0.00022, line + 0.00022 + cupid * taper * height]
         })?,
@@ -455,7 +456,8 @@ fn face_landmarks(
         &mut lips.mesh,
         facial_ribbon(&patch, 0., half_width, 0.00065, |u| {
             let taper = (1. - u * u).max(0.05);
-            let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+            let line = mouth_y
+                + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
             [line - 0.00022 - 0.0052 * taper * height, line - 0.00022]
         })?,
     );
@@ -463,7 +465,8 @@ fn face_landmarks(
     // Slightly recessed beneath the lip surfaces; it is not a mouth cavity.
     let mut division = part("Lip division", lips.material.color.map(|c| c * 0.64), 0.7);
     division.mesh = facial_ribbon(&patch, 0., half_width, 0.00062, |u| {
-        let line = mouth_y + 0.001 * g(u.abs(), 0.4, 0.35) * height;
+        let line =
+            mouth_y + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
         [line - 0.00022, line + 0.00022]
     })?;
     Some([brows, lips, division])

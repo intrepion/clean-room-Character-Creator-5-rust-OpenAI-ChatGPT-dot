@@ -451,3 +451,44 @@ fn four_new_face_controls_change_their_own_landmarks() {
             > 0.003
     );
 }
+
+#[test]
+fn smile_and_frown_change_both_mouth_corners_without_moving_center() {
+    let mut e = Editor::default();
+    let measure = |c: &Character| {
+        let scene = character_scene(c).unwrap();
+        let lip = &part(&scene.parts, "Lip division").mesh;
+        let extent = lip.positions.iter().map(|p| p[0].abs()).fold(0., f32::max);
+        let average = |sign: f32| {
+            let points: Vec<_> = lip
+                .positions
+                .iter()
+                .filter(|p| {
+                    if sign == 0. {
+                        p[0].abs() < extent * 0.10
+                    } else {
+                        p[0] * sign > extent * 0.90
+                    }
+                })
+                .map(|p| p[1])
+                .collect();
+            points.iter().sum::<f32>() / points.len() as f32
+        };
+        [average(-1.), average(0.), average(1.)]
+    };
+    let neutral = measure(e.character());
+    e.apply(Command::SetMorph(Morph::Smile, 1000)).unwrap();
+    let smile = measure(e.character());
+    e.apply(Command::SetMorph(Morph::Smile, -1000)).unwrap();
+    let frown = measure(e.character());
+    for i in [0, 2] {
+        assert!(
+            smile[i] - neutral[i] > 0.004,
+            "smile {smile:?} neutral {neutral:?}"
+        );
+        assert!(neutral[i] - frown[i] > 0.004, "frown {frown:?}");
+    }
+    assert!((smile[1] - neutral[1]).abs() < 0.001);
+    assert!((frown[1] - neutral[1]).abs() < 0.001);
+    assert!(formwright_geometry::rigged_character_glb(e.character()).is_some());
+}

@@ -336,3 +336,32 @@ test('pose mirror and reset are atomic working-shape edits',async({page})=>{
   await changedFrame(page,()=>page.locator('#undo').click());
   expect((await download(page,'#project')).equals(left)).toBe(true);
 });
+
+test('smile and frown update actual face and roundtrip v7 without losing old canonical project',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#morph-16').press('End'));
+  const smile=await canvas.screenshot({path:info.outputPath('smile.png')});
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(92);
+  expect(saved.subarray(0,8).toString()).toBe('FWRIGHT7');
+  expect(saved.readInt16LE(40)).toBe(1000);
+  await writeFile(info.outputPath('smile-v7.formwright'),saved);
+  await writeFile(info.outputPath('smile-v7.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('smile-v7-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>page.locator('#morph-16').press('Home'));
+  const frown=await canvas.screenshot({path:info.outputPath('frown.png')});
+  expect(smile.equals(frown)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#morph-16')).toHaveValue('1000');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'legacy.formwright',mimeType:'application/octet-stream',buffer:initial});
+  await expect(page.locator('#morph-16')).toHaveValue('0');
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+});

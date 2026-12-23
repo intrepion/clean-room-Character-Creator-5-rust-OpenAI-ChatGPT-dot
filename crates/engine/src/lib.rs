@@ -8,6 +8,8 @@ const MAGIC_FULL_POSE: &[u8; 8] = b"FWRIGHT3";
 const MAGIC_FINGERS: &[u8; 8] = b"FWRIGHT5";
 const MAGIC_DISTAL: &[u8; 8] = b"FWRIGHT4";
 const MAGIC_EXTENDED: &[u8; 8] = b"FWRIGHT6";
+const MAGIC_EXPRESSION: &[u8; 8] = b"FWRIGHT7";
+const V6_MORPHS: usize = 16;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
@@ -16,6 +18,7 @@ pub const PROJECT_V2_BYTES: usize = PROJECT_V1_BYTES + 10;
 pub const PROJECT_V3_BYTES: usize = PROJECT_V1_BYTES + 20;
 pub const PROJECT_V4_BYTES: usize = PROJECT_V1_BYTES + 30;
 pub const PROJECT_V5_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
+pub const PROJECT_V6_BYTES: usize = PROJECT_V5_BYTES + 2 * (V6_MORPHS - LEGACY_MORPHS);
 pub const PROJECT_BYTES: usize = PROJECT_V5_BYTES + 2 * (Morph::ALL.len() - LEGACY_MORPHS);
 
 #[repr(u8)]
@@ -37,9 +40,10 @@ pub enum Morph {
     MouthWidth,
     EarProjection,
     EyeOpening,
+    Smile,
 }
 impl Morph {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -56,6 +60,7 @@ impl Morph {
         Self::MouthWidth,
         Self::EarProjection,
         Self::EyeOpening,
+        Self::Smile,
     ];
 }
 /// Original starting shapes; appearance and pose are deliberately independent.
@@ -74,13 +79,14 @@ impl ProportionPreset {
             Self::Balanced => [0; Morph::ALL.len()],
             Self::Longline => [
                 400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
-                -200, 100,
+                -200, 100, 0,
             ],
             Self::Broad => [
-                100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200, -100,
+                100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200,
+                -100, 0,
             ],
             Self::Compact => [
-                -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200,
+                -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200, 0,
             ],
         }
     }
@@ -243,31 +249,35 @@ impl Character {
             0
         }
     }
-    fn extended_morphs(&self) -> bool {
-        self.morphs[LEGACY_MORPHS..].iter().any(|&v| v != 0)
+    fn morph_count(&self) -> usize {
+        if self.morph(Morph::Smile) != 0 {
+            Morph::ALL.len()
+        } else if self.morphs[LEGACY_MORPHS..V6_MORPHS]
+            .iter()
+            .any(|&v| v != 0)
+        {
+            V6_MORPHS
+        } else {
+            LEGACY_MORPHS
+        }
     }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
-        let extended = self.extended_morphs();
-        let count = if extended {
+        let morph_count = self.morph_count();
+        let count = if morph_count > LEGACY_MORPHS {
             Joint::ALL.len()
         } else {
             self.pose_count()
         };
-        let morph_count = if extended {
-            Morph::ALL.len()
-        } else {
-            LEGACY_MORPHS
-        };
-        let magic = if extended {
-            MAGIC_EXTENDED
-        } else {
-            match count {
+        let magic = match morph_count {
+            V6_MORPHS => MAGIC_EXTENDED,
+            LEGACY_MORPHS => match count {
                 19 => MAGIC_FINGERS,
                 15 => MAGIC_DISTAL,
                 10 => MAGIC_FULL_POSE,
                 5 => MAGIC_POSED,
                 _ => MAGIC,
-            }
+            },
+            _ => MAGIC_EXPRESSION,
         };
         magic
             .iter()
@@ -293,7 +303,10 @@ impl Character {
             PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => (10, LEGACY_MORPHS),
             PROJECT_V4_BYTES if &bytes[..8] == MAGIC_DISTAL => (15, LEGACY_MORPHS),
             PROJECT_V5_BYTES if &bytes[..8] == MAGIC_FINGERS => (19, LEGACY_MORPHS),
-            PROJECT_BYTES if &bytes[..8] == MAGIC_EXTENDED => (Joint::ALL.len(), Morph::ALL.len()),
+            PROJECT_V6_BYTES if &bytes[..8] == MAGIC_EXTENDED => (Joint::ALL.len(), V6_MORPHS),
+            PROJECT_BYTES if &bytes[..8] == MAGIC_EXPRESSION => {
+                (Joint::ALL.len(), Morph::ALL.len())
+            }
             _ => return Err(Error::InvalidFile),
         };
         let payload_end = bytes.len() - 8;
@@ -335,13 +348,12 @@ impl Character {
                     .map_err(|_| Error::InvalidFile)?;
             }
         }
-        // v6 requires an actual extended field; v1-v5 retain their minimal
-        // canonical pose spelling. Resetting added morphs emits legacy bytes.
-        if morph_count == Morph::ALL.len() {
-            if !character.extended_morphs() {
-                return Err(Error::InvalidFile);
-            }
-        } else if character.pose_count() != posed {
+        // Every appended morph version requires a nonzero field in that
+        // version; older project encodings keep their minimal pose spelling.
+        if character.morph_count() != morph_count {
+            return Err(Error::InvalidFile);
+        }
+        if morph_count == LEGACY_MORPHS && character.pose_count() != posed {
             return Err(Error::InvalidFile);
         }
         Ok(character)

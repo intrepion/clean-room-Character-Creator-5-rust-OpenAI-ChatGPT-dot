@@ -136,6 +136,17 @@ import Foundation
         precondition(pose.poseTool(1)==1 && pose.save()==poseInitial)
         precondition(pose.undo()==1 && pose.save()==poseRight)
         precondition(pose.undo()==1 && pose.save()==poseLeft)
+        let face=NativeModel()
+        let faceNeutral=face.export(0)!
+        precondition(face.set(0,16,1000)==1)
+        let smile=face.export(0)!
+        precondition(smile.count==92 && smile.prefix(8)==Data("FWRIGHT7".utf8))
+        precondition(second.restore(smile) && second.export(0)==smile)
+        try smile.write(to:dir.appendingPathComponent("swift-smile.formwright"))
+        try face.export(1)!.write(to:dir.appendingPathComponent("swift-smile.glb"))
+        try face.export(2)!.write(to:dir.appendingPathComponent("swift-smile-rigged.glb"))
+        try face.preview()!.data.write(to:dir.appendingPathComponent("swift-smile.preview"))
+        precondition(face.undo()==1 && face.export(0)==faceNeutral)
         print("Swift native host smoke passed")
     }
 }
