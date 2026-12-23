@@ -15,28 +15,28 @@ struct Style {
 }
 const STYLES: [Style; 4] = [
     Style {
-        front: 1.703,
+        front: 1.723,
         back: 1.625,
         volume: 0.012,
         flow: 0.5,
         color: [0.025, 0.019, 0.015],
     },
     Style {
-        front: 1.703,
+        front: 1.710,
         back: 1.600,
         volume: 0.022,
         flow: -0.9,
         color: [0.16, 0.073, 0.035],
     },
     Style {
-        front: 1.695,
+        front: 1.701,
         back: 1.582,
         volume: 0.021,
         flow: 0.9,
         color: [0.28, 0.083, 0.033],
     },
     Style {
-        front: 1.720,
+        front: 1.737,
         back: 1.635,
         volume: 0.008,
         flow: -0.3,
@@ -51,12 +51,20 @@ pub(crate) fn brow_color(character: &Character) -> [f32; 3] {
 fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let front = (z / (x.abs() + z.abs() + 0.01)).clamp(-1., 1.);
     let temple = 0.009 * (1. - front.abs());
+    // Shorter styles reveal more forehead and curve upward around the
+    // frontal temple corners. Longer swept styles retain a lower fringe.
+    let front_blend = ((front - 0.15) / 0.55).clamp(0., 1.);
+    let recession = (0.056 - style.volume)
+        * g(x.abs(), 0.055, 0.021)
+        * front_blend.powi(2)
+        * (3. - 2. * front_blend);
     // Lift the side hairline around the authored ear helix, fading
     // smoothly into the nape and temple.
     let ear_notch = g(z, -0.018, 0.036) * g(x.abs(), 0.092, 0.050);
     let baseline = style.back
         + (style.front - style.back) * (front + 1.) * 0.5
         + temple
+        + recession
         + 0.006 * style.flow * x / 0.09;
     baseline + (1.705 - baseline).max(0.) * ear_notch
 }
