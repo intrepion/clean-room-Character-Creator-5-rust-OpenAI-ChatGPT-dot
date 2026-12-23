@@ -76,3 +76,25 @@ Kotlin. All six GLBs independently validate; all 207 previous host
 artifacts remain byte-identical. ABI coverage is 163/163 lines and
 40/40 branches, preview 57/57 and 30/30. Native mobile menu integration
 and actual device runtime verification remain pending.
+
+## Mobile editor menu
+
+The iOS and Android app sources add a clearly labeled Face… menu to
+the existing body-preset row. The menu offers the same four structural
+face shapes and uses the shared session operation; the original
+Base/Tall/Broad/Compact shortcuts are retained. No extra tool row
+reduces the viewport, and the controls have a descriptive accessibility
+label. Swift app source parsing passes. The prior Swift/Kotlin host
+tests validate the exact selected indices, but Apple/Android SDK app
+builds, touch menus and physical-device rendering are still pending.
+
+After updating Narrow to the verified cross-platform setting, the final
+Swift and Kotlin host workflows both passed. Each of the three non-neutral
+projects is byte-exact with its browser counterpart, the unchanged
+cross-platform static comparator passes all three, and all six native
+GLBs validate without errors or warnings. Every one of the 207 prior
+project, GLB, preview and camera files remained byte-exact.
+
+The integrated tree with the inherited transactional save protections
+also passed 53 browser checks at each hosting path. All 150 corresponding
+direct project and GLB outputs were byte-identical.

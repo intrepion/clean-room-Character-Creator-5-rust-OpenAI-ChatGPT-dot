@@ -87,6 +87,19 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 if let self { changed(session.preset(UInt32(index))) }
             }
         })
+        var facePresetConfig=UIButton.Configuration.tinted()
+        facePresetConfig.title="Face…"
+        let facePresets=UIButton(configuration:facePresetConfig)
+        facePresets.accessibilityIdentifier="face-presets"
+        facePresets.accessibilityLabel="Face starting shapes"
+        facePresets.menu=UIMenu(title:"Face starting shapes",children:
+            ["Neutral face","Soft","Angular","Narrow"].enumerated().map { index,title in
+                UIAction(title:title) { [weak self] _ in
+                    if let self { changed(session.facePreset(UInt32(index))) }
+                }
+            })
+        facePresets.showsMenuAsPrimaryAction=true
+        presets.addArrangedSubview(facePresets)
         presets.distribution = .fillEqually
         let framing=UIStackView(arrangedSubviews:[
             button("Body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },
