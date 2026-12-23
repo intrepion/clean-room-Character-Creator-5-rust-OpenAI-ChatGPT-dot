@@ -21,6 +21,7 @@ const MAGIC_NECK_WIDTH: &[u8; 8] = b"FWRIGHTG";
 const MAGIC_ARM_GIRTH: &[u8; 8] = b"FWRIGHTH";
 const MAGIC_FOREARM_TWIST: &[u8; 8] = b"FWRIGHTI";
 const MAGIC_HIP_ABDUCTION: &[u8; 8] = b"FWRIGHTJ";
+const MAGIC_THIGH_GIRTH: &[u8; 8] = b"FWRIGHTK";
 const LEGACY_JOINTS: usize = 19;
 const V14_JOINTS: usize = 21;
 const V18_JOINTS: usize = 23;
@@ -34,6 +35,7 @@ const V11_MORPHS: usize = 20;
 const V13_MORPHS: usize = 21;
 const V15_MORPHS: usize = 22;
 const V16_MORPHS: usize = 23;
+const V17_MORPHS: usize = 24;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
@@ -55,7 +57,8 @@ pub const PROJECT_V15_BYTES: usize = PROJECT_V14_BYTES + 2;
 pub const PROJECT_V16_BYTES: usize = PROJECT_V15_BYTES + 2;
 pub const PROJECT_V17_BYTES: usize = PROJECT_V16_BYTES + 2;
 pub const PROJECT_V18_BYTES: usize = PROJECT_V17_BYTES + 4;
-pub const PROJECT_BYTES: usize = PROJECT_V18_BYTES + 4;
+pub const PROJECT_V19_BYTES: usize = PROJECT_V18_BYTES + 4;
+pub const PROJECT_BYTES: usize = PROJECT_V19_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,6 +87,7 @@ pub enum Morph {
     LidClosure,
     NeckWidth,
     UpperArmGirth,
+    ThighGirth,
 }
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,7 +108,8 @@ impl Morph {
             | Self::ArmLength
             | Self::ChestDepth
             | Self::NeckWidth
-            | Self::UpperArmGirth => ShapeRegion::Body,
+            | Self::UpperArmGirth
+            | Self::ThighGirth => ShapeRegion::Body,
             Self::HeadWidth
             | Self::JawWidth
             | Self::NoseWidth
@@ -121,7 +126,7 @@ impl Morph {
             | Self::LidClosure => ShapeRegion::Face,
         }
     }
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -146,6 +151,7 @@ impl Morph {
         Self::LidClosure,
         Self::NeckWidth,
         Self::UpperArmGirth,
+        Self::ThighGirth,
     ];
 }
 /// Original starting shapes; appearance and pose are deliberately independent.
@@ -164,15 +170,15 @@ impl ProportionPreset {
             Self::Balanced => [0; Morph::ALL.len()],
             Self::Longline => [
                 400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
-                -200, 100, 0, 0, 0, 0, 0, 0, 0, 0,
+                -200, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             ],
             Self::Broad => [
                 100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200,
-                -100, 0, 0, 0, 0, 0, 0, 0, 0,
+                -100, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             ],
             Self::Compact => [
                 -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200, 0,
-                0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
             ],
         }
     }
@@ -379,6 +385,7 @@ impl Character {
             || self.morph(Morph::LidClosure) != 0
             || self.morph(Morph::NeckWidth) != 0
             || self.morph(Morph::UpperArmGirth) != 0
+            || self.morph(Morph::ThighGirth) != 0
             || self.appearance(Appearance::TopColor) != 0
             || self.appearance(Appearance::BottomColor) != 0
         {
@@ -394,8 +401,10 @@ impl Character {
         }
     }
     fn morph_count(&self) -> usize {
-        if self.pose_count() > V14_JOINTS || self.morph(Morph::UpperArmGirth) != 0 {
+        if self.morph(Morph::ThighGirth) != 0 {
             Morph::ALL.len()
+        } else if self.pose_count() > V14_JOINTS || self.morph(Morph::UpperArmGirth) != 0 {
+            V17_MORPHS
         } else if self.morph(Morph::NeckWidth) != 0 {
             V16_MORPHS
         } else if self.morph(Morph::LidClosure) != 0 {
@@ -422,7 +431,9 @@ impl Character {
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
         let morph_count = self.morph_count();
         let pose_count = self.pose_count();
-        let count = if pose_count > V14_JOINTS {
+        let count = if morph_count > V17_MORPHS {
+            Joint::ALL.len()
+        } else if pose_count > V14_JOINTS {
             pose_count
         } else if morph_count > V13_MORPHS || self.pose_count() > LEGACY_JOINTS {
             V14_JOINTS
@@ -432,7 +443,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if count > V18_JOINTS {
+        let magic = if morph_count > V17_MORPHS {
+            MAGIC_THIGH_GIRTH
+        } else if count > V18_JOINTS {
             MAGIC_HIP_ABDUCTION
         } else if count > V14_JOINTS {
             MAGIC_FOREARM_TWIST
@@ -535,12 +548,15 @@ impl Character {
                 (V14_JOINTS, V16_MORPHS, Appearance::ALL.len())
             }
             PROJECT_V17_BYTES if &bytes[..8] == MAGIC_ARM_GIRTH => {
-                (V14_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
+                (V14_JOINTS, V17_MORPHS, Appearance::ALL.len())
             }
             PROJECT_V18_BYTES if &bytes[..8] == MAGIC_FOREARM_TWIST => {
-                (V18_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
+                (V18_JOINTS, V17_MORPHS, Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_HIP_ABDUCTION => {
+            PROJECT_V19_BYTES if &bytes[..8] == MAGIC_HIP_ABDUCTION => {
+                (Joint::ALL.len(), V17_MORPHS, Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_THIGH_GIRTH => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
@@ -593,7 +609,7 @@ impl Character {
         }
         if (morph_count == LEGACY_MORPHS
             || (posed > LEGACY_JOINTS && morph_count <= V13_MORPHS)
-            || posed > V14_JOINTS)
+            || (posed > V14_JOINTS && morph_count <= V17_MORPHS))
             && character.pose_count() != posed
         {
             return Err(Error::InvalidFile);

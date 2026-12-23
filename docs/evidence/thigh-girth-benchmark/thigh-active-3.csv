@@ -1,0 +1,7 @@
+fixture,operation,samples,median_ns,p95_ns
+common-no-thigh,scene,120,5316963,5401213
+common-no-thigh,static_glb,120,5959297,6050756
+common-no-thigh,rigged_glb,120,5435422,5467629
+common-thigh,scene,120,5314880,5334796
+common-thigh,static_glb,120,5887880,5920630
+common-thigh,rigged_glb,120,5231379,5264838

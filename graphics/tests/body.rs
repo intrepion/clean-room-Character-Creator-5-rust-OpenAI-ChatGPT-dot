@@ -659,3 +659,122 @@ fn upper_arm_girth_follows_fitted_sleeves_and_pose_without_moving_other_parts() 
         );
     }
 }
+
+#[test]
+fn thigh_girth_changes_only_proximal_leg_shape_without_crossing_midline() {
+    let neutral = standing_body(&Character::default());
+    let edit = |amount| {
+        let mut e = Editor::default();
+        e.apply(Command::SetMorph(Morph::ThighGirth, amount))
+            .unwrap();
+        standing_body(e.character())
+    };
+    let narrow = edit(-1000);
+    let broad = edit(1000);
+    let v = 0.710f32 / 1.8;
+    for sign in [-1., 1.] {
+        let depth = |m: &formwright_geometry::Mesh| {
+            let mut lo = f32::INFINITY;
+            let mut hi = f32::NEG_INFINITY;
+            for (p, uv) in m.positions.iter().zip(&m.uvs) {
+                if uv[1] == v && sign * p[0] > 0. {
+                    lo = lo.min(p[2]);
+                    hi = hi.max(p[2]);
+                }
+            }
+            hi - lo
+        };
+        let (a, b, c) = (depth(&narrow), depth(&neutral), depth(&broad));
+        assert!(a < b * 0.80 && c > b * 1.20, "{a} {b} {c}");
+    }
+    for (i, (p, uv)) in neutral.positions.iter().zip(&neutral.uvs).enumerate() {
+        if !(0.560 / 1.8..0.840 / 1.8).contains(&uv[1]) {
+            assert_eq!(*p, narrow.positions[i], "unrelated point {i}");
+            assert_eq!(*p, broad.positions[i], "unrelated point {i}");
+        } else if p[0] != 0. {
+            assert_eq!(
+                p[0].is_sign_positive(),
+                broad.positions[i][0].is_sign_positive()
+            );
+            assert_eq!(p[1], broad.positions[i][1]);
+        }
+    }
+    for m in [&narrow, &broad] {
+        assert_eq!(neutral.indices, m.indices);
+        assert_eq!(neutral.uvs, m.uvs);
+        validate(m);
+    }
+}
+
+#[test]
+fn thigh_girth_follows_fitted_trousers_with_combined_body_and_pose_edits() {
+    use formwright_engine::{Appearance, Joint};
+    for outfit in [0, 1, 2] {
+        let mut e = Editor::default();
+        for cmd in [
+            Command::SetAppearance(Appearance::Outfit, outfit),
+            Command::SetMorph(Morph::BodyMass, 1000),
+            Command::SetMorph(Morph::HipWidth, -1000),
+            Command::SetMorph(Morph::LegLength, 400),
+            Command::SetJoint(Joint::LeftHipAbduction, 200),
+            Command::SetJoint(Joint::RightKneeBend, 450),
+        ] {
+            e.apply(cmd).unwrap();
+        }
+        let before = formwright_geometry::character_scene(e.character()).unwrap();
+        let old_glb = formwright_geometry::character_glb(e.character()).unwrap();
+        for amount in [-1000, 1000] {
+            e.apply(Command::SetMorph(Morph::ThighGirth, amount))
+                .unwrap();
+            let after = formwright_geometry::character_scene(e.character()).unwrap();
+            for (a, b) in before.parts.iter().zip(&after.parts) {
+                assert_eq!(a.material.name, b.material.name);
+                assert_eq!(a.mesh.indices, b.mesh.indices);
+                if a.material.name == "Skin palette" || a.material.name == "Fitted bottoms" {
+                    assert_ne!(a.mesh.positions, b.mesh.positions, "{}", a.material.name);
+                } else {
+                    assert_eq!(a.mesh.positions, b.mesh.positions, "{}", a.material.name);
+                }
+                assert!(b.mesh.positions.iter().flatten().all(|x| x.is_finite()));
+            }
+        }
+        e.apply(Command::SetMorph(Morph::ThighGirth, 0)).unwrap();
+        assert_eq!(
+            formwright_geometry::character_glb(e.character()).unwrap(),
+            old_glb
+        );
+    }
+}
+
+#[test]
+fn thigh_girth_keeps_medial_clearance_at_combined_extreme_proportions() {
+    let mut e = Editor::default();
+    for hip in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::HipWidth, hip)).unwrap();
+        for mass in [-1000, 1000] {
+            e.apply(Command::SetMorph(Morph::BodyMass, mass)).unwrap();
+            for length in [-1000, 1000] {
+                e.apply(Command::SetMorph(Morph::LegLength, length))
+                    .unwrap();
+                e.apply(Command::SetMorph(Morph::ThighGirth, 0)).unwrap();
+                let neutral = standing_body(e.character());
+                for girth in [-1000, 1000] {
+                    e.apply(Command::SetMorph(Morph::ThighGirth, girth))
+                        .unwrap();
+                    let edited = standing_body(e.character());
+                    for (i, (a, uv)) in neutral.positions.iter().zip(&neutral.uvs).enumerate() {
+                        if [0.79f32 / 1.8, 0.71 / 1.8, 0.63 / 1.8].contains(&uv[1]) {
+                            let b = edited.positions[i];
+                            assert!(
+                                a[0] * b[0] > 0. && b[0].abs() > 0.004,
+                                "hip={hip} mass={mass} length={length} girth={girth} point={b:?}"
+                            );
+                            assert_eq!(a[1], b[1]);
+                        }
+                    }
+                    validate(&edited);
+                }
+            }
+        }
+    }
+}

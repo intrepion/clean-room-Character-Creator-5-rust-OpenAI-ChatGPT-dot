@@ -80,6 +80,16 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--thigh"] {
+        let mut editor = Editor::new(project(false));
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        run("common-no-thigh", editor.character());
+        editor
+            .apply(Command::SetMorph(Morph::ThighGirth, 1000))
+            .unwrap();
+        run("common-thigh", editor.character());
+        return;
+    }
     if args.as_slice() == ["--hip"] {
         let mut editor = Editor::new(project(false));
         println!("fixture,operation,samples,median_ns,p95_ns");
@@ -200,7 +210,7 @@ fn main() {
         [flag] if flag == "--common" => true,
         _ => {
             eprintln!(
-                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck|--twist|--hip]"
+                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck|--twist|--hip|--thigh]"
             );
             std::process::exit(2);
         }

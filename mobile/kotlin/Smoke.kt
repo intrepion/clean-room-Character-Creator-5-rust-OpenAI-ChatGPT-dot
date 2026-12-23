@@ -226,11 +226,24 @@ fun main(args: Array<String>) {
         check(hip.set(2,23,-150)==1 && hip.poseTool(0)==1 && hip.get(2,23)==450 && hip.get(2,24)==-150)
         check(hip.poseTool(1)==1 && hip.save().contentEquals(original) && hip.preview.data()==originalPreview)
     }
+    StudioSession().use { thigh ->
+        val original=thigh.save(); val originalPreview=thigh.preview.data()
+        check(thigh.set(0,24,1000)==1)
+        val saved=thigh.save()
+        check(saved.size==123 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTK" && thigh.preview.data()!=originalPreview)
+        File(args[0],"kotlin-thigh.formwright").writeBytes(saved)
+        File(args[0],"kotlin-thigh.glb").writeBytes(thigh.export(1)!!)
+        File(args[0],"kotlin-thigh-rigged.glb").writeBytes(thigh.export(2)!!)
+        val packet=thigh.preview.data()
+        File(args[0],"kotlin-thigh.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(thigh.open(saved) && thigh.get(0,24)==1000)
+        check(thigh.set(0,24,0)==1 && thigh.save().contentEquals(original) && thigh.preview.data()==originalPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview
-        check((0 until 24).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23))
-        check((0 until 24).count { regions.morphRegion(it)==1 }==14)
+        check((0 until 25).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23,24))
+        check((0 until 25).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->

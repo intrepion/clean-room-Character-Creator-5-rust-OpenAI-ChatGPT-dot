@@ -79,6 +79,7 @@ fn leg(
     let hip = 1.0 + 0.16 * morph(character, Morph::HipWidth);
     let mass = 1.0 + 0.12 * morph(character, Morph::BodyMass);
     let height = 1.0 + 0.10 * morph(character, Morph::Height);
+    let girth = morph(character, Morph::ThighGirth);
     let center_x = sign * 0.086 * hip;
     let angles: Vec<_> = boundary
         .iter()
@@ -95,6 +96,14 @@ fn leg(
     let phase = if sign < 0. { PI / 4. } else { -3. * PI / 4. };
     let front_start = if sign < 0. { 52 } else { 24 };
     for (row, [y, cx, rx, rz, cz]) in LEG.into_iter().enumerate() {
+        // Preserve the hip seam and knee rings; the widest change is
+        // centered on the thigh. Limit expansion on the medial side so
+        // a fuller thigh remains separate from its opposite leg.
+        let thigh = if girth != 0. && (0.56..0.84).contains(&y) {
+            girth * (PI * (y - 0.56) / 0.28).sin().powi(2)
+        } else {
+            0.
+        };
         let mut next = Vec::with_capacity(count);
         for (j, a) in angles.iter().enumerate() {
             let target = phase + TAU * j as f32 / count as f32;
@@ -129,6 +138,15 @@ fn leg(
                     0.
                 };
                 (rx * mass * hip * c, cz + rz * mass * s + relief)
+            };
+            let (dx, z) = if thigh == 0. {
+                (dx, z)
+            } else {
+                let side_weight = 0.6 + 0.4 * c * sign;
+                (
+                    dx * (1. + 0.18 * thigh * side_weight),
+                    cz + (z - cz) * (1. + 0.26 * thigh),
+                )
             };
             let x = sign * cx * hip + dx;
             let nominal_y = if row == 11 && front <= 21 { 0.043 } else { y };
