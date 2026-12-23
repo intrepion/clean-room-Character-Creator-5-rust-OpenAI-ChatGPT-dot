@@ -32,8 +32,13 @@ def intersection_area(a,b):
 
 
 def audit(path):
-    doc,data=load(path);primitive,=doc['meshes'][0]['primitives'];
-    assert doc['asset']['generator']=='Formwright experimental paint cage atlas'
+    doc,data=load(path)
+    generator=doc['asset']['generator']
+    if generator=='Formwright experimental paint cage atlas':
+        primitive,=doc['meshes'][0]['primitives']
+    elif generator=='Formwright experimental character skin atlas':
+        primitive=doc['meshes'][0]['primitives'][0]
+    else:raise ValueError('not an original experimental paint atlas')
     _,raw=accessor(doc,data,primitive['attributes']['TEXCOORD_0']);uv=np.frombuffer(raw,dtype='<f4').astype(np.float64).reshape(-1,2)
     _,raw=accessor(doc,data,primitive['indices']);indices=np.frombuffer(raw,dtype='<u4').reshape(-1,3);tri=uv[indices]
     assert np.isfinite(uv).all() and uv.min()>=0 and uv.max()<=1
