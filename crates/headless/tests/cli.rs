@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 12 default\n".to_vec(),
+        b"formwright-replay 13 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -489,4 +489,62 @@ fn chest_depth_cli_and_replay_v11() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("chest.formwright")).unwrap(), before);
+}
+
+#[test]
+fn garment_color_cli_and_replay_v12() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "cloth.formwright"]).status.success());
+    let original = fs::read(dir.0.join("cloth.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "cloth.formwright", "top-color", "4"]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "cloth.formwright", "bottom-color", "2"]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(dir.0.join("cloth.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHTC");
+    assert_eq!(bytes.len(), 101);
+    let text = String::from_utf8(run(&dir, &["inspect", "cloth.formwright"]).stdout).unwrap();
+    assert!(text.contains("top-color=4") && text.contains("bottom-color=2"));
+    for v in [11, 12] {
+        fs::write(
+            dir.0.join("cloth.replay"),
+            format!(
+                "formwright-replay {v} default\nappearance top-color 4\nappearance bottom-color 2\n"
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "cloth.replay"]).status.success(),
+            v == 12
+        );
+    }
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "cloth.formwright", "top-color", "0"]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "cloth.formwright", "bottom-color", "0"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(fs::read(dir.0.join("cloth.formwright")).unwrap(), original);
 }

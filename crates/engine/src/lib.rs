@@ -13,7 +13,9 @@ const MAGIC_HAIR_COLOR: &[u8; 8] = b"FWRIGHT8";
 const MAGIC_LIP_FULLNESS: &[u8; 8] = b"FWRIGHT9";
 const MAGIC_ARM_LENGTH: &[u8; 8] = b"FWRIGHTA";
 const MAGIC_CHEST_DEPTH: &[u8; 8] = b"FWRIGHTB";
+const MAGIC_GARMENT_COLOR: &[u8; 8] = b"FWRIGHTC";
 const LEGACY_APPEARANCES: usize = 4;
+const V8_APPEARANCES: usize = 5;
 const V6_MORPHS: usize = 16;
 const V7_MORPHS: usize = 17;
 const V9_MORPHS: usize = 18;
@@ -31,7 +33,8 @@ pub const PROJECT_V7_BYTES: usize = PROJECT_V5_BYTES + 2 * (V7_MORPHS - LEGACY_M
 pub const PROJECT_V8_BYTES: usize = PROJECT_V7_BYTES + 1;
 pub const PROJECT_V9_BYTES: usize = PROJECT_V8_BYTES + 2;
 pub const PROJECT_V10_BYTES: usize = PROJECT_V9_BYTES + 2;
-pub const PROJECT_BYTES: usize = PROJECT_V10_BYTES + 2;
+pub const PROJECT_V11_BYTES: usize = PROJECT_V10_BYTES + 2;
+pub const PROJECT_BYTES: usize = PROJECT_V11_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,14 +152,18 @@ pub enum Appearance {
     Hair,
     Outfit,
     HairColor,
+    TopColor,
+    BottomColor,
 }
 impl Appearance {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Skin,
         Self::Eyes,
         Self::Hair,
         Self::Outfit,
         Self::HairColor,
+        Self::TopColor,
+        Self::BottomColor,
     ];
     pub const fn count(self) -> u8 {
         match self {
@@ -165,6 +172,7 @@ impl Appearance {
             Self::Hair => 4,
             Self::Outfit => 3,
             Self::HairColor => 6,
+            Self::TopColor | Self::BottomColor => 7,
         }
     }
 }
@@ -308,18 +316,22 @@ impl Character {
         }
     }
     fn appearance_count(&self) -> usize {
-        if self.appearance(Appearance::HairColor) != 0
+        if self.appearance(Appearance::TopColor) != 0
+            || self.appearance(Appearance::BottomColor) != 0
+        {
+            Appearance::ALL.len()
+        } else if self.appearance(Appearance::HairColor) != 0
             || self.morph(Morph::LipFullness) != 0
             || self.morph(Morph::ArmLength) != 0
             || self.morph(Morph::ChestDepth) != 0
         {
-            Appearance::ALL.len()
+            V8_APPEARANCES
         } else {
             LEGACY_APPEARANCES
         }
     }
     fn morph_count(&self) -> usize {
-        if self.morph(Morph::ChestDepth) != 0 {
+        if self.morph(Morph::ChestDepth) != 0 || self.appearance_count() > V8_APPEARANCES {
             Morph::ALL.len()
         } else if self.morph(Morph::ArmLength) != 0 {
             V10_MORPHS
@@ -344,7 +356,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if morph_count > V10_MORPHS {
+        let magic = if appearance_count > V8_APPEARANCES {
+            MAGIC_GARMENT_COLOR
+        } else if morph_count > V10_MORPHS {
             MAGIC_CHEST_DEPTH
         } else if morph_count > V9_MORPHS {
             MAGIC_ARM_LENGTH
@@ -404,15 +418,18 @@ impl Character {
                 (Joint::ALL.len(), V7_MORPHS, LEGACY_APPEARANCES)
             }
             PROJECT_V8_BYTES if &bytes[..8] == MAGIC_HAIR_COLOR => {
-                (Joint::ALL.len(), V7_MORPHS, Appearance::ALL.len())
+                (Joint::ALL.len(), V7_MORPHS, V8_APPEARANCES)
             }
             PROJECT_V9_BYTES if &bytes[..8] == MAGIC_LIP_FULLNESS => {
-                (Joint::ALL.len(), V9_MORPHS, Appearance::ALL.len())
+                (Joint::ALL.len(), V9_MORPHS, V8_APPEARANCES)
             }
             PROJECT_V10_BYTES if &bytes[..8] == MAGIC_ARM_LENGTH => {
-                (Joint::ALL.len(), V10_MORPHS, Appearance::ALL.len())
+                (Joint::ALL.len(), V10_MORPHS, V8_APPEARANCES)
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_CHEST_DEPTH => {
+            PROJECT_V11_BYTES if &bytes[..8] == MAGIC_CHEST_DEPTH => {
+                (Joint::ALL.len(), Morph::ALL.len(), V8_APPEARANCES)
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_GARMENT_COLOR => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),

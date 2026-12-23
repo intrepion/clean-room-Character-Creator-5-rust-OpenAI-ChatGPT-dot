@@ -44,6 +44,24 @@ const OUTFITS: [Outfit; 3] = [
     },
 ];
 
+// Muted original studio palette; zero uses the chosen garment's own
+// material color. The same independent choices work for any cut.
+const CLOTH_COLORS: [[f32; 3]; 6] = [
+    [0.040, 0.045, 0.055], // charcoal
+    [0.64, 0.60, 0.52],    // ivory
+    [0.075, 0.17, 0.09],   // moss
+    [0.31, 0.10, 0.055],   // rust
+    [0.045, 0.10, 0.24],   // cobalt
+    [0.40, 0.28, 0.16],    // sand
+];
+fn cloth_color(auto: [f32; 3], selection: u8) -> [f32; 3] {
+    if selection == 0 {
+        auto
+    } else {
+        CLOTH_COLORS[selection as usize - 1]
+    }
+}
+
 type Cuts = BTreeMap<(u32, u32), Vec<f32>>;
 
 // Original matte fabric detail on the neutral atlas. A folded edge
@@ -194,7 +212,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
                 mesh: top,
                 material: Material {
                     name: "Fitted top",
-                    color: outfit.top,
+                    color: cloth_color(outfit.top, character.appearance(Appearance::TopColor)),
                     roughness: 0.9,
                 },
             },
@@ -203,7 +221,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
                 mesh: pants,
                 material: Material {
                     name: "Fitted bottoms",
-                    color: outfit.pants,
+                    color: cloth_color(outfit.pants, character.appearance(Appearance::BottomColor)),
                     roughness: 0.92,
                 },
             },

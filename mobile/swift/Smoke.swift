@@ -89,6 +89,18 @@ import Foundation
         precondition(chest.open(chestSaved) && chest.get(0,19)==1000)
         precondition(chest.set(0,19,0)==1 && chest.save()==v10Chest)
         precondition(chest.set(0,18,0)==1 && chest.save()==originalChest)
+        let colors=StudioSession()
+        let originalColors=colors.save()
+        precondition(colors.set(1,5,4)==1 && colors.text(1,5)=="Rust")
+        precondition(colors.set(1,6,2)==1 && colors.text(1,6)=="Ivory")
+        let colorSaved=colors.save()
+        precondition(colorSaved.count==101 && colorSaved.prefix(8)==Data("FWRIGHTC".utf8))
+        try colorSaved.write(to:dir.appendingPathComponent("swift-colors.formwright"))
+        try colors.export(1)!.write(to:dir.appendingPathComponent("swift-colors.glb"))
+        try colors.export(2)!.write(to:dir.appendingPathComponent("swift-colors-rigged.glb"))
+        try colors.preview.data.write(to:dir.appendingPathComponent("swift-colors.preview"))
+        precondition(colors.open(colorSaved) && colors.get(1,5)==4 && colors.get(1,6)==2)
+        precondition(colors.set(1,5,0)==1 && colors.set(1,6,0)==1 && colors.save()==originalColors)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
         let bodyIndices=(0..<20).filter { regions.morphRegion(UInt32($0))==0 }

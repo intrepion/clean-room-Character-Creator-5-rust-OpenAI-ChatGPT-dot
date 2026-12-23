@@ -620,3 +620,57 @@ fn authored_shape_regions_are_complete_and_stable() {
         12
     );
 }
+
+#[test]
+fn independent_garment_colors_v12_preserve_old_canonical_projects() {
+    let mut e = Editor::default();
+    let neutral = e.character().encode();
+    e.apply(Command::SetMorph(Morph::ChestDepth, 650)).unwrap();
+    let v11 = e.character().encode();
+    assert_eq!(&v11[..8], b"FWRIGHTB");
+    for (field, value) in [(Appearance::TopColor, 4), (Appearance::BottomColor, 2)] {
+        assert!(e.apply(Command::SetAppearance(field, value)).unwrap());
+        assert!(
+            e.apply(Command::SetAppearance(field, field.count()))
+                .is_err()
+        );
+    }
+    let v12 = e.character().encode();
+    assert_eq!(&v12[..8], b"FWRIGHTC");
+    assert_eq!(v12.len(), 101);
+    assert_eq!(v12[53], 4);
+    assert_eq!(v12[54], 2);
+    assert_eq!(Character::decode(&v12), Ok(e.character().clone()));
+    let mut incorrect_magic = v12.clone();
+    incorrect_magic[7] = b'D';
+    assert!(Character::decode(&incorrect_magic).is_err());
+    assert!(e.undo());
+    assert_eq!(e.character().appearance(Appearance::TopColor), 4);
+    assert_eq!(e.character().appearance(Appearance::BottomColor), 0);
+    assert!(e.redo());
+    assert_eq!(e.character().encode(), v12);
+    for (top, bottom) in [(0, 0), (7, 2), (4, 7)] {
+        let mut invalid = v12.clone();
+        invalid[53] = top;
+        invalid[54] = bottom;
+        let n = invalid.len() - 8;
+        let hash = invalid[..n].iter().fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+        invalid[n..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Character::decode(&invalid).is_err());
+    }
+    e.apply(Command::SetAppearance(Appearance::TopColor, 0))
+        .unwrap();
+    e.apply(Command::SetAppearance(Appearance::BottomColor, 0))
+        .unwrap();
+    assert_eq!(e.character().encode(), v11);
+    e.apply(Command::SetMorph(Morph::ChestDepth, 0)).unwrap();
+    assert_eq!(e.character().encode(), neutral);
+    for original in [neutral, v11] {
+        let c = Character::decode(&original).unwrap();
+        assert_eq!(c.appearance(Appearance::TopColor), 0);
+        assert_eq!(c.appearance(Appearance::BottomColor), 0);
+        assert_eq!(c.encode(), original);
+    }
+}

@@ -99,6 +99,20 @@ fun main(args: Array<String>) {
         check(chest.set(0,19,0)==1 && chest.save().contentEquals(v10))
         check(chest.set(0,18,0)==1 && chest.save().contentEquals(original))
     }
+    StudioSession().use { colors ->
+        val original=colors.save()
+        check(colors.set(1,5,4)==1 && colors.text(1,5)=="Rust")
+        check(colors.set(1,6,2)==1 && colors.text(1,6)=="Ivory")
+        val saved=colors.save()
+        check(saved.size==101 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTC")
+        File(args[0],"kotlin-colors.formwright").writeBytes(saved)
+        File(args[0],"kotlin-colors.glb").writeBytes(colors.export(1)!!)
+        File(args[0],"kotlin-colors-rigged.glb").writeBytes(colors.export(2)!!)
+        val packet=colors.preview.data()
+        File(args[0],"kotlin-colors.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(colors.open(saved) && colors.get(1,5)==4 && colors.get(1,6)==2)
+        check(colors.set(1,5,0)==1 && colors.set(1,6,0)==1 && colors.save().contentEquals(original))
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview

@@ -46,6 +46,8 @@ function update(text?:string){
   field<HTMLSelectElement>('hair').value=String(model.appearance(2));
   field<HTMLSelectElement>('outfit').value=String(model.appearance(3));
   field<HTMLSelectElement>('hair-color').value=String(model.appearance(4));
+  field<HTMLSelectElement>('top-color').value=String(model.appearance(5));
+  field<HTMLSelectElement>('bottom-color').value=String(model.appearance(6));
   if(dirty())window.addEventListener('beforeunload',preventLoss);
   else window.removeEventListener('beforeunload',preventLoss);
   const comparing=model.is_comparing();
@@ -193,7 +195,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93&&file.size!==95&&file.size!==97&&file.size!==99)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92-, 93-, 95-, 97- or 99-byte Formwright project');
+    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93&&file.size!==95&&file.size!==97&&file.size!==99&&file.size!==101)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92-, 93-, 95-, 97-, 99- or 101-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -267,7 +269,7 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reset-joint]')){
     button.addEventListener('click',()=>{model.set_joint(Number(button.dataset.resetJoint),0);update();});
   }
-  for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3],['hair-color',4]] as const){
+  for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3],['hair-color',4],['top-color',5],['bottom-color',6]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});
   }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){

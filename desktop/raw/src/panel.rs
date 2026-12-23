@@ -181,12 +181,15 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
         );
     }
     f(Rect::new(8., 672., 208., 30.), Command::ExportRigged);
+    for (x, appearance) in [
+        (8., Appearance::Skin),
+        (62., Appearance::TopColor),
+        (114., Appearance::Eyes),
+        (166., Appearance::BottomColor),
+    ] {
+        f(Rect::new(x, 358., 50., 30.), Command::Cycle(appearance));
+    }
     for (y, left, right) in [
-        (
-            358.,
-            Command::Cycle(Appearance::Skin),
-            Command::Cycle(Appearance::Eyes),
-        ),
         (396., Command::Undo, Command::Redo),
         (430., Command::Save, Command::Export),
         (464., Command::Zoom(-1), Command::Zoom(1)),
@@ -354,9 +357,16 @@ impl Canvas<'_> {
     }
     fn text(&mut self, x: f32, y: f32, s: &str, scale: f32, c: [f32; 3], max: usize) {
         for (i, ch) in s.chars().take(max).enumerate() {
-            for (row, bits) in glyph(ch.to_ascii_uppercase()).into_iter().enumerate() {
-                // Adjacent set pixels form one rectangle with exactly the
-                // same coverage, keeping the expanded pose panel bounded.
+            let rows = glyph(ch.to_ascii_uppercase());
+            let mut row = 0;
+            while row < rows.len() {
+                let bits = rows[row];
+                let mut end = row + 1;
+                while end < rows.len() && rows[end] == bits {
+                    end += 1;
+                }
+                // Merge identical adjacent rows and contiguous set pixels
+                // without changing their covered area or color.
                 let mut col = 0;
                 while col < 5 {
                     if bits & (16 >> col) == 0 {
@@ -373,11 +383,12 @@ impl Canvas<'_> {
                             x + (i * 6 + first) as f32 * scale,
                             y + row as f32 * scale,
                             (col - first) as f32 * scale,
-                            scale,
+                            (end - row) as f32 * scale,
                         ),
                         c,
                     );
                 }
+                row = end;
             }
         }
     }
@@ -508,6 +519,23 @@ pub fn build(
                         6,
                     );
                 }
+                Command::Cycle(kind @ (Appearance::TopColor | Appearance::BottomColor)) => {
+                    let value = session.character().appearance(kind) as usize;
+                    let label = if kind == Appearance::TopColor {
+                        "TOP"
+                    } else {
+                        "PANTS"
+                    };
+                    c.text(r.x + 3., r.y + 5., label, 1., TEXT, 7);
+                    c.text(
+                        r.x + 3.,
+                        r.y + 17.,
+                        ["AUTO", "COAL", "IVORY", "MOSS", "RUST", "COBALT", "SAND"][value],
+                        1.,
+                        TEXT,
+                        7,
+                    );
+                }
                 Command::Cycle(kind) => {
                     let label = if kind == Appearance::Skin {
                         "SKIN"
@@ -519,7 +547,7 @@ pub fn build(
                         "HAIR"
                     };
                     let value = session.character().appearance(kind) + 1;
-                    if kind == Appearance::Hair {
+                    if matches!(kind, Appearance::Hair | Appearance::Skin | Appearance::Eyes) {
                         c.text(r.x + 3., r.y + 5., label, 1., TEXT, 6);
                         c.text(
                             r.x + 3.,

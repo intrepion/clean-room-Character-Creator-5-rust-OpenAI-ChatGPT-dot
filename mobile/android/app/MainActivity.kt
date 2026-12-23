@@ -35,7 +35,7 @@ class MainActivity : Activity() {
             "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
             "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness","Arm length","Chest depth")
             .mapIndexed { i,n -> Field(n,0,i) } +
-        listOf("Skin","Eyes","Hair style","Outfit","Hair color").mapIndexed { i,n -> Field(n,1,i) } +
+        listOf("Skin","Eyes","Hair style","Outfit","Hair color","Top color","Bottom color").mapIndexed { i,n -> Field(n,1,i) } +
         listOf("Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
             "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
             "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",

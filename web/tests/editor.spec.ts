@@ -684,3 +684,30 @@ test('orthographic view preserves project, export and reversible perspective',as
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   expect((await download(page,'#export')).equals(glb)).toBe(true);
 });
+
+test('independent garment colors roundtrip canonical V12 and exact defaults',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project');
+  const top=page.locator('#top-color'),bottom=page.locator('#bottom-color');
+  const front=await canvas.screenshot();
+  await changedFrame(page,()=>top.selectOption('4'));
+  expect((await canvas.screenshot()).equals(front)).toBe(false);
+  await changedFrame(page,()=>bottom.selectOption('2'));
+  const colored=await canvas.screenshot({path:info.outputPath('garment-colors.png')});
+  const saved=await download(page,'#project');
+  await writeFile(info.outputPath('colors-v12.formwright'),saved);
+  expect(saved.length).toBe(101);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTC');
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await expect(bottom).toHaveValue('0');await expect(top).toHaveValue('4');
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await canvas.screenshot()).equals(colored)).toBe(true);
+  await writeFile(info.outputPath('colors-v12.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('colors-v12-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>top.selectOption('0'));
+  await changedFrame(page,()=>bottom.selectOption('0'));
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'colors.formwright',mimeType:'application/octet-stream',buffer:saved});
+  await expect(top).toHaveValue('4');await expect(bottom).toHaveValue('2');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

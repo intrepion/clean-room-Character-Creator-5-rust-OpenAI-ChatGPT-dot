@@ -307,3 +307,54 @@ fn fitted_fabric_detail_is_local_and_stable_across_morph_and_pose() {
         }
     }
 }
+
+#[test]
+fn independent_garment_color_overrides_do_not_change_meshes_or_tints() {
+    let mut e = Editor::default();
+    let base = character_scene(e.character()).unwrap();
+    let initial = e.character().encode();
+    for index in 1..Appearance::TopColor.count() {
+        e.apply(Command::SetAppearance(Appearance::TopColor, index))
+            .unwrap();
+        let next = character_scene(e.character()).unwrap();
+        assert_ne!(
+            part(&base.parts, "Fitted top").material.color,
+            part(&next.parts, "Fitted top").material.color
+        );
+        for (a, b) in base.parts.iter().zip(&next.parts) {
+            assert_eq!(a.mesh.positions, b.mesh.positions);
+            assert_eq!(a.mesh.normals, b.mesh.normals);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.tints, b.tints);
+            if a.material.name != "Fitted top" {
+                assert_eq!(a.material.color, b.material.color);
+            }
+        }
+    }
+    e.apply(Command::SetAppearance(Appearance::TopColor, 0))
+        .unwrap();
+    e.apply(Command::SetAppearance(Appearance::BottomColor, 4))
+        .unwrap();
+    let next = character_scene(e.character()).unwrap();
+    assert_eq!(
+        part(&base.parts, "Fitted top").material.color,
+        part(&next.parts, "Fitted top").material.color
+    );
+    assert_ne!(
+        part(&base.parts, "Fitted bottoms").material.color,
+        part(&next.parts, "Fitted bottoms").material.color
+    );
+    e.apply(Command::SetAppearance(Appearance::Outfit, 2))
+        .unwrap();
+    let changed_outfit = character_scene(e.character()).unwrap();
+    assert_eq!(
+        part(&changed_outfit.parts, "Fitted bottoms").material.color,
+        part(&next.parts, "Fitted bottoms").material.color
+    );
+    e.apply(Command::SetAppearance(Appearance::BottomColor, 0))
+        .unwrap();
+    e.apply(Command::SetAppearance(Appearance::Outfit, 0))
+        .unwrap();
+    assert_eq!(e.character().encode(), initial);
+}
