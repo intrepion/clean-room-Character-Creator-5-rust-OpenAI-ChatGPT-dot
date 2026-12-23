@@ -62,6 +62,7 @@ class StudioSession : AutoCloseable {
         val step=if(kind==1 || fineMode) 1 else 50
         return set(kind,index,value+direction*step)
     }
+    fun morphRegion(index:Int):Int = model.morphRegion(index)
     fun get(kind: Int, index: Int): Int = model.get(kind, index)
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
     fun preset(index: Int): Int = update(model.preset(index))

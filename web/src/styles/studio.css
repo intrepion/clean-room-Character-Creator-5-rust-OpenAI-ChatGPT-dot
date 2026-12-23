@@ -31,3 +31,7 @@ button:hover{background:#354957}button:focus-visible,select:focus-visible,input:
 #import-pending p{margin:.25rem 0 .5rem}
 
 .reset-value{padding:.2rem .3rem;min-width:0;text-align:right;color:#a8e6dd;background:#1c2c3a;border-color:#385665;cursor:pointer}
+
+.shape[hidden]{display:none}
+.shape-regions button{flex:1;padding:.4rem .6rem}
+.shape-regions button[aria-pressed="true"]{background:#285b5b;border-color:#88e8e0}

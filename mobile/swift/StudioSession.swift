@@ -52,6 +52,7 @@ final class StudioSession {
         let step:Int32 = kind==1 || fineMode ? 1 : 50
         return set(kind,index,value+direction*step)
     }
+    func morphRegion(_ index:UInt32)->Int32 { model.morphRegion(index) }
     func get(_ kind: UInt32,_ index: UInt32) -> Int32 { model.get(kind,index) }
     @discardableResult func set(_ kind: UInt32,_ index: UInt32,_ value: Int32) -> Int32 {
         update(model.set(kind,index,value))

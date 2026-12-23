@@ -10,6 +10,7 @@ final class NativeModel {
     }
     deinit { fw_free(model) }
 
+    func morphRegion(_ index:UInt32)->Int32 { fw_morph_region(index) }
     func get(_ kind: UInt32, _ index: UInt32) -> Int32 {
         fw_get(model, kind, index)
     }

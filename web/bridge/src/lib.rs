@@ -15,6 +15,11 @@ impl BrowserModel {
     pub fn new() -> Self {
         Self::default()
     }
+    pub fn morph_region(&self, index: u32) -> i32 {
+        Morph::ALL
+            .get(index as usize)
+            .map_or(-1, |m| m.region() as i32)
+    }
     pub fn morph(&self, index: u32) -> i32 {
         Morph::ALL
             .get(index as usize)

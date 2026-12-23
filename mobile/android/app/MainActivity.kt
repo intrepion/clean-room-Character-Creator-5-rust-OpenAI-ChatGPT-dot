@@ -67,9 +67,22 @@ class MainActivity : Activity() {
         }
         surface=StudioSurface(this,session)
         root.addView(surface, LinearLayout.LayoutParams(-1,0,1f))
-        val selector=Spinner(this)
-        selector.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,fields.map { it.name })
-        root.addView(selector)
+        val selector=Spinner(this).apply { contentDescription="Editing field" }
+        val category=Spinner(this).apply { contentDescription="Editing category" }
+        category.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("All","Body","Face","Appearance","Pose"))
+        val categories=fields.map { f ->
+            when(f.kind) {
+                0 -> session.morphRegion(f.index)+1
+                1 -> 3
+                else -> 4
+            }
+        }
+        var visibleFields=fields.indices.toList()
+        selector.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,visibleFields.map { fields[it].name })
+        val selectorRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        selectorRow.addView(category,LinearLayout.LayoutParams(0,-2,1f))
+        selectorRow.addView(selector,LinearLayout.LayoutParams(0,-2,2f))
+        root.addView(selectorRow)
         value=TextView(this); status=TextView(this)
         val valueRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
         valueRow.addView(value,LinearLayout.LayoutParams(0,-2,1f))
@@ -111,9 +124,22 @@ class MainActivity : Activity() {
         root.addView(status)
         selector.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                selected=position; redraw()
+                visibleFields.getOrNull(position)?.let { selected=it; redraw(render=false) }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        category.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) {
+                val next=fields.indices.filter { i -> position==0 || categories[i]==position }
+                if(next==visibleFields)return
+                val target=if(selected in next)selected else next.first()
+                visibleFields=next
+                selector.adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,next.map { fields[it].name })
+                selector.setSelection(next.indexOf(target))
+                selected=target
+                redraw(render=false)
+            }
+            override fun onNothingSelected(parent:AdapterView<*>?) {}
         }
         setContentView(root)
         root.requestApplyInsets()
@@ -149,10 +175,10 @@ class MainActivity : Activity() {
     private fun changed(result: Int) {
         if(result==1) { dirty=true;status.text="Unsaved changes";redraw() }
     }
-    private fun redraw() {
+    private fun redraw(render:Boolean=true) {
         val f=fields[selected]
         value.text=(if(session.isComparing()) "Reference view • " else "")+"${f.name}: ${session.text(f.kind,f.index)}"
-        surface.refresh()
+        if(render)surface.refresh()
     }
     private fun save(): Boolean {
         if(blockedSave) { status.text="Existing project protected; export your current character instead.";return false }

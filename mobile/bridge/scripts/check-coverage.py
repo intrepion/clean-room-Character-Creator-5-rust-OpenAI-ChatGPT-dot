@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[1] / "src"
-floors = {root / "lib.rs": (127, 32), root / "preview.rs": (56, 24)}
+floors = {root / "lib.rs": (133, 32), root / "preview.rs": (56, 24)}
 report = json.loads(Path(sys.argv[1]).read_text())
 for path, (lines, branches) in floors.items():
     files = [f for data in report["data"] for f in data["files"]
