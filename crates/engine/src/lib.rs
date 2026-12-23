@@ -362,18 +362,45 @@ fn fingerprint_bytes(bytes: &[u8]) -> u64 {
 #[derive(Debug, Default)]
 pub struct Editor {
     character: Character,
+    reference: Character,
+    comparing: bool,
     undo: VecDeque<Character>,
     redo: Vec<Character>,
 }
 impl Editor {
     pub fn new(character: Character) -> Self {
         Self {
+            reference: character.clone(),
             character,
             ..Self::default()
         }
     }
     pub fn character(&self) -> &Character {
         &self.character
+    }
+    /// Session-only reference preview. Persistence always reads character().
+    pub fn display_character(&self) -> &Character {
+        if self.comparing {
+            &self.reference
+        } else {
+            &self.character
+        }
+    }
+    pub fn is_comparing(&self) -> bool {
+        self.comparing
+    }
+    pub fn mark_reference(&mut self) -> bool {
+        let changed = self.reference != self.character;
+        self.reference = self.character.clone();
+        self.comparing = false;
+        changed
+    }
+    pub fn toggle_comparison(&mut self) -> bool {
+        if self.reference == self.character {
+            return false;
+        }
+        self.comparing = !self.comparing;
+        true
     }
     pub fn apply(&mut self, command: Command) -> Result<bool, Error> {
         let previous = self.character.clone();
@@ -382,6 +409,7 @@ impl Editor {
         }
         self.remember(previous);
         self.redo.clear();
+        self.comparing = false;
         Ok(true)
     }
     /// Replace only shape parameters as one undoable edit. No-op preserves redo.
@@ -394,6 +422,7 @@ impl Editor {
         self.character.morphs = morphs;
         self.remember(previous);
         self.redo.clear();
+        self.comparing = false;
         true
     }
     fn remember(&mut self, character: Character) {
@@ -408,6 +437,7 @@ impl Editor {
         };
         self.redo
             .push(std::mem::replace(&mut self.character, previous));
+        self.comparing = false;
         true
     }
     pub fn redo(&mut self) -> bool {
@@ -416,6 +446,7 @@ impl Editor {
         };
         let previous = std::mem::replace(&mut self.character, next);
         self.remember(previous);
+        self.comparing = false;
         true
     }
 }

@@ -222,3 +222,34 @@ fn presets_are_bounded_and_one_undoable_edit() {
         fw_free(m);
     }
 }
+
+#[test]
+fn reference_changes_only_preview_and_never_export() {
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_reference(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_reference(m, 99), -1);
+        assert_eq!(fw_reference(m, 0), 0);
+        assert_eq!(fw_reference(m, 1), 0);
+        let base = bytes(fw_export(m, 3));
+        assert_eq!(fw_set(m, 0, 0, 400), 1);
+        let working = bytes(fw_export(m, 0));
+        let glb = bytes(fw_export(m, 1));
+        let edited = bytes(fw_export(m, 3));
+        assert_ne!(base, edited);
+        assert_eq!(fw_reference(m, 1), 1);
+        assert_eq!(fw_reference(m, 2), 1);
+        assert_eq!(bytes(fw_export(m, 3)), base);
+        assert_eq!(bytes(fw_export(m, 0)), working);
+        assert_eq!(bytes(fw_export(m, 1)), glb);
+        assert_eq!(fw_reference(m, 1), 1);
+        assert_eq!(bytes(fw_export(m, 3)), edited);
+        assert_eq!(fw_reference(m, 0), 1);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(fw_reference(m, 1), 1);
+        assert_eq!(bytes(fw_export(m, 3)), edited);
+        assert_eq!(fw_redo(m), 1);
+        assert_eq!(fw_reference(m, 2), 0);
+        fw_free(m);
+    }
+}

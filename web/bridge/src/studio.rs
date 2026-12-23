@@ -237,7 +237,7 @@ impl BrowserStudio {
             self.config.height = size[1];
             self.surface.configure(&self.device, &self.config);
         }
-        let character = model.editor.character();
+        let character = model.editor.display_character();
         if self.displayed.as_ref() != Some(character) {
             let scene =
                 character_scene(character).ok_or_else(|| error("Invalid character scene"))?;

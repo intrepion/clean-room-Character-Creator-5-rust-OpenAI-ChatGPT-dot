@@ -73,6 +73,11 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             }
         })
         presets.distribution = .fillEqually
+        let comparison=UIStackView(arrangedSubviews:[
+            button("Set reference","mark-reference") { [weak self] in if let self { referenceChanged(session.markReference()) } },
+            button("Compare / current","compare") { [weak self] in if let self { referenceChanged(session.toggleComparison()) } }
+        ])
+        comparison.distribution = .fillEqually
         let toolbar=UIStackView(arrangedSubviews:[
             button("−","decrement") { [weak self] in self?.change(-1) },
             button("+","increment") { [weak self] in self?.change(1) },
@@ -88,7 +93,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Rigged","export-rigged") { [weak self] in self?.export(2) }
         ])
         files.distribution = .fillEqually
-        let stack=UIStackView(arrangedSubviews:[surface,selector,value,presets,toolbar,files,status])
+        let stack=UIStackView(arrangedSubviews:[surface,selector,value,presets,comparison,toolbar,files,status])
         stack.axis = .vertical
         stack.spacing=4
         stack.translatesAutoresizingMaskIntoConstraints=false
@@ -124,7 +129,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             })
         })
         let field=fields[selected]
-        value.text="\(field.name): \(session.get(field.kind,field.index))"
+        value.text=(session.isComparing() ? "Reference view • " : "")+"\(field.name): \(session.get(field.kind,field.index))"
         surface.setNeedsDisplay()
     }
     private func change(_ direction:Int32) {
@@ -132,6 +137,9 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         let next=session.get(field.kind,field.index)+direction*field.step
         let result=session.set(field.kind,field.index,next)
         if result < 0 { status.text="Value is at its limit." } else { changed(result) }
+    }
+    private func referenceChanged(_ result:Int32) {
+        if result==1 { refresh() }
     }
     private func changed(_ result:Int32) {
         if result==1 { dirty=true;status.text="Unsaved changes";refresh() }

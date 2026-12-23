@@ -62,6 +62,15 @@ impl BrowserModel {
             .get(index as usize)
             .is_some_and(|&preset| self.editor.apply_preset(preset))
     }
+    pub fn is_comparing(&self) -> bool {
+        self.editor.is_comparing()
+    }
+    pub fn mark_reference(&mut self) -> bool {
+        self.editor.mark_reference()
+    }
+    pub fn toggle_comparison(&mut self) -> bool {
+        self.editor.toggle_comparison()
+    }
     pub fn undo(&mut self) -> bool {
         self.editor.undo()
     }

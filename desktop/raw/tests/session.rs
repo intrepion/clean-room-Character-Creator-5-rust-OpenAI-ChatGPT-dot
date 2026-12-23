@@ -174,3 +174,32 @@ fn preset_invalidates_once_and_undo_restores_exactly() {
     assert!(s.apply(Action::Undo).geometry);
     assert_eq!(s.character(), &before);
 }
+
+#[test]
+fn comparing_is_session_only_and_save_uses_working_shape() {
+    let mut s = Session::new();
+    assert!(!s.apply(Action::MarkReference).redraw);
+    assert!(!s.apply(Action::ToggleComparison).redraw);
+    let before = s.character().clone();
+    assert!(s.apply(Action::Adjust(Morph::Height, 200)).geometry);
+    let working = s.character().clone();
+    assert!(s.apply(Action::ToggleComparison).geometry);
+    assert_eq!(s.display_character(), &before);
+    assert_eq!(s.character(), &working);
+    assert!(s.dirty());
+    let t = Temp::new();
+    let path = t.0.join("comparison.formwright");
+    s.save(&path).unwrap();
+    assert_eq!(formwright_storage::load(&path).unwrap(), working);
+    assert!(!s.dirty());
+    assert!(s.is_comparing());
+    assert!(s.apply(Action::MarkReference).geometry);
+    assert!(!s.is_comparing());
+    assert!(s.apply(Action::Adjust(Morph::Height, 100)).geometry);
+    assert!(s.apply(Action::ToggleComparison).geometry);
+    assert_eq!(s.display_character(), &working);
+    assert!(s.apply(Action::Undo).geometry);
+    assert!(!s.is_comparing());
+    assert!(s.apply(Action::Redo).geometry);
+    assert!(s.apply(Action::MarkReference).redraw);
+}

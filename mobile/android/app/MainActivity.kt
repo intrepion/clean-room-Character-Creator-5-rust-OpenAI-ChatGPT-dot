@@ -81,6 +81,7 @@ class MainActivity : Activity() {
         }
         row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
             "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
+        row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
         row("−" to { change(-1) }, "+" to { change(1) },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
@@ -118,12 +119,15 @@ class MainActivity : Activity() {
         val result=session.set(f.kind,f.index,current+delta*f.step)
         if(result<0) status.text="Value is at its limit." else changed(result)
     }
+    private fun referenceChanged(result: Int) {
+        if(result==1) redraw()
+    }
     private fun changed(result: Int) {
         if(result==1) { dirty=true;status.text="Unsaved changes";redraw() }
     }
     private fun redraw() {
         val f=fields[selected]
-        value.text="${f.name}: ${session.get(f.kind,f.index)}"
+        value.text=(if(session.isComparing()) "Reference view • " else "")+"${f.name}: ${session.get(f.kind,f.index)}"
         surface.refresh()
     }
     private fun save(): Boolean {

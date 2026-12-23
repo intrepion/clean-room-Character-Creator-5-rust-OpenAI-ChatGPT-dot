@@ -106,6 +106,22 @@ import Foundation
         try tank.preview()!.data.write(to:dir.appendingPathComponent("swift-tank.preview"))
         precondition(tank.undo()==1 && tank.export(0)==tankBefore)
         precondition(tank.redo()==1 && tank.export(0)==tankAfter)
+        let comparison=StudioSession()
+        let comparisonInitial=comparison.preview.data
+        precondition(comparison.toggleComparison()==0)
+        precondition(comparison.set(0,0,400)==1)
+        let comparisonEdited=comparison.preview.data
+        let comparisonWorking=comparison.save()
+        let comparisonExport=comparison.export(1)!
+        precondition(comparison.toggleComparison()==1 && comparison.isComparing())
+        precondition(comparison.preview.data==comparisonInitial)
+        precondition(comparison.save()==comparisonWorking && comparison.export(1)==comparisonExport)
+        precondition(comparison.toggleComparison()==1 && !comparison.isComparing() && comparison.preview.data==comparisonEdited)
+        let comparisonRevision=comparison.revision
+        precondition(comparison.markReference()==1 && comparison.revision==comparisonRevision)
+        precondition(comparison.undo()==1 && comparison.toggleComparison()==1)
+        precondition(comparison.preview.data==comparisonEdited)
+        precondition(comparison.redo()==1 && !comparison.isComparing())
         print("Swift native host smoke passed")
     }
 }

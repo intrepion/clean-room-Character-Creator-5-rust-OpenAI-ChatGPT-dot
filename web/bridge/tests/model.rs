@@ -115,3 +115,27 @@ fn presets_are_one_undoable_shape_edit_and_reject_unknown_indices() {
         assert!(model.undo());
     }
 }
+
+#[test]
+fn reference_preview_does_not_modify_browser_project_or_exports() {
+    let mut model = BrowserModel::new();
+    assert!(!model.mark_reference());
+    assert!(!model.toggle_comparison());
+    assert!(model.set_morph(0, 400));
+    let after = model.snapshot();
+    let glb = model.glb();
+    let rigged = model.rigged_glb();
+    assert!(model.toggle_comparison());
+    assert!(model.is_comparing());
+    assert_eq!(model.snapshot(), after);
+    assert_eq!(model.glb(), glb);
+    assert_eq!(model.rigged_glb(), rigged);
+    assert!(model.toggle_comparison());
+    assert!(model.mark_reference());
+    assert!(!model.is_comparing());
+    assert!(model.undo());
+    assert!(model.toggle_comparison());
+    assert!(model.restore(&after));
+    assert!(!model.is_comparing());
+    assert!(!model.toggle_comparison());
+}

@@ -37,6 +37,14 @@ class StudioSession : AutoCloseable {
     fun get(kind: Int, index: Int): Int = model.get(kind, index)
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
     fun preset(index: Int): Int = update(model.preset(index))
+    fun isComparing(): Boolean = model.reference(2)==1
+    fun markReference(): Int {
+        val wasComparing=isComparing()
+        val result=model.reference(0)
+        if(wasComparing && result==1) refresh()
+        return result
+    }
+    fun toggleComparison(): Int = update(model.reference(1))
     fun undo(): Int = update(model.undo())
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)

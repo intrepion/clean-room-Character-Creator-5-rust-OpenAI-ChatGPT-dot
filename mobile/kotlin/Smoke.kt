@@ -96,5 +96,22 @@ fun main(args: Array<String>) {
         check(tank.undo()==1 && tank.export(0)!!.contentEquals(before))
         check(tank.redo()==1 && tank.export(0)!!.contentEquals(after))
     }
+    StudioSession().use { studio ->
+        val initial=studio.preview
+        check(studio.toggleComparison()==0)
+        check(studio.set(0,0,400)==1)
+        val edited=studio.preview
+        val working=studio.save()
+        val export=studio.export(1)!!
+        check(studio.toggleComparison()==1 && studio.isComparing())
+        check(studio.preview.data()==initial.data())
+        check(studio.save().contentEquals(working) && studio.export(1)!!.contentEquals(export))
+        check(studio.toggleComparison()==1 && !studio.isComparing() && studio.preview.data()==edited.data())
+        val held=studio.preview
+        check(studio.markReference()==1 && studio.preview===held)
+        check(studio.undo()==1 && studio.toggleComparison()==1)
+        check(studio.preview.data()==edited.data())
+        check(studio.redo()==1 && !studio.isComparing())
+    }
     println("Kotlin JVM native host smoke passed")
 }

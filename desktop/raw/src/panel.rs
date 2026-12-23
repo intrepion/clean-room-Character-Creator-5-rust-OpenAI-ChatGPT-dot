@@ -6,7 +6,6 @@ use formwright_engine::{Appearance, Joint, Morph, ProportionPreset};
 const W: f32 = 224.;
 const H: f32 = 760.;
 const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
-const MUTED: [f32; 3] = [0.35, 0.45, 0.53];
 const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
 const TILE: [f32; 3] = [0.045, 0.065, 0.09];
 
@@ -19,6 +18,8 @@ pub enum Command {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    MarkReference,
+    ToggleComparison,
     Undo,
     Redo,
     Save,
@@ -52,6 +53,8 @@ impl Rect {
 }
 fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
+    f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
+    f(Rect::new(114., 742., 102., 16.), Command::ToggleComparison);
     for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
         f(
             Rect::new(8. + 53. * i as f32, 36., 49., 16.),
@@ -391,6 +394,19 @@ pub fn build(
                 TEXT,
                 7,
             ),
+            Command::MarkReference => c.text(r.x + 3., r.y + 4., "SET REF / F8", 1., TEXT, 15),
+            Command::ToggleComparison => c.text(
+                r.x + 3.,
+                r.y + 4.,
+                if session.is_comparing() {
+                    "CURRENT / F9"
+                } else {
+                    "COMPARE / F9"
+                },
+                1.,
+                TEXT,
+                15,
+            ),
             Command::Undo => c.button_text(r, "UNDO / Z"),
             Command::Redo => c.button_text(r, "REDO / Y"),
             Command::Save => c.button_text(r, "SAVE / F5"),
@@ -403,7 +419,11 @@ pub fn build(
     c.text(
         12.,
         712.,
-        if session.dirty() {
+        if session.is_comparing() && session.dirty() {
+            "REFERENCE VIEW *"
+        } else if session.is_comparing() {
+            "REFERENCE VIEW"
+        } else if session.dirty() {
             "* UNSAVED EDITS"
         } else {
             "PROJECT READY"
@@ -413,5 +433,4 @@ pub fn build(
         32,
     );
     c.text(12., 727., status, 1., TEXT, 32);
-    c.text(12., 746., "DRAG TO ORBIT / SCROLL TO ZOOM", 1., MUTED, 33);
 }
