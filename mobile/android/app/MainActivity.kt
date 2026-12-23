@@ -1,0 +1,200 @@
+package org.formwright
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Bundle
+import android.os.Build
+import android.view.WindowInsets
+import java.io.InputStream
+import android.util.AtomicFile
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
+import java.io.File
+
+class MainActivity : Activity() {
+    private lateinit var session: StudioSession
+    private lateinit var surface: StudioSurface
+    private lateinit var value: TextView
+    private lateinit var status: TextView
+    private lateinit var file: AtomicFile
+    private var selected = 0
+    private var pendingKind = 0
+    private var dirty = false
+    private var blockedSave = false
+    private var closeCallback: android.window.OnBackInvokedCallback? = null
+
+    private data class Field(val name: String,val kind: Int,val index: Int,val step: Int)
+    private val fields =
+        listOf("Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
+            "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length")
+            .mapIndexed { i,n -> Field(n,0,i,50) } +
+        listOf("Skin","Eyes","Hair","Outfit").mapIndexed { i,n -> Field(n,1,i,1) } +
+        listOf("Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
+            "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
+            "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
+            "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl")
+            .mapIndexed { i,n -> Field(n,2,i,50) }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        session=StudioSession()
+        file=AtomicFile(File(filesDir,"character.formwright"))
+        val read = runCatching { file.openRead().use(::readBounded) }
+        val stored=state?.getByteArray("snapshot") ?: read.getOrNull()
+        val loadFailed=stored != null && !session.open(stored)
+        val readFailed=read.isFailure && (file.baseFile.exists() || File(file.baseFile.path+".bak").exists())
+        blockedSave=loadFailed || readFailed || (state?.getBoolean("blockedSave") ?: false)
+        dirty=state?.getBoolean("dirty") ?: false
+        pendingKind=state?.getInt("pendingKind") ?: 0
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        root.setOnApplyWindowInsetsListener { view,insets ->
+            if(Build.VERSION.SDK_INT>=30) {
+                val bars=insets.getInsets(WindowInsets.Type.systemBars())
+                view.setPadding(bars.left,bars.top,bars.right,bars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(insets.systemWindowInsetLeft,insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        surface=StudioSurface(this,session)
+        root.addView(surface, LinearLayout.LayoutParams(-1,0,1f))
+        val selector=Spinner(this)
+        selector.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,fields.map { it.name })
+        root.addView(selector)
+        value=TextView(this); status=TextView(this)
+        root.addView(value)
+        fun row(vararg controls: Pair<String,()->Unit>) {
+            val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+            for((title,action) in controls) line.addView(Button(this).apply {
+                text=title; setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0,-2,1f))
+            root.addView(line)
+        }
+        row("−" to { change(-1) }, "+" to { change(1) },
+            "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
+        row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
+        row("Open project" to { requestOpen() },"Copy project" to { export(3) })
+        root.addView(status)
+        selector.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selected=position; redraw()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        setContentView(root)
+        root.requestApplyInsets()
+        if(Build.VERSION.SDK_INT>=33) {
+            closeCallback=android.window.OnBackInvokedCallback { requestClose() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,closeCallback!!)
+        }
+        redraw()
+        if(blockedSave) status.text="Saved project could not be opened; existing file is protected."
+    }
+    private fun readBounded(input: InputStream): ByteArray {
+        val buffer=ByteArray(4096)
+        var used=0
+        while(used<buffer.size) {
+            val n=input.read(buffer,used,buffer.size-used)
+            if(n<=0) break
+            used+=n
+        }
+        return buffer.copyOf(used)
+    }
+    private fun change(delta: Int) {
+        val f=fields[selected]
+        val current=session.get(f.kind,f.index)
+        val result=session.set(f.kind,f.index,current+delta*f.step)
+        if(result<0) status.text="Value is at its limit." else changed(result)
+    }
+    private fun changed(result: Int) {
+        if(result==1) { dirty=true;status.text="Unsaved changes";redraw() }
+    }
+    private fun redraw() {
+        val f=fields[selected]
+        value.text="${f.name}: ${session.get(f.kind,f.index)}"
+        surface.refresh()
+    }
+    private fun save(): Boolean {
+        if(blockedSave) { status.text="Existing project protected; export your current character instead.";return false }
+        return runCatching {
+            val stream=file.startWrite()
+            try { stream.write(session.save());file.finishWrite(stream) }
+            catch(e: Exception) { file.failWrite(stream);throw e }
+        }.fold(
+            onSuccess={dirty=false;status.text="Saved on this device";true},
+            onFailure={status.text="Save failed; existing file preserved";false}
+        )
+    }
+    @Suppress("DEPRECATION")
+    private fun export(kind: Int) {
+        pendingKind=kind
+        val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type=if(kind==3) "application/octet-stream" else "model/gltf-binary"
+            putExtra(Intent.EXTRA_TITLE,when(kind) { 1->"character.glb";2->"character-rigged.glb";else->"character.formwright" })
+        }
+        startActivityForResult(intent,1)
+    }
+    private fun requestOpen() {
+        if(dirty) AlertDialog.Builder(this).setMessage("Discard unsaved changes if another project opens?")
+            .setPositiveButton("Open") { _,_->pickProject() }.setNeutralButton("Cancel",null).show()
+        else pickProject()
+    }
+    @Suppress("DEPRECATION")
+    private fun pickProject() {
+        pendingKind=4
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE);type="*/*"
+        },1)
+    }
+    @Deprecated("Framework document picker")
+    override fun onActivityResult(request: Int,result: Int,data: Intent?) {
+        super.onActivityResult(request,result,data)
+        if(request!=1) return
+        val kind=pendingKind
+        pendingKind=0
+        val uri=data?.data
+        if(result!=RESULT_OK || kind !in 1..4 || uri==null) return
+        if(kind==4) {
+            val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
+                .getOrNull()
+            if(imported!=null && session.open(imported)) { dirty=true;redraw();status.text="Project opened; not saved yet" }
+            else status.text="Invalid project; current edits preserved"
+            return
+        }
+        runCatching {
+            val bytes=if(kind==3) session.save() else checkNotNull(session.export(kind))
+            checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+        }
+            .onSuccess { status.text="Exported file" }.onFailure { status.text="Export failed" }
+    }
+    override fun onSaveInstanceState(state: Bundle) {
+        state.putByteArray("snapshot",session.save())
+        state.putBoolean("dirty",dirty);state.putBoolean("blockedSave",blockedSave)
+        state.putInt("pendingKind",pendingKind);super.onSaveInstanceState(state)
+    }
+    @Deprecated("Framework back navigation")
+    override fun onBackPressed() { requestClose() }
+    private fun requestClose() {
+        if(!dirty) { finish();return }
+        AlertDialog.Builder(this).setMessage("Save changes before closing?")
+            .setPositiveButton("Save") { _,_ -> if(save()) finish() }
+            .setNegativeButton("Discard") { _,_ -> finish() }
+            .setNeutralButton("Cancel",null).show()
+    }
+    override fun onPause() { surface.onPause();super.onPause() }
+    override fun onResume() { super.onResume();surface.onResume();surface.refresh() }
+    override fun onDestroy() {
+        if(Build.VERSION.SDK_INT>=33) closeCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        session.close();super.onDestroy()
+    }
+}
