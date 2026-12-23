@@ -69,7 +69,7 @@ fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     // Shorter styles reveal more forehead and curve upward around the
     // frontal temple corners. Longer swept styles retain a lower fringe.
     let front_blend = ((front - 0.15) / 0.55).clamp(0., 1.);
-    let recession = (0.056 - style.volume)
+    let recession = (0.064 - style.volume)
         * g(x.abs(), 0.055, 0.021)
         * front_blend.powi(2)
         * (3. - 2. * front_blend);
@@ -88,7 +88,11 @@ fn clearance(style: Style, p: [f32; 3]) -> f32 {
     let rim = ((y - hairline(style, p)) / 0.045).clamp(0., 1.);
     let crown = g(y, 1.754, 0.064);
     let flow = (x * 110. + z * 75. * style.flow + (y - 1.7) * 40.).sin();
-    0.0025 + rim * style.volume * crown * (0.80 + 0.20 * flow)
+    // Taper the cut edge toward the actual scalp instead of carrying the
+    // full shell stand-off around the exposed hairline. Crown volume and
+    // directional locks are unchanged when the rim blend reaches one.
+    let edge_clearance = 0.0009 + 0.0016 * rim * rim * (3. - 2. * rim);
+    edge_clearance + rim * style.volume * crown * (0.80 + 0.20 * flow)
 }
 fn lerp<const N: usize>(a: [f32; N], b: [f32; N], t: f32) -> [f32; N] {
     std::array::from_fn(|j| a[j] + (b[j] - a[j]) * t)
