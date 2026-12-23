@@ -194,6 +194,14 @@ if mode == '--cheek-fold':
             draw.text((c*368+12,r*398+8),f'{p} | smile {val} | {a} degrees',fill='white')
     out.save(base/'cheek-fold.png')
     sys.exit(0)
+if mode == '--hair-pigment':
+    out=Image.new('RGB',(4*368,3*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,style in enumerate([1,2,3]):
+        for c,(p,a,pitch) in enumerate([('before',0,50),('after',0,50),('before',38,25),('after',38,25)]):
+            out.paste(render(base/(f'{p}-{style}.glb'),a,1.745,1700,0.,0.,pitch),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | style {style} | elevation {pitch}',fill='white')
+    out.save(base/'hair-pigment.png')
+    sys.exit(0)
 if mode == '--hair-part':
     out=Image.new('RGB',(4*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for r,style in enumerate([1,2]):

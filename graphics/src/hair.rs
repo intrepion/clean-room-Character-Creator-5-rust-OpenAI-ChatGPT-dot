@@ -3,7 +3,7 @@
 use crate::outfit::reference_body;
 use crate::{Material, Mesh, Part, add, cross, g, sub, unit};
 use formwright_engine::{Appearance, Character};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, f32::consts::TAU};
 
 #[derive(Clone, Copy)]
 struct Style {
@@ -127,10 +127,30 @@ fn append_vertex(
     mesh.uvs.push(lerp(body.uvs[a], body.uvs[b], t));
     id
 }
+// Bind-space pigment follows the sculpted style, not the palette or pose.
+// Mirroring the periodic atlas gives the opposite sweep without seams.
+fn style_pigment(style: usize, [u, v]: [f32; 2]) -> [u8; 4] {
+    let u = if style == 1 {
+        (1. - u).rem_euclid(1.)
+    } else {
+        u.rem_euclid(1.)
+    };
+    let (frequency, drift, base, amplitude) = if style == 3 {
+        (31., 0.7, 0.78, 0.14)
+    } else {
+        (13., 3.2, 0.67, 0.27)
+    };
+    let phase = TAU * (frequency * u + drift * v + 0.16 * (TAU * (3. * u + v)).sin());
+    let lock = (0.5 + 0.5 * phase.cos()).powi(2);
+    let broad = 0.5 + 0.5 * (TAU * (5. * u - 1.4 * v)).cos();
+    let tint = ((base + amplitude * lock + (1. - base - amplitude) * broad) * 255.).round() as u8;
+    [tint, tint, tint, 255]
+}
 pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
     let reference = reference_body();
     assert_eq!(body.indices, reference.indices);
-    let style = STYLES[character.appearance(Appearance::Hair) as usize];
+    let style_index = character.appearance(Appearance::Hair) as usize;
+    let style = STYLES[style_index];
     let mut mesh = Mesh {
         positions: Vec::new(),
         normals: Vec::new(),
@@ -193,13 +213,25 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
     for n in &mut mesh.normals {
         *n = unit(*n);
     }
+    // The default crop remains byte-exact. Sweeps have broader directional
+    // locks and a satin finish; close crop has finer, lower-contrast grain.
+    let tints = (style_index != 0).then(|| {
+        mesh.uvs
+            .iter()
+            .map(|&uv| style_pigment(style_index, uv))
+            .collect()
+    });
     Part {
-        tints: None,
+        tints,
         mesh,
         material: Material {
             name: "Original sculpted hair",
             color: hair_color(character),
-            roughness: 0.68,
+            roughness: match style_index {
+                0 => 0.68,
+                3 => 0.80,
+                _ => 0.58,
+            },
         },
     }
 }
