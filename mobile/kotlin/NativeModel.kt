@@ -12,6 +12,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun undo(): Int = step(live(), false)
     @Synchronized fun redo(): Int = step(live(), true)
     @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
+    @Synchronized fun preview(): PreviewPacket? = save(live(), 3)?.let(PreviewPacket::takeOwnership)
     @Synchronized fun export(kind: Int): ByteArray? = save(live(), kind)
     @Synchronized override fun close() {
         if (model != 0L) {

@@ -25,6 +25,7 @@ final class NativeModel {
             fw_restore(model, span.bindMemory(to: UInt8.self).baseAddress, span.count) == 1
         }
     }
+    func preview() -> PreviewPacket? { export(3).flatMap(PreviewPacket.init) }
     func export(_ kind: UInt32) -> Data? {
         guard let blob = fw_export(model, kind) else { return nil }
         defer { fw_blob_free(blob) }

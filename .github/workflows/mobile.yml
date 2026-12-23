@@ -52,3 +52,5 @@ jobs:
           out=$(sed -n 's/^Evidence: //p' mobile-host.log)
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
+          node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}.preview" "$out/${{ matrix.mode }}.glb"
+          cargo run --manifest-path graphics/render/Cargo.toml --locked --example compare_preview -- "$out/${{ matrix.mode }}.formwright" "$out/${{ matrix.mode }}.preview"

@@ -21,6 +21,18 @@ import Foundation
         try snapshot.write(to: dir.appendingPathComponent("swift.formwright"))
         try model.export(1)!.write(to: dir.appendingPathComponent("swift.glb"))
         try model.export(2)!.write(to: dir.appendingPathComponent("swift-rigged.glb"))
+        let preview = model.preview()!
+        precondition(preview.vertexCount > 20_000 && preview.indexCount > 100_000)
+        precondition(second.preview()!.data == preview.data)
+        precondition(PreviewPacket(Data([1,2,3])) == nil)
+        precondition(PreviewPacket(Data(preview.data.dropLast())) == nil)
+        var bad = preview.data
+        bad[0] ^= 1
+        precondition(PreviewPacket(bad) == nil)
+        bad = preview.data
+        bad[11] = 255
+        precondition(PreviewPacket(bad) == nil)
+        try preview.data.write(to: dir.appendingPathComponent("swift.preview"))
         print("Swift native host smoke passed")
     }
 }
