@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 KINDS = {'static': 'export_character', 'rigged': 'export_rigged',
          'expression': 'export_expression_rigged'}
-FINISHES = ('base', 'roughness', 'pigment')
+FINISHES = ('base', 'roughness', 'pigment', 'combined')
 
 
 def rust_export(example, project, output):
@@ -70,23 +70,31 @@ def build_pipeline(snapshot, scratch, kind, finish, compact):
     if finish != 'base':
         paint(neutral_glb, neutral_glb, canonical)
         result = scratch / f'character-{finish}.glb'
-    if finish == 'roughness':
-        from skin_roughness import bake as make_roughness
-        from attach_skin_roughness import attach as add_roughness
-        from verify_character_roughness import verify as verify_roughness
-        roughness = scratch / 'roughness.png'
-        make_roughness(canonical, roughness)
-        add_roughness(canonical, paint_tinted, roughness, atlas, baked, textured, result)
-        verify_roughness(textured, result, roughness)
-    elif finish == 'pigment':
+    if finish in ('pigment', 'combined'):
         from skin_mottling import bake as make_pigment
         from attach_skin_mottling import attach as add_pigment
         from verify_skin_mottling import verify_field, verify_character
         pigment = scratch / 'pigment-field.npz'
+        pigmented = scratch / 'character-pigment.glb'
         make_pigment(canonical, pigment)
         verify_field(canonical, pigment)
-        add_pigment(canonical, paint_tinted, pigment, atlas, baked, textured, result)
-        verify_character(textured, result, canonical, pigment)
+        add_pigment(canonical, paint_tinted, pigment, atlas, baked, textured, pigmented)
+        verify_character(textured, pigmented, canonical, pigment)
+        if finish == 'pigment':
+            result = pigmented
+    if finish in ('roughness', 'combined'):
+        from skin_roughness import bake as make_roughness
+        from attach_skin_roughness import attach as add_roughness, attach_pigmented
+        from verify_character_roughness import verify as verify_roughness
+        roughness = scratch / 'roughness.png'
+        make_roughness(canonical, roughness)
+        if finish == 'combined':
+            attach_pigmented(canonical, paint_tinted, roughness, atlas, baked, textured,
+                             pigment, pigmented, result)
+            verify_roughness(pigmented, result, roughness)
+        else:
+            add_roughness(canonical, paint_tinted, roughness, atlas, baked, textured, result)
+            verify_roughness(textured, result, roughness)
 
     compacted = False
     if compact:

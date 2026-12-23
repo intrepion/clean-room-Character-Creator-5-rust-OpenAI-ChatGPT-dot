@@ -9,7 +9,7 @@ from verify_skin_roughness import verify as verify_map
 from verify_textured_character import verify as verify_character
 
 
-def attach(reference,cage,png,atlas,baked,textured,output):
+def _validate_inputs(reference,cage,png,atlas,baked,textured):
     result=verify_map(reference,png)
     verify_character(atlas,baked,textured)
     ref,a=load(reference);own,b=load(cage)
@@ -27,6 +27,10 @@ def attach(reference,cage,png,atlas,baked,textured,output):
             raise ValueError('pigment and roughness cage mismatch')
     if accessor(own,b,cp['indices'])!=accessor(baked_doc,bd,bp['indices']):
         raise ValueError('pigment and roughness index mismatch')
+    return result
+
+
+def _append_roughness(textured,png,output,result):
     doc,data=load(textured);new=copy.deepcopy(doc)
     skin=new['meshes'][0]['primitives'][0];pbr=new['materials'][skin['material']]['pbrMetallicRoughness']
     if 'metallicRoughnessTexture' in pbr or pbr.get('metallicFactor')!=0 or pbr.get('roughnessFactor')!=.66:
@@ -45,6 +49,20 @@ def attach(reference,cage,png,atlas,baked,textured,output):
     raw=struct.pack('<4sII',b'glTF',2,length)+struct.pack('<I4s',len(payload),b'JSON')+payload+struct.pack('<I4s',len(binary),b'BIN\0')+binary
     with Path(output).open('xb') as f:f.write(raw)
     return {**result,'roughness_png_bytes':len(png_bytes),'glb_bytes':len(raw)}
+
+
+def attach(reference,cage,png,atlas,baked,textured,output):
+    result=_validate_inputs(reference,cage,png,atlas,baked,textured)
+    return _append_roughness(textured,png,output,result)
+
+
+def attach_pigmented(reference,cage,png,atlas,baked,textured,field,pigmented,output):
+    # Both original workflows retain their independent strict input checks.
+    # The pigment verifier admits only one image replacement on the verified base.
+    from verify_skin_mottling import verify_character as verify_pigment
+    result=_validate_inputs(reference,cage,png,atlas,baked,textured)
+    verify_pigment(textured,pigmented,reference,field)
+    return _append_roughness(pigmented,png,output,result)
 
 
 if __name__=='__main__':
