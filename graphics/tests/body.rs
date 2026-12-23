@@ -349,3 +349,34 @@ fn shoulder_junction_has_continuous_neighbour_normals() {
     );
     validate(&mesh);
 }
+
+#[test]
+fn lower_limbs_have_bilateral_patellae_and_posterior_calf_bellies() {
+    let mesh = standing_body(&Character::default());
+    let bounds = |y: f32, sign: f32| {
+        let mut lo = f32::INFINITY;
+        let mut hi = f32::NEG_INFINITY;
+        for (p, uv) in mesh.positions.iter().zip(&mesh.uvs) {
+            if (uv[1] - y / 1.8).abs() < 1e-6 && p[0] * sign > 0.01 {
+                lo = lo.min(p[2]);
+                hi = hi.max(p[2]);
+            }
+        }
+        (lo, hi)
+    };
+    for side in [-1., 1.] {
+        let knee = bounds(0.500, side);
+        let lower_thigh = bounds(0.560, side);
+        let calf = bounds(0.370, side);
+        let ankle = bounds(0.170, side);
+        assert!(
+            knee.1 > lower_thigh.1 + 0.003,
+            "anterior patella {knee:?}, lower thigh {lower_thigh:?}"
+        );
+        assert!(
+            calf.0 < -0.071 && calf.0 < ankle.0 - 0.025,
+            "posterior calf {calf:?}, ankle {ankle:?}"
+        );
+    }
+    validate(&mesh);
+}
