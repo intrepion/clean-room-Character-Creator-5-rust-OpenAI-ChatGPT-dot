@@ -5,7 +5,7 @@ import FormwrightNative
 final class NativeModel {
     private let model: OpaquePointer
     init() {
-        precondition(fw_abi_version() == 1)
+        precondition(fw_abi_version() == 2)
         model = fw_new()!
     }
     deinit { fw_free(model) }

@@ -63,6 +63,15 @@ impl Part {
             |t| t[index],
         )
     }
+    /// Compact normalized linear RGB and roughness for preview only.
+    /// Callers validate finite, bounded material values before packing.
+    pub fn preview_material(&self, index: usize) -> [u16; 4] {
+        let tint = self.vertex_tint(index);
+        let color = std::array::from_fn::<_, 3, _>(|k| {
+            self.material.color[k] * (f32::from(tint[k]) / 255.)
+        });
+        [color[0], color[1], color[2], self.material.roughness].map(|v| (v * 65535.).round() as u16)
+    }
 }
 #[derive(Clone, Debug)]
 pub struct Scene {

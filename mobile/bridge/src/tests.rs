@@ -16,7 +16,7 @@ unsafe fn bytes(blob: *mut Blob) -> Vec<u8> {
 fn exact_shared_model_and_exports() {
     // SAFETY: this one thread uniquely owns the allocated model and blobs.
     unsafe {
-        assert_eq!(fw_abi_version(), 1);
+        assert_eq!(fw_abi_version(), 2);
         assert_eq!(fw_max_project_bytes(), formwright_engine::PROJECT_BYTES);
         let m = fw_new();
         assert_eq!(fw_get(m, 0, 0), 0);
@@ -151,7 +151,7 @@ fn preview_packet_matches_shared_scene_and_survives_edits() {
             .map(|part| part.mesh.positions.len())
             .sum();
         let indices: usize = scene.parts.iter().map(|part| part.mesh.indices.len()).sum();
-        assert_eq!(&first[..8], b"FWVIEW01");
+        assert_eq!(&first[..8], b"FWVIEW02");
         assert_eq!(
             u32::from_le_bytes(first[8..12].try_into().unwrap()) as usize,
             vertices
@@ -160,9 +160,9 @@ fn preview_packet_matches_shared_scene_and_survives_edits() {
             u32::from_le_bytes(first[12..16].try_into().unwrap()) as usize,
             indices
         );
-        assert_eq!(first.len(), 16 + vertices * 36 + indices * 4);
+        assert_eq!(first.len(), 16 + vertices * 32 + indices * 4);
         let mut offset = 16;
-        let mut idx = 16 + vertices * 36;
+        let mut idx = 16 + vertices * 32;
         let mut base = 0;
         for part in &scene.parts {
             for (i, (position, normal)) in part
@@ -175,9 +175,14 @@ fn preview_packet_matches_shared_scene_and_survives_edits() {
                 let color = std::array::from_fn::<_, 3, _>(|k| {
                     part.material.color[k] * (f32::from(part.vertex_tint(i)[k]) / 255.)
                 });
-                for value in position.iter().chain(normal).chain(&color) {
+                for value in position.iter().chain(normal) {
                     assert_eq!(&first[offset..offset + 4], &value.to_le_bytes());
                     offset += 4;
+                }
+                for value in [color[0], color[1], color[2], part.material.roughness] {
+                    let actual = u16::from_le_bytes(first[offset..offset + 2].try_into().unwrap());
+                    assert!((f32::from(actual) / 65535. - value).abs() <= 1. / 65535.);
+                    offset += 2;
                 }
             }
             for i in &part.mesh.indices {

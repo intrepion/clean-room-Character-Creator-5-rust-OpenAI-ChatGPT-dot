@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { W=384, H=384, HEADER=16, STRIDE=36 };
+enum { W=384, H=384, HEADER=16, STRIDE=32 };
 static unsigned char *read_file(const char *path, size_t *size) {
     FILE *f=fopen(path,"rb"); if(!f){perror(path);exit(1);}
     assert(fseek(f,0,SEEK_END)==0);long n=ftell(f);assert(n>0);
@@ -64,7 +64,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
 int main(int argc,char **argv){
     assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--orthographic")))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
-    assert(size>=HEADER && !memcmp(packet,"FWVIEW01",8));
+    assert(size>=HEADER && !memcmp(packet,"FWVIEW02",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
     assert(vertices>0 && vertices<=1000000 && indices>0 && indices<=6000000 && indices%3==0);
     assert(size==HEADER+(size_t)vertices*STRIDE+(size_t)indices*4);
@@ -87,7 +87,7 @@ int main(int argc,char **argv){
     glGenBuffers(1,&vbo);glBindBuffer(GL_ARRAY_BUFFER,vbo);
     glBufferData(GL_ARRAY_BUFFER,(GLsizeiptr)vertices*STRIDE,packet+HEADER,GL_STATIC_DRAW);
     for(GLuint i=0;i<3;i++){
-        glVertexAttribPointer(i,3,GL_FLOAT,GL_FALSE,STRIDE,(const void*)(uintptr_t)(i*12));glEnableVertexAttribArray(i);
+        glVertexAttribPointer(i,i==2?4:3,i==2?GL_UNSIGNED_SHORT:GL_FLOAT,i==2?GL_TRUE:GL_FALSE,STRIDE,(const void*)(uintptr_t)(i*12));glEnableVertexAttribArray(i);
     }
     glGenBuffers(1,&ebo);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,(GLsizeiptr)indices*4,packet+HEADER+(size_t)vertices*STRIDE,GL_STATIC_DRAW);

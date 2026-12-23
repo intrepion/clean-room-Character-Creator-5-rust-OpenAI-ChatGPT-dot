@@ -12,9 +12,9 @@ class PreviewPacket private constructor(
     val indexOffset: Int get() = HEADER + vertexCount * STRIDE
     fun data(): ByteBuffer = ByteBuffer.wrap(bytes).asReadOnlyBuffer().order(ByteOrder.LITTLE_ENDIAN)
     companion object {
-        const val STRIDE = 36
+        const val STRIDE = 32
         const val HEADER = 16
-        private val magic = "FWVIEW01".encodeToByteArray()
+        private val magic = "FWVIEW02".encodeToByteArray()
 
         /** Consumes the newly allocated native export; do not retain/modify input. */
         internal fun takeOwnership(bytes: ByteArray): PreviewPacket? {

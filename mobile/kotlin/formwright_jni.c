@@ -8,7 +8,7 @@ static FwModel *model(jlong handle) {
 }
 JNIEXPORT jlong JNICALL Java_org_formwright_NativeModel_create(JNIEnv *env, jobject self) {
     (void)env; (void)self;
-    return fw_abi_version() == 1 ? (jlong)(uintptr_t)fw_new() : 0;
+    return fw_abi_version() == 2 ? (jlong)(uintptr_t)fw_new() : 0;
 }
 JNIEXPORT void JNICALL Java_org_formwright_NativeModel_destroy(JNIEnv *env, jobject self, jlong handle) {
     (void)env; (void)self;

@@ -118,11 +118,15 @@ pub fn prepare(scene: &Scene) -> Option<Prepared> {
     {
         return None;
     }
-    let mut vertices = Vec::with_capacity(vertex_count * 36);
+    let mut vertices = Vec::with_capacity(vertex_count * 32);
     let mut indices = Vec::with_capacity(index_count * 4);
     let mut base = 0u32;
     for part in &scene.parts {
         let mesh = &part.mesh;
+        // Refuse a material primitive that cannot contribute a draw.
+        if mesh.positions.is_empty() || mesh.indices.is_empty() {
+            return None;
+        }
         if mesh.positions.len() != mesh.normals.len()
             || mesh.positions.len() != mesh.uvs.len()
             || part
@@ -136,19 +140,19 @@ pub fn prepare(scene: &Scene) -> Option<Prepared> {
                 .color
                 .iter()
                 .all(|x| x.is_finite() && (0.0..=1.0).contains(x))
+            || !(0.0..=1.0).contains(&part.material.roughness)
         {
             return None;
         }
         for (i, (p, n)) in mesh.positions.iter().zip(&mesh.normals).enumerate() {
-            let tint = part.vertex_tint(i);
-            let color = std::array::from_fn::<_, 3, _>(|i| {
-                part.material.color[i] * (f32::from(tint[i]) / 255.)
-            });
-            for x in p.iter().chain(n).chain(&color) {
+            for x in p.iter().chain(n) {
                 if !x.is_finite() {
                     return None;
                 }
                 vertices.extend(x.to_le_bytes());
+            }
+            for value in part.preview_material(i) {
+                vertices.extend(value.to_le_bytes());
             }
         }
         for &index in &mesh.indices {

@@ -1511,3 +1511,22 @@ fn lips_have_soft_three_dimensional_relief_and_tapered_corners() {
         );
     }
 }
+
+#[test]
+fn preview_material_quantizes_linear_color_and_roughness_with_bounded_error() {
+    let scene = character_scene(&Character::default()).unwrap();
+    for part in &scene.parts {
+        for i in 0..part.mesh.positions.len() {
+            let material = part.preview_material(i);
+            let tint = part.vertex_tint(i);
+            for (k, encoded) in material.iter().enumerate() {
+                let expected = if k == 3 {
+                    part.material.roughness
+                } else {
+                    part.material.color[k] * f32::from(tint[k]) / 255.
+                };
+                assert!((f32::from(*encoded) / 65535. - expected).abs() <= 1. / 65535.);
+            }
+        }
+    }
+}

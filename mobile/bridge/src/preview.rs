@@ -3,9 +3,9 @@
 use formwright_engine::Character;
 use formwright_geometry::{Scene, character_scene};
 
-const MAGIC: &[u8; 8] = b"FWVIEW01";
+const MAGIC: &[u8; 8] = b"FWVIEW02";
 const HEADER: usize = 16;
-const STRIDE: usize = 36;
+const STRIDE: usize = 32;
 
 fn within_limits(vertices: usize, indices: usize) -> bool {
     vertices > 0 && indices > 0 && vertices <= 1_000_000 && indices <= 6_000_000
@@ -31,6 +31,10 @@ pub(super) fn pack(scene: &Scene) -> Option<Vec<u8>> {
     packet.extend((indices as u32).to_le_bytes());
     for part in &scene.parts {
         let mesh = &part.mesh;
+        // Refuse a material primitive that cannot contribute a draw.
+        if mesh.positions.is_empty() || mesh.indices.is_empty() {
+            return None;
+        }
         if mesh.positions.len() != mesh.normals.len()
             || mesh.positions.len() != mesh.uvs.len()
             || part
@@ -40,18 +44,18 @@ pub(super) fn pack(scene: &Scene) -> Option<Vec<u8>> {
             || !mesh.indices.len().is_multiple_of(3)
             || mesh.uvs.iter().flatten().any(|v| !v.is_finite())
             || !part.material.color.iter().all(|v| (0.0..=1.0).contains(v))
+            || !(0.0..=1.0).contains(&part.material.roughness)
         {
             return None;
         }
         for (i, (position, normal)) in mesh.positions.iter().zip(&mesh.normals).enumerate() {
-            let tint = part.vertex_tint(i);
-            let color = std::array::from_fn::<_, 3, _>(|k| {
-                part.material.color[k] * (f32::from(tint[k]) / 255.)
-            });
-            for value in position.iter().chain(normal).chain(&color) {
+            for value in position.iter().chain(normal) {
                 if !value.is_finite() {
                     return None;
                 }
+                packet.extend(value.to_le_bytes());
+            }
+            for value in part.preview_material(i) {
                 packet.extend(value.to_le_bytes());
             }
         }
