@@ -65,3 +65,5 @@ python3 graphics/validation/verify_textured_character.py \
 python3 graphics/validation/verify_textured_expression.py \
   character.glb expression.glb expression-textured.glb
 ```
+
+A separate [full-character software visual comparison](textured-character-visual.md) checks the optional texture output against its original vertex-pigment representation.
