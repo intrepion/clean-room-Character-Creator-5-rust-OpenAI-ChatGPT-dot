@@ -4,11 +4,17 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** Cardinal inspection views in the original model coordinate system. */
+enum class ViewAngle(val title: String,val sine:Float,val cosine:Float) {
+    FRONT("Front view",0f,1f), LEFT("Left profile",1f,0f), BACK("Back view",0f,-1f), RIGHT("Right profile",-1f,0f)
+}
+
 /** UI-thread owned model, immutable render packet, and camera-only state. */
 class StudioSession : AutoCloseable {
     private val model = NativeModel()
     var preview: PreviewPacket = checkNotNull(model.preview())
         private set
+    private var exactAngle:ViewAngle?=ViewAngle.FRONT
     var yaw = 0f
         private set
     var pitch = 0f
@@ -20,15 +26,20 @@ class StudioSession : AutoCloseable {
     fun toggleProjection() { orthographic=!orthographic }
     private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
     private var framing=Framing.BODY
-    fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
-    fun frameHand(left: Boolean) { framing=if(left) Framing.LEFT_HAND else Framing.RIGHT_HAND; yaw=0f; pitch=0f; distance=.60f }
+    fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; orient(ViewAngle.FRONT); distance=if(face) .95f else 3.4f }
+    fun frameHand(left: Boolean) { framing=if(left) Framing.LEFT_HAND else Framing.RIGHT_HAND; orient(ViewAngle.FRONT); distance=.60f }
 
-    fun frameFoot(left: Boolean) { framing=if(left) Framing.LEFT_FOOT else Framing.RIGHT_FOOT; yaw=0f; pitch=0f; distance=.60f }
+    fun frameFoot(left: Boolean) { framing=if(left) Framing.LEFT_FOOT else Framing.RIGHT_FOOT; orient(ViewAngle.FRONT); distance=.60f }
 
+    fun orient(angle:ViewAngle) {
+        yaw=angle.ordinal*PI.toFloat()/2f; pitch=0f; exactAngle=angle
+    }
     fun orbit(horizontal: Float, vertical: Float) {
         if (!horizontal.isFinite() || !vertical.isFinite()) return
+        val priorYaw=yaw; val priorPitch=pitch
         yaw = (yaw + horizontal % (2 * PI.toFloat())) % (2 * PI.toFloat())
         pitch = (pitch + vertical.coerceIn(-3f, 3f)).coerceIn(-1.45f, 1.45f)
+        if(priorYaw!=yaw || priorPitch!=pitch) exactAngle=null
     }
 
     fun zoom(factor: Float) {
@@ -39,7 +50,7 @@ class StudioSession : AutoCloseable {
     /** Uniforms are small and may change without rebuilding or uploading the mesh. */
     fun uniforms(width: Int, height: Int): FloatArray? {
         if(width<=0 || height<=0) return null
-        val camera=floatArrayOf(sin(yaw),cos(yaw),sin(pitch),cos(pitch),
+        val camera=floatArrayOf(exactAngle?.sine ?: sin(yaw),exactAngle?.cosine ?: cos(yaw),sin(pitch),cos(pitch),
             distance,.90f,width.toFloat()/height,2.4142137f,0f,0f,if(orthographic) 1f else 0f,0f)
         when(framing) {
             Framing.BODY -> Unit

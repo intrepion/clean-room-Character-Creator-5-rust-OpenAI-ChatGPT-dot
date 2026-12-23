@@ -321,6 +321,32 @@ fun main(args: Array<String>) {
         check(projection.uniforms(384,384)!!.contentEquals(perspective))
         check(projection.preview===preview && projection.save().contentEquals(project) && projection.export(1)!!.contentEquals(glb) && projection.undo()==0)
     }
+    StudioSession().use { angles ->
+        val project=angles.save(); val packet=angles.preview; val glb=angles.export(1)!!
+        angles.frameFace(true); angles.toggleProjection()
+        val front=angles.uniforms(384,384)!!
+        for ((angle,name) in listOf(ViewAngle.FRONT to "front",ViewAngle.LEFT to "left",ViewAngle.BACK to "back",ViewAngle.RIGHT to "right")) {
+            angles.orient(angle)
+            val camera=angles.uniforms(384,384)!!
+            val expected=listOf(floatArrayOf(0f,1f),floatArrayOf(1f,0f),floatArrayOf(0f,-1f),floatArrayOf(-1f,0f))[angle.ordinal]
+            check(camera[0]==expected[0] && camera[1]==expected[1])
+            check(camera[2]==0f && camera[3]==1f && camera.copyOfRange(4,12).contentEquals(front.copyOfRange(4,12)))
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            camera.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-angle-$name.camera").writeBytes(buffer.array())
+        }
+        angles.orbit(.8f,.2f); angles.orient(ViewAngle.FRONT)
+        check(angles.uniforms(384,384)!!.contentEquals(front))
+        angles.zoom(1.25f)
+        val zoomed=angles.uniforms(384,384)!!
+        angles.orient(ViewAngle.LEFT); angles.orbit(0f,0f)
+        check(angles.uniforms(384,384)!![1]==0f)
+        angles.orient(ViewAngle.FRONT)
+        check(angles.uniforms(384,384)!!.contentEquals(zoomed) && zoomed[4]<front[4])
+        angles.orient(ViewAngle.BACK); angles.frameFace(true)
+        check(angles.uniforms(384,384)!!.contentEquals(front))
+        check(angles.preview===packet && !angles.hasUnsavedEdits() && angles.save().contentEquals(project) && angles.export(1)!!.contentEquals(glb) && angles.undo()==0)
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())

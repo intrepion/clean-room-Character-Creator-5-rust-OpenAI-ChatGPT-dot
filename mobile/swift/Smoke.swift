@@ -262,6 +262,30 @@ import Foundation
         projectionStudio.toggleProjection()
         precondition(projectionStudio.uniforms(width:384,height:384)! == perspective)
         precondition(projectionStudio.revision==0 && projectionStudio.undo()==0 && projectionStudio.save()==projectionOriginal && projectionStudio.preview.data==projectionPreview && projectionStudio.export(1)==projectionGLB)
+        let angles=StudioSession()
+        let angleProject=angles.save(), anglePacket=angles.preview.data, angleGLB=angles.export(1)!
+        angles.frameFace(true); angles.toggleProjection()
+        let frontAngle=angles.uniforms(width:384,height:384)!
+        for (angle,name) in [(ViewAngle.front,"front"),(.left,"left"),(.back,"back"),(.right,"right")] {
+            angles.orient(angle)
+            let camera=angles.uniforms(width:384,height:384)!
+            let expected:[[Float]]=[[0,1],[1,0],[0,-1],[-1,0]]
+            precondition(camera[0]==expected[angle.rawValue][0] && camera[1]==expected[angle.rawValue][1])
+            precondition(camera[2]==0 && camera[3]==1 && Array(camera[4...])==Array(frontAngle[4...]))
+            try cameraFile(camera,"angle-"+name)
+        }
+        angles.orbit(horizontal:0.8,vertical:0.2)
+        angles.orient(.front)
+        precondition(angles.uniforms(width:384,height:384)! == frontAngle)
+        angles.zoom(factor:1.25)
+        let zoomed=angles.uniforms(width:384,height:384)!
+        angles.orient(.left); angles.orbit(horizontal:0,vertical:0)
+        precondition(angles.uniforms(width:384,height:384)![1]==0)
+        angles.orient(.front)
+        precondition(angles.uniforms(width:384,height:384)! == zoomed && zoomed[4]<frontAngle[4])
+        angles.orient(.back); angles.frameFace(true)
+        precondition(angles.uniforms(width:384,height:384)! == frontAngle)
+        precondition(angles.revision==0 && !angles.hasUnsavedEdits() && angles.undo()==0 && angles.save()==angleProject && angles.preview.data==anglePacket && angles.export(1)==angleGLB)
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision
