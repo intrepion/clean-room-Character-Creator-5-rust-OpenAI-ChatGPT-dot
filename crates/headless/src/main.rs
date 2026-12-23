@@ -8,7 +8,7 @@ use std::{
     process::ExitCode,
 };
 
-const MORPHS: [&str; 17] = [
+const MORPHS: [&str; 18] = [
     "height",
     "shoulder-width",
     "waist-width",
@@ -26,6 +26,7 @@ const MORPHS: [&str; 17] = [
     "ear-projection",
     "eye-opening",
     "smile",
+    "lip-fullness",
 ];
 const JOINTS: [&str; 19] = [
     "head-yaw",
@@ -106,6 +107,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 6 default") => 6,
         Some("formwright-replay 7 default") => 7,
         Some("formwright-replay 8 default") => 8,
+        Some("formwright-replay 9 default") => 9,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -134,6 +136,9 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd,Command::SetAppearance(Appearance::HairColor,_) if version<8) {
                     return Err("hair color override requires replay version 8".into());
+                }
+                if matches!(cmd,Command::SetMorph(Morph::LipFullness,_) if version<9) {
+                    return Err("lip fullness requires replay version 9".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 9 default\n".to_vec(),
+        b"formwright-replay 10 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -372,4 +372,44 @@ fn hair_color_cli_and_replay_v8() {
         .success()
     );
     assert_eq!(fs::read(dir.0.join("hair.formwright")).unwrap(), original);
+}
+
+#[test]
+fn lip_fullness_cli_and_replay_v9() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "lips.formwright"]).status.success());
+    let original = fs::read(dir.0.join("lips.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "lips.formwright", "lip-fullness", "650"]
+        )
+        .status
+        .success()
+    );
+    let saved = fs::read(dir.0.join("lips.formwright")).unwrap();
+    assert_eq!(saved.len(), 95);
+    assert_eq!(&saved[..8], b"FWRIGHT9");
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "lips.formwright"]).stdout)
+            .unwrap()
+            .contains("lip-fullness=650")
+    );
+    for version in [8, 9] {
+        fs::write(
+            dir.0.join("lips.replay"),
+            format!("formwright-replay {version} default\nmorph lip-fullness 650\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "lips.replay"]).status.success(),
+            version == 9
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "lips.formwright", "lip-fullness", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("lips.formwright")).unwrap(), original);
 }

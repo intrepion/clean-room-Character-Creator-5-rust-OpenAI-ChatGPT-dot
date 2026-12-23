@@ -406,3 +406,73 @@ fn independent_hair_color_v8_roundtrips_and_resets_to_exact_previous_version() {
         .unwrap();
     assert_eq!(editor.character().encode(), v7);
 }
+
+#[test]
+fn lip_fullness_has_canonical_v9_and_preserves_exact_older_projects() {
+    let mut e = Editor::default();
+    let neutral = e.character().encode();
+    e.apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    e.apply(Command::SetMorph(Morph::Smile, -700)).unwrap();
+    let v8 = e.character().encode();
+    assert_eq!(v8.len(), 93);
+    for amount in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::LipFullness, amount))
+            .unwrap();
+        let saved = e.character().encode();
+        assert_eq!(saved.len(), 95);
+        assert_eq!(&saved[..8], b"FWRIGHT9");
+        assert_eq!(
+            i16::from_le_bytes(saved[42..44].try_into().unwrap()),
+            amount
+        );
+        assert_eq!(saved[48], 4);
+        assert_eq!(Character::decode(&saved), Ok(e.character().clone()));
+        assert!(
+            !e.apply(Command::SetMorph(Morph::LipFullness, amount))
+                .unwrap()
+        );
+    }
+    e.apply(Command::SetMorph(Morph::LipFullness, 0)).unwrap();
+    assert_eq!(e.character().encode(), v8);
+    e.apply(Command::SetAppearance(Appearance::HairColor, 0))
+        .unwrap();
+    e.apply(Command::SetMorph(Morph::Smile, 0)).unwrap();
+    assert_eq!(e.character().encode(), neutral);
+    e.apply(Command::SetMorph(Morph::LipFullness, 500)).unwrap();
+    let standalone = e.character().encode();
+    assert_eq!(standalone[48], 0);
+    assert_eq!(Character::decode(&standalone), Ok(e.character().clone()));
+    assert!(e.undo());
+    assert_eq!(e.character().encode(), neutral);
+    assert!(e.redo());
+    assert_eq!(e.character().encode(), standalone);
+}
+
+#[test]
+fn lip_fullness_v9_rejects_noncanonical_zero_and_invalid_checksum_repaired_fields() {
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::LipFullness, 500)).unwrap();
+    let good = e.character().encode();
+    let repair = |b: &mut [u8]| {
+        let n = b.len() - 8;
+        let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+        b[n..].copy_from_slice(&hash.to_le_bytes());
+    };
+    for invalid in [0i16, 1001, -1001] {
+        let mut b = good.clone();
+        b[42..44].copy_from_slice(&invalid.to_le_bytes());
+        repair(&mut b);
+        assert!(Character::decode(&b).is_err());
+    }
+    let mut b = good.clone();
+    b[48] = 9;
+    repair(&mut b);
+    assert!(Character::decode(&b).is_err());
+    let mut b = good.clone();
+    b[7] = b'8';
+    repair(&mut b);
+    assert!(Character::decode(&b).is_err());
+}

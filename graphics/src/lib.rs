@@ -95,6 +95,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     // and distinct pinna topology are later work.
     let projection = 1. + 0.32 * morph(character, Morph::NoseProjection);
     let mouth_scale = 1. + 0.20 * morph(character, Morph::MouthWidth);
+    let lip_fullness = 1. + 0.40 * morph(character, Morph::LipFullness);
     let lip_y = y - smile_curve(character, x / (0.028 * mouth_scale));
     let smile = morph(character, Morph::Smile);
     let cheek_expression = if smile == 0. {
@@ -120,8 +121,8 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         -0.012*g(yaw,eye,0.020)*g(y,1.666,0.011) // orbital recesses
         +0.008*g(yaw,eye,0.026)*g(y,brow_y,0.008) // brow ridge
         +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020)+cheek_expression // cheek plane
-        +0.006*g(x/mouth_scale,0.0,0.029)*g(lip_y,1.601,0.0055) // upper lip
-        +0.008*g(x/mouth_scale,0.0,0.031)*g(lip_y,1.590,0.006) // lower lip
+        +0.006*g(x/mouth_scale,0.0,0.029)*g(lip_y,1.601,0.0055*lip_fullness)*lip_fullness // upper lip
+        +0.008*g(x/mouth_scale,0.0,0.031)*g(lip_y,1.590,0.006*lip_fullness)*lip_fullness // lower lip
         -0.003*g(x/mouth_scale,0.0,0.036)*g(lip_y,1.596,0.0025) // lip division
         +(0.009+0.008*morph(character,Morph::ChinDepth))*g(x,0.0,0.032)*g(y,1.570,0.014);
     // Sculpt the lateral cheek plane rather than inflating a round skull.

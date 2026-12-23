@@ -6,7 +6,7 @@ evidence=$(realpath "$1")
 out=$(mktemp -d "$evidence/gles-smoke.XXXXXXXX")
 cc -std=c11 -O2 -Wall -Wextra -Werror mobile/android/host/gles_smoke.c \
   $(pkg-config --cflags --libs egl glesv2) -lm -o "$out/gles-smoke"
-for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color; do
+for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips; do
   extra=()
   if [[ "$stem" == kotlin-neutral ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-face.ppm"); fi
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/$stem.preview" \
@@ -24,5 +24,8 @@ if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-smile-front.ppm"; then
 fi
 if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-hair-color-front.ppm"; then
   echo "Hair edit did not affect drawn pixels" >&2; exit 1
+fi
+if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-lips-front.ppm"; then
+  echo "Lip fullness edit did not affect drawn pixels" >&2; exit 1
 fi
 echo "Evidence: $out"

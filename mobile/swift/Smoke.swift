@@ -171,6 +171,16 @@ import Foundation
         try hair.export(2)!.write(to:dir.appendingPathComponent("swift-hair-color-rigged.glb"))
         try hair.preview()!.data.write(to:dir.appendingPathComponent("swift-hair-color.preview"))
         precondition(hair.undo()==1 && hair.undo()==1 && hair.export(0)==hairOriginal)
+        let lips=NativeModel()
+        let lipsNeutral=lips.export(0)!
+        precondition(lips.set(0,17,1000)==1)
+        let lipsSaved=lips.export(0)!;precondition(lipsSaved.count==95 && lipsSaved.prefix(8)==Data("FWRIGHT9".utf8))
+        precondition(second.restore(lipsSaved) && second.export(0)==lipsSaved)
+        try lipsSaved.write(to:dir.appendingPathComponent("swift-lips.formwright"))
+        try lips.export(1)!.write(to:dir.appendingPathComponent("swift-lips.glb"))
+        try lips.export(2)!.write(to:dir.appendingPathComponent("swift-lips-rigged.glb"))
+        try lips.preview()!.data.write(to:dir.appendingPathComponent("swift-lips.preview"))
+        precondition(lips.undo()==1 && lips.export(0)==lipsNeutral)
         print("Swift native host smoke passed")
     }
 }

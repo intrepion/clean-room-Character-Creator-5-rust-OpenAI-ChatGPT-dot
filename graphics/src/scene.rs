@@ -585,6 +585,7 @@ fn face_landmarks(
         );
     }
     let mouth_y = body_y(character, vertical_position(character, 1.596));
+    let lip_fullness = 1. + 0.40 * morph(character, Morph::LipFullness);
     let half_width = 0.028
         * (1. + 0.16 * morph(character, Morph::JawWidth))
         * (1. + 0.20 * morph(character, Morph::MouthWidth));
@@ -601,7 +602,10 @@ fn face_landmarks(
             let line = mouth_y
                 + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
             let cupid = 0.0034 + 0.0017 * g(u.abs(), 0.36, 0.23);
-            [line + 0.00022, line + 0.00022 + cupid * taper * height]
+            [
+                line + 0.00022,
+                line + 0.00022 + cupid * taper * height * lip_fullness,
+            ]
         })?,
     );
     append(
@@ -610,7 +614,10 @@ fn face_landmarks(
             let taper = (1. - u * u).max(0.05);
             let line = mouth_y
                 + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
-            [line - 0.00022 - 0.0052 * taper * height, line - 0.00022]
+            [
+                line - 0.00022 - 0.0052 * taper * height * lip_fullness,
+                line - 0.00022,
+            ]
         })?,
     );
     // A closed-mouth division follows the same neutral face and lip curve.
