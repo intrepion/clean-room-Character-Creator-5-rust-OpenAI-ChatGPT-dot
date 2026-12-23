@@ -125,6 +125,43 @@ pub fn face_view_target(character: &Character) -> f32 {
 struct SurfaceTriangle {
     p: [[f32; 3]; 3],
     n: [[f32; 3]; 3],
+    projection: [f32; 5],
+    bounds: [f32; 4],
+}
+impl SurfaceTriangle {
+    fn new(p: [[f32; 3]; 3], n: [[f32; 3]; 3]) -> Self {
+        let [a, b, c] = p;
+        let (ux, uy) = (b[0] - a[0], b[1] - a[1]);
+        let (vx, vy) = (c[0] - a[0], c[1] - a[1]);
+        let det = ux * vy - uy * vx;
+        // Avoid bounds rejection for near-parallel projected edges.
+        // For the ordinary face surface, this padding is much wider
+        // than the sampler's barycentric edge tolerance and float noise.
+        let bounds = if det.abs() > 0.001 * (ux.abs() + uy.abs()) * (vx.abs() + vy.abs()) {
+            let range = |axis: usize| {
+                let lo = a[axis].min(b[axis]).min(c[axis]);
+                let hi = a[axis].max(b[axis]).max(c[axis]);
+                let pad = 0.0001 * (1. + lo.abs() + hi.abs() + hi - lo);
+                [lo - pad, hi + pad]
+            };
+            let [xmin, xmax] = range(0);
+            let [ymin, ymax] = range(1);
+            [xmin, xmax, ymin, ymax]
+        } else {
+            [
+                f32::NEG_INFINITY,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::INFINITY,
+            ]
+        };
+        Self {
+            p,
+            n,
+            projection: [ux, uy, vx, vy, det],
+            bounds,
+        }
+    }
 }
 fn face_patch(mesh: &Mesh, x: f32, y: f32, rx: f32, ry: f32) -> Vec<SurfaceTriangle> {
     mesh.indices
@@ -137,19 +174,22 @@ fn face_patch(mesh: &Mesh, x: f32, y: f32, rx: f32, ry: f32) -> Vec<SurfaceTrian
                 && p.iter().any(|p| p[0] <= x + rx)
                 && p.iter().any(|p| p[1] >= y - ry)
                 && p.iter().any(|p| p[1] <= y + ry))
-            .then(|| SurfaceTriangle {
-                p,
-                n: tri.map(|i| mesh.normals[i as usize]),
-            })
+            .then(|| SurfaceTriangle::new(p, tri.map(|i| mesh.normals[i as usize])))
         })
         .collect()
 }
 fn front_sample(patch: &[SurfaceTriangle], x: f32, y: f32) -> Option<(f32, [f32; 3])> {
     let mut best: Option<(f32, [f32; 3])> = None;
-    for &SurfaceTriangle { p: [a, b, c], n } in patch {
-        let (ux, uy) = (b[0] - a[0], b[1] - a[1]);
-        let (vx, vy) = (c[0] - a[0], c[1] - a[1]);
-        let det = ux * vy - uy * vx;
+    for &SurfaceTriangle {
+        p: [a, b, c],
+        n,
+        projection: [ux, uy, vx, vy, det],
+        bounds: [xmin, xmax, ymin, ymax],
+    } in patch
+    {
+        if x < xmin || x > xmax || y < ymin || y > ymax {
+            continue;
+        }
         if det.abs() < 1e-12 {
             continue;
         }
@@ -962,12 +1002,10 @@ fn encode_parts_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+    include!("../tests/private/sampler_equivalence.rs");
     #[test]
     fn surface_sampler_ignores_degenerate_projection_and_picks_front() {
-        let tri = |p| SurfaceTriangle {
-            p,
-            n: [[0., 0., 1.]; 3],
-        };
+        let tri = |p| SurfaceTriangle::new(p, [[0., 0., 1.]; 3]);
         let degenerate = tri([[0., 0., 5.], [1., 0., 5.], [2., 0., 5.]]);
         let back = tri([[0., 0., -1.], [1., 0., -1.], [0., 1., -1.]]);
         let front = tri([[0., 0., 2.], [1., 0., 2.], [0., 1., 2.]]);
