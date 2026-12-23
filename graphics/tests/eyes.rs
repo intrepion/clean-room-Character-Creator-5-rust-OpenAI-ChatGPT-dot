@@ -233,7 +233,7 @@ fn original_skin_tint_is_bounded_varied_and_pose_invariant() {
     let tints = skin.tints.as_ref().expect("authored bind skin colors");
     assert_eq!(tints.len(), skin.mesh.positions.len());
     assert_eq!(skin.vertex_tint(0), tints[0]);
-    assert_eq!(part(&neutral.parts, "Sclera").vertex_tint(0), [255; 4]);
+    assert_eq!(part(&neutral.parts, "Pupil").vertex_tint(0), [255; 4]);
     assert!(
         tints
             .iter()
@@ -1704,4 +1704,47 @@ fn almond_aperture_has_opposed_upper_and_lower_arc_bias() {
             assert!(upper_bias > 0.0006 && lower_bias > 0.0005);
         }
     }
+}
+
+#[test]
+fn sclera_has_original_limbal_and_peripheral_tint_without_moving_with_pose() {
+    use formwright_engine::Joint;
+    use std::f32::consts::PI;
+    let mut editor = Editor::default();
+    let neutral = character_scene(editor.character()).unwrap();
+    let sclera = part(&neutral.parts, "Sclera");
+    assert!(sclera.material.has_vertex_tint());
+    let tint = |u, theta| sclera.material.vertex_tint([u, theta / PI]);
+    let rim = tint(0.25, 0.52);
+    let middle = tint(0.25, 0.80);
+    let outer = tint(0.25, 1.18);
+    eprintln!("rim {rim:?}, mid {middle:?}, periphery {outer:?}");
+    assert!(rim[0] < middle[0] && outer[1] < middle[1] && outer[2] < middle[2]);
+    assert!(outer[0] > outer[1] && outer[1] > outer[2]);
+    for theta in [0.52, 0.8, 1.18, 1.6, PI] {
+        assert_eq!(tint(0., theta), tint(1., theta));
+        assert!(tint(0.2, theta)[..3].iter().all(|&v| v >= 220));
+    }
+    let colors: Vec<_> = (0..sclera.mesh.positions.len())
+        .map(|i| sclera.vertex_tint(i))
+        .collect();
+    assert!(colors.iter().all(|t| t[3] == 255));
+    editor
+        .apply(Command::SetAppearance(Appearance::Eyes, 4))
+        .unwrap();
+    editor.apply(Command::SetJoint(Joint::EyeYaw, 300)).unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::HeadYaw, 300))
+        .unwrap();
+    let posed = character_scene(editor.character()).unwrap();
+    let other = part(&posed.parts, "Sclera");
+    assert_ne!(sclera.mesh.positions, other.mesh.positions);
+    assert_eq!(sclera.mesh.indices, other.mesh.indices);
+    assert_eq!(sclera.mesh.uvs, other.mesh.uvs);
+    assert_eq!(
+        colors,
+        (0..other.mesh.positions.len())
+            .map(|i| other.vertex_tint(i))
+            .collect::<Vec<_>>()
+    );
 }

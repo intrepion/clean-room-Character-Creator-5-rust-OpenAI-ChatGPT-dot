@@ -14,7 +14,7 @@ pub struct Material {
 }
 impl Material {
     pub fn has_vertex_tint(&self) -> bool {
-        matches!(self.name, "Original sculpted hair" | "Iris")
+        matches!(self.name, "Original sculpted hair" | "Iris" | "Sclera")
     }
     /// Quantized linear color multiplier shared by preview and GLB.
     pub fn vertex_tint(&self, [u, v]: [f32; 2]) -> [u8; 4] {
@@ -37,6 +37,21 @@ impl Material {
                 (255. * base).round() as u8,
                 (255. * base * (1. - 0.05 * warmth)).round() as u8,
                 (255. * base * (1. - 0.10 * warmth)).round() as u8,
+                255,
+            ];
+        }
+        if self.name == "Sclera" {
+            // Soft limbal shadow and slight peripheral warmth, evaluated
+            // in the original globe UV atlas rather than screen space.
+            // Broad periodic variation avoids a flat, paper-white surface.
+            let theta = v * PI;
+            let rim = g(theta, 0.52, 0.14);
+            let periphery = g(theta, 1.20, 0.30)
+                * (0.84 + 0.16 * (TAU * (3. * u + 0.16 * (TAU * u).sin())).cos());
+            return [
+                (255. * (1. - 0.035 * rim)).round() as u8,
+                (255. * (1. - 0.035 * rim - 0.06 * periphery)).round() as u8,
+                (255. * (1. - 0.025 * rim - 0.10 * periphery)).round() as u8,
                 255,
             ];
         }
