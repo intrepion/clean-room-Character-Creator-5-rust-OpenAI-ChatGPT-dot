@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 16 default\n".to_vec(),
+        b"formwright-replay 17 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -670,4 +670,44 @@ fn lid_closure_cli_and_replay_v15() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("blink.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn neck_width_cli_and_replay_v16() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "neck.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("neck.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "neck.formwright", "neck-width", "1000"]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(dir.0.join("neck.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHTG");
+    assert_eq!(bytes.len(), 111);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "neck.formwright"]).stdout)
+            .unwrap()
+            .contains("neck-width=1000")
+    );
+    for v in [15, 16] {
+        fs::write(
+            dir.0.join("neck.replay"),
+            format!("formwright-replay {v} default\nmorph neck-width 1000\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "neck.replay"]).status.success(),
+            v == 16
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "neck.formwright", "neck-width", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("neck.formwright")).unwrap(), neutral);
 }

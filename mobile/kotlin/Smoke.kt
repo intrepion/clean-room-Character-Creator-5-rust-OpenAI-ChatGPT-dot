@@ -143,11 +143,25 @@ fun main(args: Array<String>) {
         check(blink.open(saved) && blink.get(0,21)==1000)
         check(blink.set(0,21,0)==1 && blink.save().contentEquals(original) && blink.preview.data()==openPreview)
     }
+    StudioSession().use { neck ->
+        val original=neck.save()
+        val originalPreview=neck.preview.data()
+        check(neck.set(0,22,1000)==1)
+        val saved=neck.save()
+        check(saved.size==111 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTG")
+        File(args[0],"kotlin-neck.formwright").writeBytes(saved)
+        File(args[0],"kotlin-neck.glb").writeBytes(neck.export(1)!!)
+        File(args[0],"kotlin-neck-rigged.glb").writeBytes(neck.export(2)!!)
+        val packet=neck.preview.data()
+        File(args[0],"kotlin-neck.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(neck.open(saved) && neck.get(0,22)==1000)
+        check(neck.set(0,22,0)==1 && neck.save().contentEquals(original) && neck.preview.data()==originalPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview
-        check((0 until 22).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
-        check((0 until 22).count { regions.morphRegion(it)==1 }==14)
+        check((0 until 23).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22))
+        check((0 until 23).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->

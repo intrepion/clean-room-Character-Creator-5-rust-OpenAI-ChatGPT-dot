@@ -211,12 +211,22 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         * (if jaw >= 0. { 0.010 } else { 0.002 })
         * g(y, 1.566, 0.024)
         * (0.55 + 0.45 * cos.max(0.));
-    [
+    let mut point = [
         x * width + ear + mandible,
         vertical_position(character, y)
             - jaw_motion * (1. + 0.10 * morph(character, Morph::Height)),
         centre + rz * cos + front * features + malar_relief + neck_detail + upper_sternum,
-    ]
+    ];
+    // Independently alter the neck's elliptical girth. Smoothly taper
+    // to zero at the shoulder base and beneath the mandible; keep head,
+    // clavicle, vertical length and every other authored control intact.
+    let neck = morph(character, Morph::NeckWidth);
+    if neck != 0. && (1.40..1.55).contains(&y) {
+        let amount = neck * (PI * (y - 1.40) / 0.15).sin().powi(2);
+        point[0] *= 1. + 0.25 * amount;
+        point[2] = centre + (point[2] - centre) * (1. + 0.21 * amount);
+    }
+    point
 }
 fn vertical_position(character: &Character, y: f32) -> f32 {
     (y + 0.028 * g(y, 1.40, 0.085) - 0.009 * g(y, 1.79, 0.063))

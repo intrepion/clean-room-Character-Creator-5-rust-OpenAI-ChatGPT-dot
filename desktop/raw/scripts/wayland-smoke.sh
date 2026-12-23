@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./22))
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./23))
 SHAPE
 )
     click "$x" "$y"
@@ -159,6 +159,28 @@ python3 - "$d/test.formwright" <<'BLINK'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 BLINK
+# The appended neck control edits girth without changing head proportions.
+if [[ "$panel_mode" == panel ]]; then
+    for _ in $(seq 1 10); do shape_click 206 22; done
+else
+    key Tab
+    for _ in $(seq 1 10); do key equal; done
+fi
+window | grep 'NeckWidth: 1000'
+grim "$d/neck-width.png"
+key F5
+cp "$d/test.formwright" "$d/neck-v16.formwright"
+python3 - "$d/test.formwright" <<'NECK'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==111 and b[:8]==b'FWRIGHTG' and struct.unpack_from('<h',b,52)==(1000,)
+NECK
+for _ in $(seq 1 10); do key z; done
+grim "$d/neck-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'NECK'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+NECK
 # Fifth pose page controls only eye gaze; undo restores identical neutral.
 for _ in 1 2 3 4; do
     if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
@@ -479,6 +501,8 @@ key z
 key F5
 cmp "$d/pose-original.formwright" "$d/test.formwright"
 key Tab
+window | grep 'NeckWidth: 0'
+key Tab
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
 window | grep 'HeadWidth: 0'
@@ -535,6 +559,11 @@ blink=Image.open(d/'blink.png').convert('RGB').crop((0,0,900,h))
 blink_undo=Image.open(d/'blink-undo.png').convert('RGB').crop((0,0,900,h))
 assert blink.tobytes()!=frame['face'].tobytes()
 assert blink_undo.tobytes()==frame['face'].tobytes()
+neck=Image.open(d/'neck-width.png').convert('RGB').crop((0,0,900,h))
+neck_undo=Image.open(d/'neck-undo.png').convert('RGB').crop((0,0,900,h))
+assert neck.tobytes()!=frame['face'].tobytes()
+assert neck_undo.tobytes()==frame['face'].tobytes()
+
 
 
 hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}

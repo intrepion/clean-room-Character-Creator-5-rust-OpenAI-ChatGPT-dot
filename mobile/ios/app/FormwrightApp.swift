@@ -52,7 +52,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     }
     private let fields: [Field] = ["Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
          "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
-         "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness","Arm length","Chest depth","Jaw opening","Lid closure"].enumerated()
+         "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness","Arm length","Chest depth","Jaw opening","Lid closure","Neck width"].enumerated()
         .map { Field(name:$0.element,kind:0,index:UInt32($0.offset)) }
        + ["Skin","Eyes","Hair style","Outfit","Hair color","Top color","Bottom color"].enumerated()
         .map { Field(name:$0.element,kind:1,index:UInt32($0.offset)) }
