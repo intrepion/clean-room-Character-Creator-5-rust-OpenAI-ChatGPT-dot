@@ -169,6 +169,26 @@ import Foundation
         precondition(footOrbit[8]==posedFoot[8] && footOrbit[9]==posedFoot[9] && footOrbit[0] != posedFoot[0])
         footStudio.frameFace(false)
         precondition(footStudio.uniforms(width:384,height:384)! == footBody)
+        let projectionStudio=StudioSession()
+        let projectionOriginal=projectionStudio.save()
+        let projectionPreview=projectionStudio.preview.data
+        let projectionGLB=projectionStudio.export(1)!
+        let perspective=projectionStudio.uniforms(width:384,height:384)!
+        precondition(!projectionStudio.orthographic && perspective[10]==0)
+        projectionStudio.toggleProjection()
+        let orthographic=projectionStudio.uniforms(width:384,height:384)!
+        precondition(projectionStudio.orthographic && orthographic[10]==1)
+        precondition(Array(orthographic.prefix(10))==Array(perspective.prefix(10)) && orthographic[11]==perspective[11])
+        try cameraFile(orthographic,"orthographic-body")
+        projectionStudio.frameFoot(true)
+        let footOrtho=projectionStudio.uniforms(width:384,height:384)!
+        precondition(footOrtho[10]==1 && footOrtho[8]<(-0.09))
+        try cameraFile(footOrtho,"orthographic-left-foot")
+        projectionStudio.frameFace(false)
+        precondition(projectionStudio.uniforms(width:384,height:384)! == orthographic)
+        projectionStudio.toggleProjection()
+        precondition(projectionStudio.uniforms(width:384,height:384)! == perspective)
+        precondition(projectionStudio.revision==0 && projectionStudio.undo()==0 && projectionStudio.save()==projectionOriginal && projectionStudio.preview.data==projectionPreview && projectionStudio.export(1)==projectionGLB)
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision

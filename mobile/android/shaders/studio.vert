@@ -19,7 +19,13 @@ void main() {
     const float far=20.0;
     // GL clip depth is [-w,+w], unlike the shared wgpu [0,+w].
     float z=2.0*(far/(far-near)*depth-near*far/(far-near))-depth;
-    gl_Position=vec4(p.x*view.w/view.z,p.y*view.w,z,depth);
+    if(center.z>0.5) {
+        float w=view.x;
+        float orthoDepth=5.0-p.z;
+        gl_Position=vec4(p.x*view.w/view.z,p.y*view.w,w*(2.0*(orthoDepth-near)/(far-near)-1.0),w);
+    } else {
+        gl_Position=vec4(p.x*view.w/view.z,p.y*view.w,z,depth);
+    }
     vNormal=rotate(normal);
     vColor=color;
 }

@@ -85,7 +85,7 @@ class MainActivity : Activity() {
         root.addView(selectorRow)
         value=TextView(this); status=TextView(this)
         val valueRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        valueRow.addView(value,LinearLayout.LayoutParams(0,-2,1f))
+        valueRow.addView(value,LinearLayout.LayoutParams(0,-2,2f))
         val precision=Button(this).apply {
             text="Coarse"
             contentDescription="Adjustment precision: coarse, fifty units"
@@ -96,6 +96,17 @@ class MainActivity : Activity() {
             }
         }
         valueRow.addView(precision,LinearLayout.LayoutParams(0,-2,1f))
+        val projection=Button(this).apply {
+            text="Persp"
+            contentDescription="Camera projection: perspective"
+            setOnClickListener {
+                session.toggleProjection()
+                text=if(session.orthographic) "Ortho" else "Persp"
+                contentDescription=if(session.orthographic) "Camera projection: orthographic" else "Camera projection: perspective"
+                surface.refresh()
+            }
+        }
+        valueRow.addView(projection,LinearLayout.LayoutParams(0,-2,1f))
         root.addView(valueRow)
         fun row(vararg controls: Pair<String,()->Unit>):List<Button> {
             val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
