@@ -44,6 +44,14 @@ def render(path, angle, center_y, scale, center_x=0, center_z=0, pitch=0):
     return Image.fromarray(img)
 
 base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''
+if mode == '--lip-pigment':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','variant']):
+        for c,a in enumerate([0,20,40]):
+            out.paste(render(base/(p+'.glb'),a,1.596,3900,0.,0.095),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | lip pigment {a} degrees',fill='white')
+    out.save(base/'lip-pigment.png')
+    sys.exit(0)
 if mode == '--lip-fullness':
     out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,p in enumerate(['slim','neutral','full']):
