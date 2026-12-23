@@ -145,19 +145,28 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         button.addAction(UIAction { _ in action() },for:.touchUpInside)
         return button
     }
-    private func refresh() {
+    private var menuSelection: Int?
+    private lazy var fieldGroups:[(String,[Int])]=[
+        ("Body",fields.indices.filter { fields[$0].kind==0 && session.morphRegion(fields[$0].index)==0 }),
+        ("Face",fields.indices.filter { fields[$0].kind==0 && session.morphRegion(fields[$0].index)==1 }),
+        ("Appearance",fields.indices.filter { fields[$0].kind==1 }),
+        ("Pose",fields.indices.filter { fields[$0].kind==2 })
+    ]
+    private func refresh(render:Bool=true) {
         selector.setTitle(fields[selected].name,for:.normal)
-        let groups:[(String,Range<Int>)]=[("Shape",0..<20),("Appearance",20..<25),("Pose",25..<44)]
-        selector.menu=UIMenu(children:groups.map { title,range in
-            UIMenu(title:title,children:range.map { i in
-                UIAction(title:fields[i].name,state:i==selected ? .on : .off) { [weak self] _ in
-                    self?.selected=i;self?.refresh()
-                }
+        if menuSelection != selected {
+            menuSelection=selected
+            selector.menu=UIMenu(children:fieldGroups.map { title,range in
+                UIMenu(title:title,children:range.map { i in
+                    UIAction(title:fields[i].name,state:i==selected ? .on : .off) { [weak self] _ in
+                        self?.selected=i;self?.refresh(render:false)
+                    }
+                })
             })
-        })
+        }
         let field=fields[selected]
         value.text=(session.isComparing() ? "Reference view • " : "")+"\(field.name): \(session.text(field.kind,field.index))"
-        surface.setNeedsDisplay()
+        if render { surface.setNeedsDisplay() }
     }
     private func resetSelected() {
         let field=fields[selected]; changed(session.set(field.kind,field.index,0))

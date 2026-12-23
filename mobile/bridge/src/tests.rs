@@ -333,3 +333,11 @@ fn hand_view_target_tracks_working_or_reference_without_editing() {
         fw_free(model);
     }
 }
+
+#[test]
+fn shape_region_metadata_is_bounded_and_shared() {
+    for (index, morph) in Morph::ALL.into_iter().enumerate() {
+        assert_eq!(fw_morph_region(index as u32), morph.region() as i32);
+    }
+    assert_eq!(fw_morph_region(u32::MAX), -1);
+}

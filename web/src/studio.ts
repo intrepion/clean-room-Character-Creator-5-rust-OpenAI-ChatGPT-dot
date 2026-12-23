@@ -242,6 +242,18 @@ async function main(){
     range.addEventListener('change',()=>commit(Number(range.value)));
     bindRangeKeys(range,100,commit);
   }
+  const regionButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-shape-group]'));
+  const regionRows=ranges.map(range=>({
+    row:range.closest<HTMLElement>('[data-shape-row]')!,
+    region:model.morph_region(Number(range.dataset.morph))===0?'body':'face'
+  }));
+  for(const button of regionButtons){
+    button.addEventListener('click',()=>{
+      const group=button.dataset.shapeGroup;
+      for(const item of regionRows)item.row.hidden=group!=='all'&&item.region!==group;
+      for(const item of regionButtons)item.setAttribute('aria-pressed',String(item===button));
+    });
+  }
   for(const range of poseRanges){
     const index=Number(range.dataset.joint);
     range.addEventListener('input',()=>{field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';});

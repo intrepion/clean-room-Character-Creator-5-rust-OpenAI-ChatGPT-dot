@@ -1,7 +1,7 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::Session;
-use formwright_engine::{Appearance, Joint, Morph, ProportionPreset};
+use formwright_engine::{Appearance, Joint, Morph, ProportionPreset, ShapeRegion};
 
 const W: f32 = 224.;
 const H: f32 = 760.;
@@ -24,18 +24,15 @@ impl ShapeGroup {
             Self::Face => Self::All,
         }
     }
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::All => "ALL/G",
+            Self::Body => "BODY/G",
+            Self::Face => "FACE/G",
+        }
+    }
     pub fn includes(self, morph: Morph) -> bool {
-        let body = matches!(
-            morph,
-            Morph::Height
-                | Morph::ShoulderWidth
-                | Morph::WaistWidth
-                | Morph::HipWidth
-                | Morph::BodyMass
-                | Morph::LegLength
-                | Morph::ArmLength
-                | Morph::ChestDepth
-        );
+        let body = morph.region() == ShapeRegion::Body;
         match self {
             Self::All => true,
             Self::Body => body,
@@ -439,11 +436,7 @@ pub fn build(
                 Command::ToggleShapeGroup => c.text(
                     r.x + 4.,
                     r.y + 3.,
-                    match layout.shape_group {
-                        ShapeGroup::All => "ALL/G",
-                        ShapeGroup::Body => "BODY/G",
-                        ShapeGroup::Face => "FACE/G",
-                    },
+                    layout.shape_group.label(),
                     1.,
                     color,
                     10,

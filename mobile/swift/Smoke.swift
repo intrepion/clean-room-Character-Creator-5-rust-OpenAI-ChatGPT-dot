@@ -89,6 +89,12 @@ import Foundation
         precondition(chest.open(chestSaved) && chest.get(0,19)==1000)
         precondition(chest.set(0,19,0)==1 && chest.save()==v10Chest)
         precondition(chest.set(0,18,0)==1 && chest.save()==originalChest)
+        let regions=StudioSession()
+        let initialRegions=regions.save(), regionRevision=regions.revision
+        let bodyIndices=(0..<20).filter { regions.morphRegion(UInt32($0))==0 }
+        precondition(bodyIndices==[0,1,2,3,10,11,18,19])
+        precondition((0..<20).filter { regions.morphRegion(UInt32($0))==1 }.count==12)
+        precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!
         let handProject=handStudio.save(), handPacket=handStudio.preview.data, handGLB=handStudio.export(1)!

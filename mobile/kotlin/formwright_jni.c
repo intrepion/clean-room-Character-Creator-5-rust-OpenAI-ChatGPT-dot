@@ -14,6 +14,9 @@ JNIEXPORT void JNICALL Java_org_formwright_NativeModel_destroy(JNIEnv *env, jobj
     (void)env; (void)self;
     fw_free(model(handle));
 }
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_region(JNIEnv *env,jobject self,jint index){
+    (void)env; (void)self; return fw_morph_region((uint32_t)index);
+}
 JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_read(JNIEnv *env, jobject self, jlong handle, jint kind, jint index) {
     (void)env; (void)self;
     return fw_get(model(handle), (uint32_t)kind, (uint32_t)index);

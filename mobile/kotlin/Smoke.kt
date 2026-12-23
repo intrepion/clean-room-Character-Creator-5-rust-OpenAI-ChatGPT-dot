@@ -99,6 +99,13 @@ fun main(args: Array<String>) {
         check(chest.set(0,19,0)==1 && chest.save().contentEquals(v10))
         check(chest.set(0,18,0)==1 && chest.save().contentEquals(original))
     }
+    StudioSession().use { regions ->
+        val saved=regions.save()
+        val packet=regions.preview
+        check((0 until 20).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
+        check((0 until 20).count { regions.morphRegion(it)==1 }==12)
+        check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
+    }
     StudioSession().use { hands ->
         val body=hands.uniforms(384,384)!!
         val project=hands.save()

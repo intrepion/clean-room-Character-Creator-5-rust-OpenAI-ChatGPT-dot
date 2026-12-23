@@ -161,3 +161,14 @@ fn mirror_and_reset_pose_keep_working_shape_and_one_undo_step() {
     assert!(model.undo());
     assert_eq!(model.snapshot(), left);
 }
+
+#[test]
+fn region_metadata_matches_every_engine_morph_without_editing() {
+    let model = BrowserModel::new();
+    let before = model.snapshot();
+    for (index, morph) in Morph::ALL.into_iter().enumerate() {
+        assert_eq!(model.morph_region(index as u32), morph.region() as i32);
+    }
+    assert_eq!(model.morph_region(99), -1);
+    assert_eq!(model.snapshot(), before);
+}

@@ -57,7 +57,38 @@ pub enum Morph {
     ArmLength,
     ChestDepth,
 }
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeRegion {
+    Body,
+    Face,
+}
 impl Morph {
+    /// Explicitly classify every control so adding a morph requires a region.
+    pub const fn region(self) -> ShapeRegion {
+        match self {
+            Self::Height
+            | Self::ShoulderWidth
+            | Self::WaistWidth
+            | Self::HipWidth
+            | Self::BodyMass
+            | Self::LegLength
+            | Self::ArmLength
+            | Self::ChestDepth => ShapeRegion::Body,
+            Self::HeadWidth
+            | Self::JawWidth
+            | Self::NoseWidth
+            | Self::EyeSpacing
+            | Self::BrowHeight
+            | Self::ChinDepth
+            | Self::NoseProjection
+            | Self::MouthWidth
+            | Self::EarProjection
+            | Self::EyeOpening
+            | Self::Smile
+            | Self::LipFullness => ShapeRegion::Face,
+        }
+    }
     pub const ALL: [Self; 20] = [
         Self::Height,
         Self::ShoulderWidth,

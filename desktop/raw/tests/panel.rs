@@ -281,6 +281,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         Morph::ChestDepth,
     ];
     let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
+    assert_eq!(groups.map(ShapeGroup::label), ["ALL/G", "BODY/G", "FACE/G"]);
     assert_eq!(
         groups.map(ShapeGroup::next),
         [ShapeGroup::Body, ShapeGroup::Face, ShapeGroup::All]

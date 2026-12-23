@@ -22,6 +22,12 @@ pub extern "C" fn fw_abi_version() -> u32 {
     1
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn fw_morph_region(index: u32) -> i32 {
+    Morph::ALL
+        .get(index as usize)
+        .map_or(-1, |m| m.region() as i32)
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn fw_max_project_bytes() -> usize {
     PROJECT_BYTES
 }

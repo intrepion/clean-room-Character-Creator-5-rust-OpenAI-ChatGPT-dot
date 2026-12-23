@@ -593,3 +593,30 @@ fn chest_depth_v11_preserves_old_formats_and_bounds() {
     e.apply(Command::SetMorph(Morph::ArmLength, 0)).unwrap();
     assert_eq!(e.character().encode(), v1);
 }
+
+#[test]
+fn authored_shape_regions_are_complete_and_stable() {
+    use formwright_engine::ShapeRegion;
+    let expected_body = [
+        Morph::Height,
+        Morph::ShoulderWidth,
+        Morph::WaistWidth,
+        Morph::HipWidth,
+        Morph::BodyMass,
+        Morph::LegLength,
+        Morph::ArmLength,
+        Morph::ChestDepth,
+    ];
+    let body: Vec<_> = Morph::ALL
+        .into_iter()
+        .filter(|m| m.region() == ShapeRegion::Body)
+        .collect();
+    assert_eq!(body, expected_body);
+    assert_eq!(
+        Morph::ALL
+            .into_iter()
+            .filter(|m| m.region() == ShapeRegion::Face)
+            .count(),
+        12
+    );
+}
