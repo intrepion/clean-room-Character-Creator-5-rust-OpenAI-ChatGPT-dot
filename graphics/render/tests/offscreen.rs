@@ -271,7 +271,7 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
     let mut overlapping = vertices.clone();
     // Shift both quads onto the optical axis and submit the farther
     // one last. Orthographic depth must still preserve the near red.
-    for (i, vertex) in overlapping.chunks_exact_mut(36).enumerate() {
+    for (i, vertex) in overlapping.as_chunks_mut::<36>().0.iter_mut().enumerate() {
         let x = f32::from_le_bytes(vertex[..4].try_into().unwrap());
         let x = x + if i < 4 { 0.38 } else { -0.38 };
         vertex[..4].copy_from_slice(&x.to_le_bytes());
