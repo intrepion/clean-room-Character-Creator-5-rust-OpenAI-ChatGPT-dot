@@ -137,6 +137,27 @@ python3 - "$d/test.formwright" <<'JAW'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 JAW
+# Fifth pose page controls only eye gaze; undo restores identical neutral.
+for _ in 1 2 3 4; do
+    if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
+done
+if [[ "$panel_mode" == panel ]]; then click 206 558; click 206 582; else key 5; key 6; fi
+grim "$d/eye-gaze.png"
+key F5
+cp "$d/test.formwright" "$d/gaze-v14.formwright"
+python3 - "$d/test.formwright" <<'GAZE'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==107 and b[:8]==b'FWRIGHTE'
+GAZE
+key z
+key z
+grim "$d/eye-gaze-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'GAZE'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+GAZE
+if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 key Tab
 window | grep 'Height: 0'
 if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
@@ -479,6 +500,11 @@ jaw=Image.open(d/'jaw-open.png').convert('RGB').crop((0,0,900,h))
 jaw_undo=Image.open(d/'jaw-undo.png').convert('RGB').crop((0,0,900,h))
 assert jaw.tobytes()!=frame['face'].tobytes()
 assert jaw_undo.tobytes()==frame['face'].tobytes()
+gaze=Image.open(d/'eye-gaze.png').convert('RGB').crop((0,0,900,h))
+gaze_undo=Image.open(d/'eye-gaze-undo.png').convert('RGB').crop((0,0,900,h))
+assert gaze.tobytes()!=frame['face'].tobytes()
+assert gaze_undo.tobytes()==frame['face'].tobytes()
+
 hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}
 for name,pixels in hands.items():
     assert pixels.tobytes()!=frame['front'].tobytes()

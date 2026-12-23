@@ -1065,7 +1065,8 @@ fn append_nail_faces(mesh: &mut Mesh, offset: u32, rows: u32) {
             .extend([b, a, a + layer, b, a + layer, b + layer].map(|i| i + offset));
     }
 }
-fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGuide>)> {
+type BindGeometry = (Scene, Vec<crate::body::DigitGuide>, [[f32; 3]; 2]);
+fn bind_scene(character: &Character) -> Option<BindGeometry> {
     let (skin, mut guides, toes) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
     let mut sclera = part("Sclera", [0.91, 0.86, 0.80], 0.25);
@@ -1098,11 +1099,13 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         + 0.25 * morph(character, Morph::ShoulderWidth) * g(reference_y, 1.37, 0.053);
     let distance = (0.034 + 0.006 * morph(character, Morph::EyeSpacing)) * width;
     let opening = 1. + 0.20 * morph(character, Morph::EyeOpening);
-    for sign in [-1.0, 1.0] {
+    let mut centers = [[0.; 3]; 2];
+    for (i, sign) in [-1.0, 1.0].into_iter().enumerate() {
         let x = sign * distance;
         let patch = face_patch(&skin, x, y, 0.018, 0.012);
         let z = front_sample(&patch, x, y)?.0 - 0.0101;
         let center = [x, y, z];
+        centers[i] = center;
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
         append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
@@ -1146,11 +1149,11 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     if let Some(oral) = oral {
         parts.extend(oral);
     }
-    Some((Scene { parts }, guides))
+    Some((Scene { parts }, guides, centers))
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
-    let (mut scene, guides) = bind_scene(character)?;
-    crate::pose::apply_pose(&mut scene.parts, character, &guides);
+    let (mut scene, guides, centers) = bind_scene(character)?;
+    crate::pose::apply_pose(&mut scene.parts, character, &guides, centers);
     Some(scene)
 }
 
@@ -1169,7 +1172,7 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
         None,
     ))
 }
-/// Export a thirty-five-joint skinned character using the neutral bind geometry
+/// Export a thirty-seven-joint skinned character using the neutral bind geometry
 /// and the authored joint rotations. Static snapshot export remains separate.
 pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
     let mut rest = formwright_engine::Editor::new(character.clone());
@@ -1177,8 +1180,8 @@ pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
         rest.apply(formwright_engine::Command::SetJoint(joint, 0))
             .expect("neutral joint is in range");
     }
-    bind_scene(rest.character()).map(|(scene, guides)| {
-        let rig = crate::pose::Rig::new(character, &guides);
+    bind_scene(rest.character()).map(|(scene, guides, centers)| {
+        let rig = crate::pose::Rig::new(character, &guides).with_eyes(character, centers);
         encode_parts_inner(
             "Formwright original skeleton",
             "Original rigged character",
@@ -1298,7 +1301,7 @@ fn encode_parts_inner(
                 .positions
                 .iter()
                 .zip(&m.normals)
-                .map(|(&p, &n)| rig.weights(crate::pose::anchor(material.name, p, n)))
+                .map(|(&p, &n)| rig.part_weights(material.name, p, n))
                 .collect();
             let joints = views.len();
             let offset = data.len();

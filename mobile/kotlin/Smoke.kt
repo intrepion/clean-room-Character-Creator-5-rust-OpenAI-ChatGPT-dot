@@ -348,6 +348,27 @@ fun main(args: Array<String>) {
         check(studio.undo()==1 && studio.save().contentEquals(right))
         check(studio.undo()==1 && studio.save().contentEquals(left))
     }
+    NativeModel().use { gaze ->
+        val neutral=gaze.export(0)!!
+        val neutralMesh=gaze.export(1)!!
+        check(gaze.set(2,19,300)==1 && gaze.set(2,20,200)==1)
+        val saved=gaze.export(0)!!
+        check(saved.size==107 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTE")
+        NativeModel().use { reopened -> check(reopened.restore(saved) && reopened.export(0)!!.contentEquals(saved)) }
+        File(args[0],"kotlin-gaze.formwright").writeBytes(saved)
+        File(args[0],"kotlin-gaze.glb").writeBytes(gaze.export(1)!!)
+        File(args[0],"kotlin-gaze-rigged.glb").writeBytes(gaze.export(2)!!)
+        StudioSession().use { studio ->
+            val initial=studio.preview.data()
+            check(studio.open(saved) && studio.get(2,19)==300 && studio.get(2,20)==200)
+            val packet=studio.preview.data()
+            check(packet!=initial)
+            File(args[0],"kotlin-gaze.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+            check(studio.poseTool(1)==1 && studio.preview.data()==initial)
+        }
+        check(gaze.set(2,19,0)==1 && gaze.set(2,20,0)==1)
+        check(gaze.export(0)!!.contentEquals(neutral) && gaze.export(1)!!.contentEquals(neutralMesh))
+    }
     NativeModel().use { face ->
         val neutral=face.export(0)!!
         check(face.set(0,16,1000)==1)

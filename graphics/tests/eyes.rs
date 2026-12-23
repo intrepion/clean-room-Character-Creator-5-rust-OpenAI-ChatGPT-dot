@@ -1530,3 +1530,53 @@ fn preview_material_quantizes_linear_color_and_roughness_with_bounded_error() {
         }
     }
 }
+
+#[test]
+fn eye_gaze_rotates_both_globes_without_moving_face_or_lids() {
+    use formwright_engine::Joint;
+    let mut e = Editor::default();
+    let neutral = character_scene(e.character()).unwrap();
+    for joint in [Joint::EyeYaw, Joint::EyePitch] {
+        let before = neutral.clone();
+        e.apply(Command::SetJoint(joint, 150)).unwrap();
+        let after = character_scene(e.character()).unwrap();
+        let is_globe = |n: &str| matches!(n, "Sclera" | "Iris" | "Pupil");
+        for b in &before.parts {
+            let a = part(&after.parts, b.material.name);
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            if is_globe(b.material.name) {
+                assert_ne!(a.mesh.positions, b.mesh.positions);
+                assert!(a.mesh.positions.iter().flatten().all(|v| v.is_finite()));
+            } else {
+                assert_eq!(a.mesh.positions, b.mesh.positions, "{}", b.material.name);
+                assert_eq!(a.mesh.normals, b.mesh.normals, "{}", b.material.name);
+            }
+        }
+        // Each pupil's +Z pole rotates about its actual bind-space
+        // globe center without translating the eyeball.
+        let a = &part(&before.parts, "Pupil").mesh;
+        let b = &part(&after.parts, "Pupil").mesh;
+        for i in [0, a.positions.len() / 2] {
+            let p = a.positions[i];
+            let q = b.positions[i];
+            let center = [p[0], p[1], p[2] - 0.0125];
+            let distance = (0..3)
+                .map(|k| (q[k] - center[k]).powi(2))
+                .sum::<f32>()
+                .sqrt();
+            assert!((distance - 0.0125).abs() < 1e-6);
+            if joint == Joint::EyeYaw {
+                assert!(q[0] > p[0] + 0.002);
+            } else {
+                assert!(q[1] > p[1] + 0.002);
+            }
+        }
+        assert!(e.reset_pose());
+        assert_eq!(
+            character_scene(e.character()).unwrap().parts[3]
+                .mesh
+                .positions,
+            neutral.parts[3].mesh.positions
+        );
+    }
+}

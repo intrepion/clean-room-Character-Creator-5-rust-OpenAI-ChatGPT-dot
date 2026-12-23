@@ -6,9 +6,10 @@ evidence=$(realpath "$1")
 out=$(mktemp -d "$evidence/gles-smoke.XXXXXXXX")
 cc -std=c11 -O2 -Wall -Wextra -Werror mobile/android/host/gles_smoke.c \
   $(pkg-config --cflags --libs egl glesv2) -lm -o "$out/gles-smoke"
-for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw; do
+for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw kotlin-gaze; do
   extra=()
   if [[ "$stem" == kotlin-neutral ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-face.ppm"); fi
+  if [[ "$stem" == kotlin-gaze ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-gaze-face.ppm"); fi
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/$stem.preview" \
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$stem-front.ppm" "$out/$stem-orbit.ppm" "${extra[@]}" | tee "$out/$stem.log"
@@ -48,6 +49,9 @@ if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-lips-front.ppm"; then
 fi
 if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-jaw-front.ppm"; then
   echo "Jaw opening did not change the rendering" >&2; exit 1
+fi
+if cmp -s "$out/kotlin-face.ppm" "$out/kotlin-gaze-face.ppm"; then
+  echo "Eye gaze did not change the face rendering" >&2; exit 1
 fi
 if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-colors-front.ppm"; then
   echo "Garment colors did not change the rendering" >&2; exit 1

@@ -31,7 +31,7 @@ const MORPHS: [&str; 21] = [
     "chest-depth",
     "jaw-opening",
 ];
-const JOINTS: [&str; 19] = [
+const JOINTS: [&str; 21] = [
     "head-yaw",
     "left-arm-raise",
     "right-arm-raise",
@@ -51,6 +51,8 @@ const JOINTS: [&str; 19] = [
     "right-finger-curl",
     "left-thumb-curl",
     "right-thumb-curl",
+    "eye-yaw",
+    "eye-pitch",
 ];
 const APPEARANCES: [&str; 7] = [
     "skin",
@@ -123,6 +125,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 11 default") => 11,
         Some("formwright-replay 12 default") => 12,
         Some("formwright-replay 13 default") => 13,
+        Some("formwright-replay 14 default") => 14,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -167,6 +170,10 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd,Command::SetMorph(Morph::JawOpening,_) if version<13) {
                     return Err("jaw opening requires replay version 13".into());
+                }
+                if matches!(cmd,Command::SetJoint(Joint::EyeYaw | Joint::EyePitch,_) if version<14)
+                {
+                    return Err("eye gaze requires replay version 14".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

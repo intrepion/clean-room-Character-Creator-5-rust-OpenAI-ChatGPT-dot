@@ -406,7 +406,7 @@ impl App {
             PanelCommand::MirrorPose => self.action(Action::MirrorPose),
             PanelCommand::ResetPose => self.action(Action::ResetPose),
             PanelCommand::TogglePosePage => {
-                self.pose_page = (self.pose_page + 1) % 4;
+                self.pose_page = (self.pose_page + 1) % 5;
                 self.title();
             }
             PanelCommand::ResetJoint(j) => {
@@ -454,8 +454,13 @@ impl App {
                 Action::Cycle(Appearance::HairColor)
             }
             Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
+                let (start, end) = if self.pose_page == 4 {
+                    (19, 21)
+                } else {
+                    (self.pose_page * 5, (self.pose_page * 5 + 5).min(19))
+                };
                 let Some(&j) =
-                    Joint::ALL.get(c.parse::<usize>().expect("pose key") - 5 + self.pose_page * 5)
+                    Joint::ALL[start..end].get(c.parse::<usize>().expect("pose key") - 5)
                 else {
                     return;
                 };
@@ -481,7 +486,7 @@ impl App {
                 return;
             }
             Key::Character(c) if c.eq_ignore_ascii_case("p") => {
-                self.pose_page = (self.pose_page + 1) % 4;
+                self.pose_page = (self.pose_page + 1) % 5;
                 self.title();
                 return;
             }

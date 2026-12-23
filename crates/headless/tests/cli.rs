@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 14 default\n".to_vec(),
+        b"formwright-replay 15 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -586,4 +586,48 @@ fn jaw_opening_cli_and_versioned_replay() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("jaw.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn eye_gaze_cli_and_replay_version_14() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "gaze.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("gaze.formwright")).unwrap();
+    assert!(
+        run(&dir, &["set-joint", "gaze.formwright", "eye-yaw", "250"])
+            .status
+            .success()
+    );
+    assert!(
+        run(&dir, &["set-joint", "gaze.formwright", "eye-pitch", "-150"])
+            .status
+            .success()
+    );
+    let bytes = fs::read(dir.0.join("gaze.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHTE");
+    assert_eq!(bytes.len(), 107);
+    let text = String::from_utf8(run(&dir, &["inspect", "gaze.formwright"]).stdout).unwrap();
+    assert!(text.contains("eye-yaw=250") && text.contains("eye-pitch=-150"));
+    for v in [13, 14] {
+        fs::write(
+            dir.0.join("gaze.replay"),
+            format!("formwright-replay {v} default\njoint eye-yaw 250\njoint eye-pitch -150\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "gaze.replay"]).status.success(),
+            v == 14
+        );
+    }
+    assert!(
+        run(&dir, &["set-joint", "gaze.formwright", "eye-yaw", "0"])
+            .status
+            .success()
+    );
+    assert!(
+        run(&dir, &["set-joint", "gaze.formwright", "eye-pitch", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("gaze.formwright")).unwrap(), neutral);
 }

@@ -720,3 +720,67 @@ fn signed_jaw_opening_v13_preserves_prior_canonical_projects() {
     assert_eq!(e.character().encode(), neutral);
     assert_eq!(Character::decode(&v12).unwrap().morph(Morph::JawOpening), 0);
 }
+
+#[test]
+fn eye_gaze_is_bounded_canonical_mirrorable_and_undoable() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    assert_eq!(
+        editor.apply(Command::SetJoint(Joint::EyeYaw, 301)),
+        Err(formwright_engine::Error::OutOfRange)
+    );
+    assert_eq!(
+        editor.apply(Command::SetJoint(Joint::EyePitch, -201)),
+        Err(formwright_engine::Error::OutOfRange)
+    );
+    assert!(editor.apply(Command::SetJoint(Joint::EyeYaw, 250)).unwrap());
+    assert!(
+        editor
+            .apply(Command::SetJoint(Joint::EyePitch, -150))
+            .unwrap()
+    );
+    let saved = editor.character().encode();
+    assert_eq!(&saved[..8], b"FWRIGHTE");
+    assert_eq!(saved.len(), 107);
+    let decoded = formwright_engine::Character::decode(&saved).unwrap();
+    assert_eq!(decoded.joint(Joint::EyeYaw), 250);
+    assert_eq!(decoded.joint(Joint::EyePitch), -150);
+    assert!(editor.mirror_pose());
+    assert_eq!(editor.character().joint(Joint::EyeYaw), -250);
+    assert_eq!(editor.character().joint(Joint::EyePitch), -150);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), saved);
+    assert!(editor.reset_pose());
+    assert_eq!(editor.character().encode(), neutral);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), saved);
+}
+
+#[test]
+fn gaze_v14_extension_is_minimal_and_checks_values_even_with_valid_hash() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetMorph(Morph::JawOpening, 500))
+        .unwrap();
+    let v13 = editor.character().encode();
+    editor.apply(Command::SetJoint(Joint::EyeYaw, 100)).unwrap();
+    let v14 = editor.character().encode();
+    assert_eq!(&v14[..8], b"FWRIGHTE");
+    let mut wrong_magic = v14.clone();
+    wrong_magic[7] = b'F';
+    assert!(Character::decode(&wrong_magic).is_err());
+    let end = v14.len() - 8;
+    for value in [0i16, 301] {
+        let mut invalid = v14.clone();
+        invalid[end - 4..end - 2].copy_from_slice(&value.to_le_bytes());
+        let hash = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+        invalid[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Character::decode(&invalid).is_err());
+    }
+    editor.apply(Command::SetJoint(Joint::EyeYaw, 0)).unwrap();
+    assert_eq!(editor.character().encode(), v13);
+}

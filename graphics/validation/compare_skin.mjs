@@ -36,17 +36,26 @@ const norm=a=>scale(a,1/Math.hypot(...a));
 const [staticPath, riggedPath, edit]=process.argv.slice(2);
 const stat=load(staticPath),rig=load(riggedPath);
 const skin=rig.doc.skins[0],matrices=rig.accessor(skin.inverseBindMatrices),parent=new Map();
-assert.equal(skin.joints.length,35);
+assert.equal(skin.joints.length,37);
+assert.equal(rig.doc.nodes[skin.joints[35]].name,"Left eye");
+assert.equal(rig.doc.nodes[skin.joints[36]].name,"Right eye");
 for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
-let editedNode, savedRotation;
+const editedNodes=[];
 if(edit!==undefined){
-  assert.equal(edit,'--edit-left-elbow');
-  editedNode=rig.doc.nodes.find(n=>n.name==='Left elbow');
-  assert.ok(editedNode,'missing editable left elbow');
-  savedRotation=editedNode.rotation;
-  assert.ok(savedRotation.every((x,i)=>x===[0,0,0,1][i]),'edit fixture must be neutral');
-  // An independent consumer changes the imported node's local transform.
-  editedNode.rotation=[-Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)];
+  assert.ok(edit==='--edit-left-elbow'||edit==='--edit-eye-gaze');
+  const names=edit==='--edit-left-elbow'?['Left elbow']:['Left eye','Right eye'];
+  // Independent imported transforms: elbow bend 45° or eye yaw 30°, pitch 20°.
+  const yaw=Math.PI/12,pitch=-Math.PI/18;
+  const rotation=edit==='--edit-left-elbow'?[-Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)]:
+    [Math.cos(yaw)*Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch),-Math.sin(yaw)*Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
+  for(const name of names){
+    const node=rig.doc.nodes.find(n=>n.name===name);
+    assert.ok(node,'missing editable joint '+name);
+    const saved=node.rotation;
+    assert.ok(saved.every((x,i)=>x===[0,0,0,1][i]),'edit fixture must be neutral');
+    editedNodes.push({node,saved,rotation});
+    node.rotation=rotation;
+  }
 }
 function world(i,v,position){
   for(let id=i;id!==undefined;id=parent.get(id)){
@@ -56,7 +65,7 @@ function world(i,v,position){
   }
   return v;
 }
-let vertices=0,maxPos=0,maxNorm=0,movedLeft=0,maxOther=0,maxReset=0;
+let vertices=0,maxPos=0,maxNorm=0,movedLeft=0,movedRight=0,maxOther=0,maxReset=0;
 for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
   const s=stat.doc.meshes[0].primitives[i],rs=r.attributes,ss=s.attributes;
   const pos=rig.accessor(rs.POSITION),normal=rig.accessor(rs.NORMAL);
@@ -79,12 +88,19 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
     n=norm(n);
     maxPos=Math.max(maxPos,...p.map((x,k)=>Math.abs(x-sp[j][k])));
     maxNorm=Math.max(maxNorm,...n.map((x,k)=>Math.abs(x-sn[j][k])));
-    if(editedNode){
+    if(editedNodes.length){
       const movement=Math.hypot(...p.map((x,k)=>x-pos[j][k]));
-      if(pos[j][0]<-.28&&pos[j][1]<1.0&&pos[j][1]>.7){
+      if(edit==='--edit-eye-gaze'){
+        const material=rig.doc.materials[r.material].name;
+        if(['Sclera','Iris','Pupil'].includes(material)){
+          assert.ok(ids[j][0]===35||ids[j][0]===36);
+          assert.equal(weights[j][0],1);
+          if(movement>.001){if(ids[j][0]===35)movedLeft++;else movedRight++;}
+        }else maxOther=Math.max(maxOther,movement);
+      }else if(pos[j][0]<-.28&&pos[j][1]<1.0&&pos[j][1]>.7){
         if(movement>.02)movedLeft++;
       }else if(pos[j][0]>.05)maxOther=Math.max(maxOther,movement);
-      editedNode.rotation=savedRotation;
+      for(const {node,saved} of editedNodes)node.rotation=saved;
       let reset=[0,0,0];
       for(let k=0;k<4;k++){
         const w=weights[j][k],id=ids[j][k];
@@ -92,16 +108,17 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
         reset=add(reset,scale(world(skin.joints[id],multiply(matrices[id],pos[j],1),true),w));
       }
       maxReset=Math.max(maxReset,...reset.map((x,k)=>Math.abs(x-pos[j][k])));
-      editedNode.rotation=[-Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)];
+      for(const {node,rotation} of editedNodes)node.rotation=rotation;
     }
     vertices++;
   }
 }
 assert.ok(maxPos<0.00002,`skin position error ${maxPos}`);
 assert.ok(maxNorm<0.00002,`skin normal error ${maxNorm}`);
-if(editedNode){
-  assert.ok(movedLeft>100,'left hand and forearm must respond to imported bone edit');
+if(editedNodes.length){
+  if(edit==='--edit-eye-gaze')assert.ok(movedLeft>100&&movedRight>100,'both eyes must respond to imported eye edits');
+  else assert.ok(movedLeft>100,'left hand and forearm must respond to imported bone edit');
   assert.ok(maxOther<.00002,'opposite side must remain unchanged');
   assert.ok(maxReset<.00002,'reset must recover exact bind geometry');
 }
-console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true,...(editedNode?{movedLeft,maxOther,maxReset}: {})}));
+console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true,...(editedNodes.length?{movedLeft,movedRight,maxOther,maxReset}: {})}));

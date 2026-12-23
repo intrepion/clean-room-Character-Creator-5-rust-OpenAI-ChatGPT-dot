@@ -163,12 +163,12 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
     f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
-    let start = pose_page * 5;
-    for (i, j) in Joint::ALL[start..(start + 5).min(Joint::ALL.len())]
-        .iter()
-        .copied()
-        .enumerate()
-    {
+    let (start, end) = if pose_page == 4 {
+        (19, 21)
+    } else {
+        (pose_page * 5, (pose_page * 5 + 5).min(19))
+    };
+    for (i, j) in Joint::ALL[start..end].iter().copied().enumerate() {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
         f(
@@ -218,7 +218,7 @@ impl Layout {
         self
     }
     pub fn with_pose_page(mut self, page: usize) -> Self {
-        self.pose_page = if page < 4 { page } else { 0 };
+        self.pose_page = if page < 5 { page } else { 0 };
         self
     }
     pub fn with_fine(mut self, fine: bool) -> Self {
@@ -470,7 +470,8 @@ pub fn build(
                         0 => "UPPER POSE / P",
                         1 => "LOWER POSE / P",
                         2 => "DISTAL POSE / P",
-                        _ => "HAND POSE / P",
+                        3 => "HAND POSE / P",
+                        _ => "EYE GAZE / P",
                     },
                     1.,
                     ACCENT,
@@ -497,6 +498,8 @@ pub fn build(
                         Joint::RightFingerCurl => "R FINGERS",
                         Joint::LeftThumbCurl => "L THUMB",
                         Joint::RightThumbCurl => "R THUMB",
+                        Joint::EyeYaw => "EYE YAW",
+                        Joint::EyePitch => "EYE PITCH",
                     };
                     c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                     c.text(
