@@ -238,3 +238,33 @@ test('finger and thumb controls roundtrip an articulated v5 GLB',async({page},in
   await expect(page.locator('#joint-18')).toHaveValue('650');
   expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
 });
+
+test('four facial controls preserve v6 project across save, load and import',async({page},info)=>{
+  await load(page,'./');
+  const legacy=await download(page,'#project');
+  expect(legacy.length).toBe(44);
+  for(const i of [12,13,14,15]){
+    await changedFrame(page,()=>page.locator(`#morph-${i}`).press('End'));
+    await expect(page.locator(`#value-${i}`)).toHaveText('1000');
+  }
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(90);
+  expect(saved.subarray(0,8).toString()).toBe('FWRIGHT6');
+  for(let i=12;i<16;i++)expect(saved.readInt16LE(8+2*i)).toBe(1000);
+  await writeFile(info.outputPath('face-v6.formwright'),saved);
+  await writeFile(info.outputPath('face-v6.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('face-v6-rigged.glb'),await download(page,'#export-rigged'));
+  await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'legacy.formwright',mimeType:'application/octet-stream',buffer:legacy});
+  await expect(page.locator('#value-12')).toHaveText('0');
+  await expect(page.locator('#import-confirm')).toBeHidden();
+  expect((await download(page,'#project')).equals(legacy)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'extended.formwright',mimeType:'application/octet-stream',buffer:saved});
+  await expect(page.locator('#import-confirm')).toBeVisible();
+  await page.locator('#import-confirm').click();
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

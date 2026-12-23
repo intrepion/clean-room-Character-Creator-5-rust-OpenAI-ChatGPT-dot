@@ -52,10 +52,10 @@ impl Rect {
 fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     for (i, m) in Morph::ALL.into_iter().enumerate() {
-        let y = 67. + i as f32 * 24.;
-        f(Rect::new(8., y, 145., 22.), Command::Select(m));
-        f(Rect::new(155., y, 31., 22.), Command::Adjust(m, -100));
-        f(Rect::new(188., y, 28., 22.), Command::Adjust(m, 100));
+        let y = 67. + i as f32 * 18.;
+        f(Rect::new(8., y, 145., 17.), Command::Select(m));
+        f(Rect::new(155., y, 31., 17.), Command::Adjust(m, -100));
+        f(Rect::new(188., y, 28., 17.), Command::Adjust(m, 100));
     }
     f(
         Rect::new(8., 498., 102., 30.),
@@ -214,6 +214,10 @@ fn morph_label(m: Morph) -> &'static str {
         Morph::EyeSpacing => "EYE SPACING",
         Morph::BrowHeight => "BROW HEIGHT",
         Morph::LegLength => "LEG LENGTH",
+        Morph::NoseProjection => "NOSE PROJ",
+        Morph::MouthWidth => "MOUTH WIDTH",
+        Morph::EarProjection => "EAR PROJ",
+        Morph::EyeOpening => "EYE OPENING",
     }
 }
 struct Canvas<'a> {
@@ -285,10 +289,10 @@ pub fn build(
         let color = if active { ACCENT } else { TEXT };
         match cmd {
             Command::Select(m) => {
-                c.text(r.x + 4., r.y + 7., morph_label(m), 1., color, 16);
+                c.text(r.x + 4., r.y + 5., morph_label(m), 1., color, 16);
                 c.text(
                     r.x + 108.,
-                    r.y + 7.,
+                    r.y + 5.,
                     &format!("{:+}", session.character().morph(m)),
                     1.,
                     TEXT,
@@ -297,7 +301,7 @@ pub fn build(
             }
             Command::Adjust(_, n) | Command::AdjustJoint(_, n) => c.text(
                 r.x + 10.,
-                r.y + 6.,
+                r.y + 4.,
                 if n < 0 { "-" } else { "+" },
                 1.5,
                 TEXT,

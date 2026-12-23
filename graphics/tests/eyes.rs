@@ -402,3 +402,52 @@ fn eyelid_has_discrete_lash_margin_and_soft_upper_crease() {
         assert_eq!(sample(0., v), sample(1., v));
     }
 }
+
+#[test]
+fn four_new_face_controls_change_their_own_landmarks() {
+    let apply = |m, value| {
+        let mut editor = Editor::default();
+        editor.apply(Command::SetMorph(m, value)).unwrap();
+        character_scene(editor.character()).unwrap()
+    };
+    let measure =
+        |scene: &formwright_geometry::Scene, name: &str, coordinate: usize, center: bool| {
+            let points = &part(&scene.parts, name).mesh.positions;
+            points
+                .iter()
+                .filter(|p| !center || p[0].abs() < 0.005 && (1.61..1.65).contains(&p[1]))
+                .map(|p| p[coordinate].abs())
+                .fold(f32::NEG_INFINITY, f32::max)
+        };
+    let narrow = apply(Morph::MouthWidth, -1000);
+    let wide = apply(Morph::MouthWidth, 1000);
+    assert!(measure(&wide, "Lips", 0, false) - measure(&narrow, "Lips", 0, false) > 0.009);
+    let flat = apply(Morph::NoseProjection, -1000);
+    let long = apply(Morph::NoseProjection, 1000);
+    assert!(
+        measure(&long, "Skin palette", 2, true) - measure(&flat, "Skin palette", 2, true) > 0.008
+    );
+    let ear = |scene: &formwright_geometry::Scene| {
+        part(&scene.parts, "Skin palette")
+            .mesh
+            .positions
+            .iter()
+            .filter(|p| (1.62..1.69).contains(&p[1]))
+            .map(|p| p[0].abs())
+            .fold(f32::NEG_INFINITY, f32::max)
+    };
+    assert!(
+        ear(&apply(Morph::EarProjection, 1000)) - ear(&apply(Morph::EarProjection, -1000)) > 0.005
+    );
+    let aperture = |scene: &formwright_geometry::Scene| {
+        let mesh = &part(&scene.parts, "Eyelid skin").mesh;
+        let rim = &mesh.positions[..49];
+        let lo = rim.iter().map(|p| p[1]).fold(f32::INFINITY, f32::min);
+        let hi = rim.iter().map(|p| p[1]).fold(f32::NEG_INFINITY, f32::max);
+        hi - lo
+    };
+    assert!(
+        aperture(&apply(Morph::EyeOpening, 1000)) - aperture(&apply(Morph::EyeOpening, -1000))
+            > 0.003
+    );
+}

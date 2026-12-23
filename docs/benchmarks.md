@@ -236,3 +236,21 @@ Three serial alternating release runs from bd2c625 versus original lid shading.
 | hands / rigged_glb | 5.073 / 5.152 | 5.087 / 5.174 | +0.3% |
 
 [Raw measurements](evidence/lid-detail-benchmark/) preserve exact fixtures and process data.
+
+## Independent facial controls
+
+Three serial alternating uninstrumented release runs from a64c149 against the four new facial shape controls. The common fixtures keep the additional morphs at zero to isolate compatibility and baseline cost. Each run has 120 samples per measured operation.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.683 / 3.776 | 3.742 / 3.824 | +1.6% |
+| neutral / static_glb | 4.306 / 4.439 | 4.373 / 4.464 | +1.5% |
+| neutral / rigged_glb | 5.036 / 5.144 | 5.042 / 5.150 | +0.1% |
+| common / scene | 4.759 / 4.819 | 4.752 / 4.806 | -0.1% |
+| common / static_glb | 5.482 / 5.583 | 5.466 / 5.565 | -0.3% |
+| common / rigged_glb | 5.010 / 5.120 | 5.016 / 5.114 | +0.1% |
+| hands / scene | 4.758 / 4.816 | 4.776 / 4.858 | +0.4% |
+| hands / static_glb | 5.527 / 5.629 | 5.496 / 5.606 | -0.6% |
+| hands / rigged_glb | 5.009 / 5.131 | 5.003 / 5.102 | -0.1% |
+
+[Raw measurements](evidence/extended-face-benchmark/) preserve exact fixture fingerprints and process data.

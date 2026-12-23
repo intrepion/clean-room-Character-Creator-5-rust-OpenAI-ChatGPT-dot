@@ -234,7 +234,7 @@ fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
 }
 // Lid annulus: almond aperture over the globe, outer rim lies on the sampled
 // skin. Its preliminary seam is explicit; later weld it to face topology.
-fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3]) -> Option<Mesh> {
+fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32) -> Option<Mesh> {
     const ROWS: usize = 4;
     let mut mesh = empty();
     let stride = SIDES + 1;
@@ -244,7 +244,8 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3]) -> Option<Mesh> {
             let (s, c) = angle(j);
             let inner_x = 0.0122 * c;
             let vertical = if s >= 0. { 0.0055 } else { 0.0049 };
-            let inner_y = vertical * s * (0.75 + 0.25 * s.abs()) + center[0].signum() * 0.0008 * c;
+            let inner_y =
+                vertical * opening * s * (0.75 + 0.25 * s.abs()) + center[0].signum() * 0.0008 * c;
             let dx = inner_x + (0.017 * c - inner_x) * t;
             let dy = inner_y + (0.011 * s - inner_y) * t;
             let x = center[0] + dx;
@@ -306,13 +307,13 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3]) -> Option<Mesh> {
 // the original closed standing control cage and its garment/scalp atlas.
 // The cut ellipse is slightly wider than the almond aperture and lies
 // under the surrounding eyelid; back-of-head vertices always stay outside.
-fn eye_openings(skin: &Mesh, distance: f32, y: f32) -> Mesh {
+fn eye_openings(skin: &Mesh, distance: f32, y: f32, opening: f32) -> Mesh {
     let signed: Vec<_> = skin
         .positions
         .iter()
         .map(|p| {
             let u = (p[0].abs() - distance) / 0.0145;
-            let v = (p[1] - y) / 0.0083;
+            let v = (p[1] - y) / (0.0083 * (1. + 0.6 * (opening - 1.)));
             (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
         })
         .collect();
@@ -432,7 +433,9 @@ fn face_landmarks(
         );
     }
     let mouth_y = body_y(character, vertical_position(character, 1.596));
-    let half_width = 0.028 * (1. + 0.16 * morph(character, Morph::JawWidth));
+    let half_width = 0.028
+        * (1. + 0.16 * morph(character, Morph::JawWidth))
+        * (1. + 0.20 * morph(character, Morph::MouthWidth));
     let patch = face_patch(skin, 0., mouth_y, half_width + 0.003, 0.014);
     let mut lips = part(
         "Lips",
@@ -534,6 +537,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         + 0.23 * morph(character, Morph::JawWidth) * g(reference_y, 1.585, 0.035)
         + 0.25 * morph(character, Morph::ShoulderWidth) * g(reference_y, 1.37, 0.053);
     let distance = (0.034 + 0.006 * morph(character, Morph::EyeSpacing)) * width;
+    let opening = 1. + 0.20 * morph(character, Morph::EyeOpening);
     for sign in [-1.0, 1.0] {
         let x = sign * distance;
         let patch = face_patch(&skin, x, y, 0.018, 0.012);
@@ -542,12 +546,12 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
         append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
-        append(&mut lids.mesh, eyelid(&patch, center)?);
+        append(&mut lids.mesh, eyelid(&patch, center, opening)?);
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
     let hair = crate::hair::hair_part(&skin, character);
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
-    let skin = eye_openings(&skin, distance, y);
+    let skin = eye_openings(&skin, distance, y, opening);
     let tints = Some(skin_tints(&skin, character));
     lids.tints = Some(lid_tints(&lids.mesh, character));
     let mut parts = vec![
@@ -829,7 +833,7 @@ mod tests {
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {
-        assert!(eyelid(&[], [0., 0., 0.]).is_none());
+        assert!(eyelid(&[], [0., 0., 0.], 1.).is_none());
     }
     #[test]
     fn missing_landmark_surface_fails_without_partial_geometry() {

@@ -7,13 +7,16 @@ const MAGIC_POSED: &[u8; 8] = b"FWRIGHT2";
 const MAGIC_FULL_POSE: &[u8; 8] = b"FWRIGHT3";
 const MAGIC_FINGERS: &[u8; 8] = b"FWRIGHT5";
 const MAGIC_DISTAL: &[u8; 8] = b"FWRIGHT4";
+const MAGIC_EXTENDED: &[u8; 8] = b"FWRIGHT6";
+const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
 /// Maximum accepted canonical project size; neutral projects retain v1.
 pub const PROJECT_V2_BYTES: usize = PROJECT_V1_BYTES + 10;
 pub const PROJECT_V3_BYTES: usize = PROJECT_V1_BYTES + 20;
 pub const PROJECT_V4_BYTES: usize = PROJECT_V1_BYTES + 30;
-pub const PROJECT_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
+pub const PROJECT_V5_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
+pub const PROJECT_BYTES: usize = PROJECT_V5_BYTES + 2 * (Morph::ALL.len() - LEGACY_MORPHS);
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,9 +33,13 @@ pub enum Morph {
     ChinDepth,
     BodyMass,
     LegLength,
+    NoseProjection,
+    MouthWidth,
+    EarProjection,
+    EyeOpening,
 }
 impl Morph {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 16] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -45,6 +52,10 @@ impl Morph {
         Self::ChinDepth,
         Self::BodyMass,
         Self::LegLength,
+        Self::NoseProjection,
+        Self::MouthWidth,
+        Self::EarProjection,
+        Self::EyeOpening,
     ];
 }
 #[repr(u8)]
@@ -153,7 +164,7 @@ impl std::error::Error for Error {}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Character {
-    morphs: [i16; 12],
+    morphs: [i16; Morph::ALL.len()],
     appearance: [u8; 4],
     joints: [i16; Joint::ALL.len()],
 }
@@ -205,19 +216,40 @@ impl Character {
             0
         }
     }
+    fn extended_morphs(&self) -> bool {
+        self.morphs[LEGACY_MORPHS..].iter().any(|&v| v != 0)
+    }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
-        let count = self.pose_count();
-        let magic = match count {
-            19 => MAGIC_FINGERS,
-            15 => MAGIC_DISTAL,
-            10 => MAGIC_FULL_POSE,
-            5 => MAGIC_POSED,
-            _ => MAGIC,
+        let extended = self.extended_morphs();
+        let count = if extended {
+            Joint::ALL.len()
+        } else {
+            self.pose_count()
+        };
+        let morph_count = if extended {
+            Morph::ALL.len()
+        } else {
+            LEGACY_MORPHS
+        };
+        let magic = if extended {
+            MAGIC_EXTENDED
+        } else {
+            match count {
+                19 => MAGIC_FINGERS,
+                15 => MAGIC_DISTAL,
+                10 => MAGIC_FULL_POSE,
+                5 => MAGIC_POSED,
+                _ => MAGIC,
+            }
         };
         magic
             .iter()
             .copied()
-            .chain(self.morphs.iter().flat_map(|v| v.to_le_bytes()))
+            .chain(
+                self.morphs[..morph_count]
+                    .iter()
+                    .flat_map(|v| v.to_le_bytes()),
+            )
             .chain(self.appearance)
             .chain(self.joints[..count].iter().flat_map(|v| v.to_le_bytes()))
     }
@@ -228,12 +260,13 @@ impl Character {
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
-        let posed = match bytes.len() {
-            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => 0,
-            PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => 5,
-            PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => 10,
-            PROJECT_V4_BYTES if &bytes[..8] == MAGIC_DISTAL => 15,
-            PROJECT_BYTES if &bytes[..8] == MAGIC_FINGERS => 19,
+        let (posed, morph_count) = match bytes.len() {
+            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => (0, LEGACY_MORPHS),
+            PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => (5, LEGACY_MORPHS),
+            PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => (10, LEGACY_MORPHS),
+            PROJECT_V4_BYTES if &bytes[..8] == MAGIC_DISTAL => (15, LEGACY_MORPHS),
+            PROJECT_V5_BYTES if &bytes[..8] == MAGIC_FINGERS => (19, LEGACY_MORPHS),
+            PROJECT_BYTES if &bytes[..8] == MAGIC_EXTENDED => (Joint::ALL.len(), Morph::ALL.len()),
             _ => return Err(Error::InvalidFile),
         };
         let payload_end = bytes.len() - 8;
@@ -241,7 +274,12 @@ impl Character {
             return Err(Error::InvalidFile);
         }
         let mut character = Self::default();
-        for (morph, pair) in Morph::ALL.iter().zip(bytes[8..32].as_chunks::<2>().0) {
+        let morph_end = 8 + 2 * morph_count;
+        let appearance_end = morph_end + Appearance::ALL.len();
+        for (morph, pair) in Morph::ALL
+            .iter()
+            .zip(bytes[8..morph_end].as_chunks::<2>().0)
+        {
             character
                 .edit(Command::SetMorph(
                     *morph,
@@ -249,7 +287,10 @@ impl Character {
                 ))
                 .map_err(|_| Error::InvalidFile)?;
         }
-        for (kind, value) in Appearance::ALL.iter().zip(&bytes[32..36]) {
+        for (kind, value) in Appearance::ALL
+            .iter()
+            .zip(&bytes[morph_end..appearance_end])
+        {
             character
                 .edit(Command::SetAppearance(*kind, *value))
                 .map_err(|_| Error::InvalidFile)?;
@@ -257,7 +298,7 @@ impl Character {
         if posed > 0 {
             for (joint, pair) in Joint::ALL
                 .iter()
-                .zip(bytes[36..payload_end].as_chunks::<2>().0)
+                .zip(bytes[appearance_end..payload_end].as_chunks::<2>().0)
             {
                 character
                     .edit(Command::SetJoint(
@@ -266,10 +307,15 @@ impl Character {
                     ))
                     .map_err(|_| Error::InvalidFile)?;
             }
-            // Exactly one canonical spelling of a neutral project.
-            if character.pose_count() != posed {
+        }
+        // v6 requires an actual extended field; v1-v5 retain their minimal
+        // canonical pose spelling. Resetting added morphs emits legacy bytes.
+        if morph_count == Morph::ALL.len() {
+            if !character.extended_morphs() {
                 return Err(Error::InvalidFile);
             }
+        } else if character.pose_count() != posed {
+            return Err(Error::InvalidFile);
         }
         Ok(character)
     }

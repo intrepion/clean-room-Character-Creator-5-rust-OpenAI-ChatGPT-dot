@@ -77,6 +77,13 @@ import Foundation
         precondition(oversizedBytes.count==4096)
         let missingParent=storageDir.appendingPathComponent("absent/character.formwright")
         precondition(!ProjectStorage(url:missingParent).save(studio))
+        let extended=NativeModel()
+        for index in UInt32(12)..<UInt32(16) { precondition(extended.set(0,index,500)==1) }
+        let v6=extended.export(0)!
+        precondition(v6.count==90 && v6.prefix(8)==Data("FWRIGHT6".utf8))
+        precondition(second.restore(v6) && second.export(0)==v6)
+        try v6.write(to:dir.appendingPathComponent("swift-v6.formwright"))
+        try extended.export(1)!.write(to:dir.appendingPathComponent("swift-v6.glb"))
         print("Swift native host smoke passed")
     }
 }

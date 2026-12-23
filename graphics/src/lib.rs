@@ -83,16 +83,18 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     // Facial landmarks are embedded in the continuous front surface. The
     // separate eyeball meshes are exported by scene; a true mouth cavity
     // and distinct pinna topology are later work.
-    let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029) // nasal bridge
-        +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011) // nasal tip
-        +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008) // alae
-        -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045) // paired nasal base recesses
+    let projection = 1. + 0.32 * morph(character, Morph::NoseProjection);
+    let mouth_scale = 1. + 0.20 * morph(character, Morph::MouthWidth);
+    let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
+        +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
+        +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
+        -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
         -0.012*g(yaw,eye,0.020)*g(y,1.666,0.011) // orbital recesses
         +0.008*g(yaw,eye,0.026)*g(y,brow_y,0.008) // brow ridge
         +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020) // cheek plane
-        +0.006*g(x,0.0,0.029)*g(y,1.601,0.0055) // upper lip
-        +0.008*g(x,0.0,0.031)*g(y,1.590,0.006) // lower lip
-        -0.003*g(x,0.0,0.036)*g(y,1.596,0.0025) // lip division
+        +0.006*g(x/mouth_scale,0.0,0.029)*g(y,1.601,0.0055) // upper lip
+        +0.008*g(x/mouth_scale,0.0,0.031)*g(y,1.590,0.006) // lower lip
+        -0.003*g(x/mouth_scale,0.0,0.036)*g(y,1.596,0.0025) // lip division
         +(0.009+0.008*morph(character,Morph::ChinDepth))*g(x,0.0,0.032)*g(y,1.570,0.014);
     // Paired sternocleidomastoid paths converge toward the medial
     // clavicle at the base and spread toward the jaw. The soft
@@ -132,7 +134,10 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         + 0.007 * g(u, -0.29, 0.20) * g(v, 0.30, 0.36)
         + 0.007 * g(u, 0.56, 0.28) * g(v, -0.17, 0.21)
         + 0.005 * g(u, 0.03, 0.36) * g(v, -0.99, 0.35);
-    let ear = 0.80 * sin * relief.min(0.022 * g(v, 0., 1.12));
+    let ear = 0.80
+        * (1. + 0.22 * morph(character, Morph::EarProjection))
+        * sin
+        * relief.min(0.022 * g(v, 0., 1.12));
     [
         x * width + ear,
         vertical_position(character, y),

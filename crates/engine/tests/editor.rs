@@ -148,3 +148,73 @@ fn errors_have_distinct_messages() {
         "value outside the supported range"
     );
 }
+
+#[test]
+fn extended_face_morphs_use_canonical_v6_and_legacy_projects_remain_exact() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    assert_eq!(neutral.len(), 44);
+    editor
+        .apply(Command::SetJoint(Joint::LeftFingerCurl, 450))
+        .unwrap();
+    let legacy = editor.character().encode();
+    assert_eq!(&legacy[..8], b"FWRIGHT5");
+    assert_eq!(legacy.len(), 82);
+    for (field, value) in [
+        (Morph::NoseProjection, 300),
+        (Morph::MouthWidth, -400),
+        (Morph::EarProjection, 500),
+        (Morph::EyeOpening, -200),
+    ] {
+        assert!(editor.apply(Command::SetMorph(field, value)).unwrap());
+    }
+    let extended = editor.character().encode();
+    assert_eq!(&extended[..8], b"FWRIGHT6");
+    assert_eq!(extended.len(), 90);
+    assert_eq!(Character::decode(&extended), Ok(editor.character().clone()));
+    for n in 0..extended.len() {
+        let mut bad = extended.clone();
+        bad[n] ^= 1;
+        assert!(Character::decode(&bad).is_err());
+    }
+    for field in &Morph::ALL[12..] {
+        editor.apply(Command::SetMorph(*field, 0)).unwrap();
+    }
+    assert_eq!(editor.character().encode(), legacy);
+    assert_eq!(Character::decode(&legacy).unwrap().encode(), legacy);
+    editor
+        .apply(Command::SetJoint(Joint::LeftFingerCurl, 0))
+        .unwrap();
+    assert_eq!(editor.character().encode(), neutral);
+}
+
+#[test]
+fn v6_rejects_noncanonical_zero_extension_and_valid_checksum_invalid_fields() {
+    fn checksum(bytes: &mut [u8]) {
+        let end = bytes.len() - 8;
+        let hash = bytes[..end].iter().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        bytes[end..].copy_from_slice(&hash.to_le_bytes());
+    }
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetMorph(Morph::EyeOpening, 300))
+        .unwrap();
+    let original = editor.character().encode();
+    assert_eq!(original.len(), 90);
+    assert_eq!(Character::decode(&original), Ok(editor.character().clone()));
+    let mut zero = original.clone();
+    zero[32..40].fill(0);
+    checksum(&mut zero);
+    assert_eq!(Character::decode(&zero), Err(Error::InvalidFile));
+    let mut bad = original.clone();
+    bad[38..40].copy_from_slice(&1001i16.to_le_bytes());
+    checksum(&mut bad);
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+    let mut bad = original.clone();
+    bad[40] = 255;
+    checksum(&mut bad);
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+}
