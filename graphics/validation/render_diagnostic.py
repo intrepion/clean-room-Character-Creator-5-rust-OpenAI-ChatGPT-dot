@@ -154,6 +154,14 @@ if mode == '--eyes':
         draw.text((c*368+12,8),f'Integrated eye | {a}°',fill='white')
     out.save(base/'eye-closeups.png')
     sys.exit(0)
+if mode == '--hair-part':
+    out=Image.new('RGB',(4*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,style in enumerate([1,2]):
+        for c,(p,a,pitch) in enumerate([('before',0,55),('after',0,55),('before',30,25),('after',30,25)]):
+            out.paste(render(base/(f'{p}-{style}.glb'),a,1.755,1800,0.,0.,pitch),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | sweep {style} | elevation {pitch}',fill='white')
+    out.save(base/'hair-part.png')
+    sys.exit(0)
 if mode == '--ear-pigment':
     out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for r,p in enumerate(['before','after']):

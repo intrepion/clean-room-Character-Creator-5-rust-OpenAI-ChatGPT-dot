@@ -92,7 +92,16 @@ fn clearance(style: Style, p: [f32; 3]) -> f32 {
     // full shell stand-off around the exposed hairline. Crown volume and
     // directional locks are unchanged when the rim blend reaches one.
     let edge_clearance = 0.0009 + 0.0016 * rim * rim * (3. - 2. * rim);
-    edge_clearance + rim * style.volume * crown * (0.80 + 0.20 * flow)
+    let swept_part = if style.flow.abs() > 0.8 {
+        // A mirrored, gently diagonal part in the two swept styles.
+        // Reduce only raised crown volume, preserving positive scalp
+        // clearance and the original clipped edge and UV topology.
+        let line = style.flow.signum() * (0.026 + 0.12 * (z - 0.02));
+        1. - 0.70 * g(x, line, 0.0065) * g(y, 1.767, 0.036)
+    } else {
+        1.
+    };
+    edge_clearance + rim * style.volume * crown * (0.80 + 0.20 * flow) * swept_part
 }
 fn lerp<const N: usize>(a: [f32; N], b: [f32; N], t: f32) -> [f32; N] {
     std::array::from_fn(|j| a[j] + (b[j] - a[j]) * t)
