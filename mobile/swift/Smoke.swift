@@ -67,6 +67,14 @@ import Foundation
         let url=storageDir.appendingPathComponent("character.formwright")
         let storage=ProjectStorage(url:url)
         precondition(storage.load(into:studio) == .missing)
+        // A dangling link is an existing directory entry, not a new project.
+        let dangling=storageDir.appendingPathComponent("dangling.formwright")
+        try FileManager.default.createSymbolicLink(at:dangling,withDestinationURL:storageDir.appendingPathComponent("absent-target"))
+        let danglingStore=ProjectStorage(url:dangling)
+        precondition(danglingStore.load(into:studio) == .protected)
+        precondition(!danglingStore.save(studio))
+        precondition((try? FileManager.default.destinationOfSymbolicLink(atPath:dangling.path)) != nil)
+
         precondition(storage.save(studio))
         let original=try Data(contentsOf:url)
         let reopened=StudioSession()

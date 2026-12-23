@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// App-owned local project. Never silently replace an unreadable prior save.
 final class ProjectStorage {
@@ -17,15 +22,27 @@ final class ProjectStorage {
         return data
     }
 
+    // Foundation reports file-open failures differently on Darwin and Linux.
+    // lstat distinguishes a missing directory entry from an unreadable file
+    // or a dangling symlink; only ENOENT may unlock a new project.
+    private static func isMissingPath(_ url: URL) -> Bool {
+        url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return false }
+            var info=stat()
+            return lstat(path,&info) == -1 && errno == ENOENT
+        }
+    }
+
     func load(into session: StudioSession) -> LoadResult {
         do {
             guard session.open(try Self.readBounded(url)) else {
                 blocked=true;return .protected
             }
             blocked=false;return .loaded
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile && !FileManager.default.fileExists(atPath:url.path) {
-            blocked=false;return .missing
         } catch {
+            if Self.isMissingPath(url) {
+                blocked=false;return .missing
+            }
             blocked=true;return .protected
         }
     }
