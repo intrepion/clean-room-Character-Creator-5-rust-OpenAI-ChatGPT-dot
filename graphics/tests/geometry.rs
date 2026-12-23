@@ -412,3 +412,28 @@ fn neck_width_preserves_head_and_outfit_attachment_under_pose() {
         );
     }
 }
+
+#[test]
+fn lower_orbit_has_a_tapered_bilateral_tear_trough() {
+    let neutral = bust(&Character::default());
+    let narrow = bust(&modified(Morph::EyeSpacing, -1000));
+    let wide = bust(&modified(Morph::EyeSpacing, 1000));
+    for sign in [-1isize, 1] {
+        let depth = |mesh: &Mesh, ring: usize, side: isize| {
+            let z = |s| mesh.positions[ring * 97 + (48 + sign * s) as usize][2];
+            (z(side - 1) + z(side + 1)) * 0.5 - z(side)
+        };
+        let upper = depth(&neutral, 48, 7);
+        let lower = depth(&neutral, 47, 8);
+        eprintln!("trough {upper:.6} -> {lower:.6}");
+        assert!(
+            upper > 0.00065 && lower > 0.00045,
+            "medial-to-lateral trough must descend"
+        );
+        // The orbital landmarks, not a fixed facial atlas column, govern its position.
+        assert!(depth(&narrow, 48, 6) > depth(&wide, 48, 6) + 0.0004);
+        assert!(depth(&wide, 48, 8) > depth(&narrow, 48, 8) + 0.0004);
+    }
+    assert_eq!(neutral.indices, wide.indices);
+    assert_eq!(neutral.uvs, narrow.uvs);
+}

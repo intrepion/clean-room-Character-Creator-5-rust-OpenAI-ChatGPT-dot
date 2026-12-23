@@ -128,6 +128,17 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
+    // A shallow lower-orbit transition from the medial lower lid to
+    // the upper lateral cheek. It follows the eye spacing, softens
+    // into the continuous face at both ends; attached eyelid follows.
+    let tear_trough = if (1.634..=1.661).contains(&y) {
+        let t = (1.661 - y) / 0.027;
+        let line = eye - 0.012 + 0.026 * t;
+        let taper = (PI * t).sin().powi(2);
+        -0.0044 * g(yaw, line, 0.0048) * taper * cos.max(0.).powi(2)
+    } else {
+        0.
+    };
     let features = philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
@@ -215,7 +226,13 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         x * width + ear + mandible,
         vertical_position(character, y)
             - jaw_motion * (1. + 0.10 * morph(character, Morph::Height)),
-        centre + rz * cos + front * features + malar_relief + neck_detail + upper_sternum,
+        centre
+            + rz * cos
+            + front * features
+            + tear_trough
+            + malar_relief
+            + neck_detail
+            + upper_sternum,
     ];
     // Independently alter the neck's elliptical girth. Smoothly taper
     // to zero at the shoulder base and beneath the mandible; keep head,
