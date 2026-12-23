@@ -85,6 +85,7 @@ pub enum Command {
     FrameFace(bool),
     FrameHand(bool),
     FrameFoot(bool),
+    ToggleProjection,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -125,6 +126,7 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(79., 52., 66., 13.), Command::ToggleShapeGroup);
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
+    f(Rect::new(146., 706., 70., 16.), Command::ToggleProjection);
     f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
     f(Rect::new(114., 742., 102., 16.), Command::ToggleComparison);
     for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
@@ -405,6 +407,7 @@ pub fn build(
                 || matches!(cmd,Command::FrameFace(face) if session.inspection()==if face {formwright_render::Inspection::Face} else {formwright_render::Inspection::Body})
                 || matches!(cmd,Command::FrameHand(left) if session.inspection()==if left {formwright_render::Inspection::LeftHand} else {formwright_render::Inspection::RightHand})
                 || matches!(cmd,Command::FrameFoot(left) if session.inspection()==if left {formwright_render::Inspection::LeftFoot} else {formwright_render::Inspection::RightFoot})
+                || (cmd == Command::ToggleProjection && session.orthographic())
                 || (cmd == Command::ToggleFine && layout.fine)
                 || (cmd == Command::ToggleShapeGroup && layout.shape_group != ShapeGroup::All);
             c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
@@ -591,6 +594,18 @@ pub fn build(
                     1.,
                     color,
                     4,
+                ),
+                Command::ToggleProjection => c.text(
+                    r.x + 4.,
+                    r.y + 4.,
+                    if session.orthographic() {
+                        "ORTHO / O"
+                    } else {
+                        "PERSP / O"
+                    },
+                    1.,
+                    color,
+                    10,
                 ),
                 Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
                 Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),

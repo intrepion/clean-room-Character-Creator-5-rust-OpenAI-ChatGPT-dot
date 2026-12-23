@@ -345,3 +345,26 @@ fn foot_views_follow_pose_and_reference_without_editing_character() {
     s.apply(Action::FrameFace(false));
     assert_eq!(s.camera(), body);
 }
+
+#[test]
+fn orthographic_mode_is_camera_only_and_survives_framing() {
+    let mut s = Session::new();
+    let initial = s.character().encode();
+    let front = s.camera();
+    assert!(!front.orthographic);
+    let change = s.apply(Action::ToggleProjection);
+    assert!(change.redraw && !change.geometry);
+    assert!(s.camera().orthographic);
+    assert_eq!(s.camera().distance, front.distance);
+    assert_eq!(s.camera().yaw, front.yaw);
+    assert!(!s.dirty() && !s.apply(Action::Undo).geometry);
+    assert_eq!(s.character().encode(), initial);
+    s.apply(Action::FrameFace(true));
+    assert!(s.camera().orthographic);
+    s.apply(Action::FrameFoot(true));
+    assert!(s.camera().orthographic);
+    s.apply(Action::FrameFace(false));
+    assert!(s.camera().orthographic);
+    s.apply(Action::ToggleProjection);
+    assert_eq!(s.camera(), front);
+}

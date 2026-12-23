@@ -109,6 +109,10 @@ close() {
 }
 launch "$d/test.glb"
 grim "$d/front.png"
+if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
+grim "$d/orthographic.png"
+if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
+grim "$d/perspective-return.png"
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 grim "$d/face.png"
 if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
@@ -411,6 +415,18 @@ assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0
 assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,900,h)).tobytes()
 frame={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('front','face','body-return')}
 assert frame['front'].tobytes()==frame['body-return'].tobytes()
+ortho=Image.open(d/'orthographic.png').convert('RGB').crop((0,0,900,h))
+perspective=Image.open(d/'perspective-return.png').convert('RGB').crop((0,0,900,h))
+assert ortho.tobytes()!=frame['front'].tobytes()
+assert perspective.tobytes()==frame['front'].tobytes()
+# The GPU overlay is cached separately: the toggle must visibly change
+# its status label, not merely render the correct scene behind it.
+projection_panel={name:Image.open(d/(name+'.png')).convert('RGB').crop((w-100,h-80,w,h-35)).tobytes() for name in ('front','orthographic','perspective-return')}
+assert projection_panel['front']!=projection_panel['orthographic'], "stale projection label"
+assert projection_panel['front']==projection_panel['perspective-return']
+
+assert sum(n for (r,g,b),n in Counter(ortho.getdata()).items() if r>100 and r>g>b)>5000
+
 assert frame['front'].tobytes()!=frame['face'].tobytes()
 hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}
 for name,pixels in hands.items():

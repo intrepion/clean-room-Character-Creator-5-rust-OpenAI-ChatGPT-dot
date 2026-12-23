@@ -26,7 +26,15 @@ fn rotate(p: vec3<f32>) -> vec3<f32> {
     let depth = camera.view.x - p.z;
     let near = 0.05;
     let far = 20.0;
-    out.clip = vec4<f32>(p.x*camera.view.w/camera.view.z, p.y*camera.view.w, far/(far-near)*depth-near*far/(far-near), depth);
+    // Use a constant homogeneous scale for parallel projection. The
+    // orthographic zoom changes the framing scale, not the clip planes.
+    if camera.center.z > 0.5 {
+        let w = camera.view.x;
+        let ortho_depth = 5.0 - p.z;
+        out.clip = vec4<f32>(p.x*camera.view.w/camera.view.z, p.y*camera.view.w, w*(ortho_depth-near)/(far-near), w);
+    } else {
+        out.clip = vec4<f32>(p.x*camera.view.w/camera.view.z, p.y*camera.view.w, far/(far-near)*depth-near*far/(far-near), depth);
+    }
     out.normal = rotate(v.normal);
     out.color = v.color;
     return out;

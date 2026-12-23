@@ -14,7 +14,7 @@ const poseRanges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-j
 let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
 let studio: BrowserStudio | undefined;
-let yaw=0,pitch=0,distance=3.4,inspection=0;
+let yaw=0,pitch=0,distance=3.4,inspection=0,orthographic=false;
 let scheduled=false, pending=false, retry=0, recovering=false;
 let resizeObserver:ResizeObserver|undefined;
 let previous:string|null=null;
@@ -70,7 +70,7 @@ function schedule(){
     size();
     pending=false;
     try{
-      if(studio?.draw(model,yaw,pitch,distance,inspection)){
+      if(studio?.draw(model,yaw,pitch,distance,inspection,orthographic)){
         canvas.dataset.rendered='true';
         canvas.dataset.frame=String(Number(canvas.dataset.frame??0)+1);
         retry=0;
@@ -299,6 +299,11 @@ async function main(){
   const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;distance=[3.4,.95,.60,.60,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
   views.slice(1).forEach((id,i)=>field(id).addEventListener('click',()=>frame(i+1)));
   field('reset-view').addEventListener('click',()=>frame(0));
+  field('orthographic-view').addEventListener('click',()=>{
+    orthographic=!orthographic;
+    field('orthographic-view').setAttribute('aria-pressed',String(orthographic));
+    schedule();
+  });
   size();
   const experimentalWebGPU=new URLSearchParams(location.search).get('backend')==='webgpu';
   try{

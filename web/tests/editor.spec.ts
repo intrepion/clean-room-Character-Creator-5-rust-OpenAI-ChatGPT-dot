@@ -662,3 +662,25 @@ test('individual foot framing follows pose without changing project or exports',
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   expect((await canvas.screenshot()).equals(left)).toBe(true);
 });
+
+test('orthographic view preserves project, export and reversible perspective',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project'), glb=await download(page,'#export');
+  const front=await canvas.screenshot();
+  const projection=page.locator('#orthographic-view');
+  await expect(projection).toHaveAttribute('aria-pressed','false');
+  await changedFrame(page,()=>projection.click());
+  await expect(projection).toHaveAttribute('aria-pressed','true');
+  const orthographic=await canvas.screenshot({path:info.outputPath('orthographic-body.png')});
+  expect(orthographic.equals(front)).toBe(false);
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  await expect(projection).toHaveAttribute('aria-pressed','true');
+  await changedFrame(page,()=>page.locator('#reset-view').click());
+  expect((await canvas.screenshot()).equals(orthographic)).toBe(true);
+  await changedFrame(page,()=>projection.click());
+  await expect(projection).toHaveAttribute('aria-pressed','false');
+  expect((await canvas.screenshot()).equals(front)).toBe(true);
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+});
