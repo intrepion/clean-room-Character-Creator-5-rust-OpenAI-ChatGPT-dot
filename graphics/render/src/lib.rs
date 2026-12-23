@@ -13,6 +13,7 @@ pub struct Camera {
     pub target_y: f32,
     pub target_x: f32,
     pub target_z: f32,
+    pub orthographic: bool,
 }
 impl Default for Camera {
     fn default() -> Self {
@@ -23,6 +24,7 @@ impl Default for Camera {
             target_y: 0.90,
             target_x: 0.,
             target_z: 0.,
+            orthographic: false,
         }
     }
 }
@@ -93,7 +95,7 @@ impl Camera {
             2.4142137,
             self.target_x.clamp(-2.2, 2.2),
             self.target_z.clamp(-2.2, 2.2),
-            0.,
+            f32::from(u8::from(self.orthographic)),
             0.,
         ])
     }

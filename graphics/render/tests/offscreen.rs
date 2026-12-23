@@ -239,6 +239,140 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
         front
     );
 
+    // The two same-size planar markers are separated laterally and in
+    // depth. Perspective gives the near one more pixels, while parallel
+    // projection must give both the same pixel area.
+    let mut vertices = Vec::new();
+    let mut indices = Vec::new();
+    for (i, (x, z, color)) in [(-0.38, 0.6, [1., 0., 0.]), (0.38, -0.6, [0., 1., 0.])]
+        .into_iter()
+        .enumerate()
+    {
+        for (dx, dy) in [(-0.14, -0.14), (0.14, -0.14), (0.14, 0.14), (-0.14, 0.14)] {
+            for value in [
+                x + dx,
+                0.9 + dy,
+                z,
+                0.,
+                0.,
+                1.,
+                color[0],
+                color[1],
+                color[2],
+            ] {
+                vertices.extend_from_slice(&f32::to_le_bytes(value));
+            }
+        }
+        let base = 4 * i as u32;
+        for j in [0, 1, 2, 0, 2, 3] {
+            indices.extend_from_slice(&(base + j).to_le_bytes());
+        }
+    }
+    let mut overlapping = vertices.clone();
+    // Shift both quads onto the optical axis and submit the farther
+    // one last. Orthographic depth must still preserve the near red.
+    for (i, vertex) in overlapping.chunks_exact_mut(36).enumerate() {
+        let x = f32::from_le_bytes(vertex[..4].try_into().unwrap());
+        let x = x + if i < 4 { 0.38 } else { -0.38 };
+        vertex[..4].copy_from_slice(&x.to_le_bytes());
+    }
+    let stacked = Uploaded::new(
+        &device,
+        &formwright_render::Prepared {
+            vertices: overlapping,
+            indices: indices.clone(),
+            index_count: 12,
+        },
+    );
+    let markers = Uploaded::new(
+        &device,
+        &formwright_render::Prepared {
+            vertices,
+            indices,
+            index_count: 12,
+        },
+    );
+    let perspective = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &markers,
+        [256, 256],
+        camera,
+        None,
+    );
+    let ortho = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &markers,
+        [256, 256],
+        Camera {
+            orthographic: true,
+            ..camera
+        },
+        None,
+    );
+    let counts = |pixels: &[u8]| {
+        let mut red = 0usize;
+        let mut green = 0usize;
+        for p in pixels.as_chunks::<4>().0 {
+            if p[0] > 100 && p[1] < 20 && p[2] < 20 {
+                red += 1;
+            }
+            if p[1] > 100 && p[0] < 20 && p[2] < 20 {
+                green += 1;
+            }
+        }
+        (red, green)
+    };
+    let (near, far) = counts(&perspective);
+    let (left, right) = counts(&ortho);
+    assert!(near > far * 3 / 2 && far > 50, "perspective {near}/{far}");
+    assert!(
+        left > 100 && left.abs_diff(right) < left / 10,
+        "orthographic {left}/{right}"
+    );
+    let stacked = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &stacked,
+        [256, 256],
+        Camera {
+            orthographic: true,
+            ..camera
+        },
+        None,
+    );
+    let (red, green) = counts(&stacked);
+    assert!(red > 100 && green == 0, "orthographic depth {red}/{green}");
+    assert_eq!(
+        read_frame(
+            &device,
+            &queue,
+            &mut renderer,
+            &markers,
+            [256, 256],
+            camera,
+            None
+        ),
+        perspective
+    );
+    let ortho_body = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &mesh,
+        [256, 256],
+        Camera {
+            orthographic: true,
+            ..camera
+        },
+        None,
+    );
+    assert_ne!(ortho_body, front);
+    assert!(foreground(&ortho_body) > 1000);
     let mut editor = Editor::default();
     editor
         .apply(Command::SetAppearance(Appearance::Skin, 5))

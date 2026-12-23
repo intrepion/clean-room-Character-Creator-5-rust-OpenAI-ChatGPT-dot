@@ -215,6 +215,7 @@ impl BrowserStudio {
         pitch: f32,
         distance: f32,
         inspection: u8,
+        orthographic: bool,
     ) -> Result<bool, JsValue> {
         if let Some(failure) = self.lost.lock().map_err(error)?.as_ref() {
             return Err(error(failure));
@@ -237,6 +238,7 @@ impl BrowserStudio {
             yaw,
             pitch,
             distance,
+            orthographic,
             ..Camera::default()
         }
         .aim(view, model.editor.display_character());

@@ -25,6 +25,7 @@ pub enum Action {
     FrameFace(bool),
     FrameHand(bool),
     FrameFoot(bool),
+    ToggleProjection,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Change {
@@ -64,6 +65,9 @@ impl Session {
     }
     pub fn camera(&self) -> Camera {
         self.camera.aim(self.inspection, self.display_character())
+    }
+    pub fn orthographic(&self) -> bool {
+        self.camera.orthographic
     }
     pub fn face_view(&self) -> bool {
         self.inspection == Inspection::Face
@@ -155,6 +159,13 @@ impl Session {
                     Inspection::RightFoot
                 });
             }
+            Action::ToggleProjection => {
+                self.camera.orthographic = !self.camera.orthographic;
+                return Change {
+                    redraw: true,
+                    geometry: false,
+                };
+            }
             Action::Zoom(delta) => {
                 if !delta.is_finite() {
                     return Change::default();
@@ -178,6 +189,7 @@ impl Session {
         self.inspection = view;
         self.camera = Camera {
             distance: view.distance(),
+            orthographic: self.camera.orthographic,
             ..Camera::default()
         };
         Change {

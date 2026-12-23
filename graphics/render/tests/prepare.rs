@@ -169,3 +169,19 @@ fn inspection_presets_follow_character_without_changing_camera_orientation() {
         );
     }
 }
+
+#[test]
+fn projection_only_uses_the_reserved_camera_uniform_slot() {
+    let perspective = Camera::default();
+    let orthographic = Camera {
+        orthographic: true,
+        ..perspective
+    };
+    let a = perspective.uniform(640, 480).unwrap();
+    let b = orthographic.uniform(640, 480).unwrap();
+    assert_eq!(&a[..10], &b[..10]);
+    assert_eq!(a[10], 0.);
+    assert_eq!(b[10], 1.);
+    assert_eq!(a[11], b[11]);
+    assert!(orthographic.uniform(0, 480).is_none());
+}

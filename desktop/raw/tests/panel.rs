@@ -18,6 +18,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(cmd(124., 20.), Some(Command::FrameHand(false)));
         assert_eq!(cmd(160., 20.), Some(Command::FrameFace(false)));
         assert_eq!(cmd(200., 20.), Some(Command::FrameFace(true)));
+        assert_eq!(cmd(180., 714.), Some(Command::ToggleProjection));
         assert_eq!(cmd(40., 750.), Some(Command::MarkReference));
         assert_eq!(cmd(150., 750.), Some(Command::ToggleComparison));
         assert_eq!(cmd(182., 59.), Some(Command::ResetSelected));
@@ -392,4 +393,20 @@ fn each_foot_view_highlights_its_own_button() {
     s.apply(Action::FrameFace(false));
     build(layout, &s, Morph::Height, "READY", &mut vertices);
     assert_eq!(vertices, body);
+}
+
+#[test]
+fn projection_toggle_updates_panel_only() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    let mut vertices = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    let perspective = vertices.clone();
+    s.apply(Action::ToggleProjection);
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_ne!(vertices, perspective);
+    s.apply(Action::ToggleProjection);
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_eq!(vertices, perspective);
 }
