@@ -55,10 +55,10 @@ impl ShapeGroup {
             .unwrap_or_else(|| self.first())
     }
 }
-/// Keep the original 16-unit rows while possible; 19–24 shapes still
+/// Keep the original 16-unit rows while possible; 19–25 shapes still
 /// fit without running into the appearance controls below the list.
 pub fn shape_row_pitch(count: usize) -> f32 {
-    (290. / count.max(1) as f32).min(16.)
+    (300. / count.max(1) as f32).min(16.)
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -205,7 +205,7 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
         (114., Appearance::Eyes),
         (166., Appearance::BottomColor),
     ] {
-        f(Rect::new(x, 358., 50., 30.), Command::Cycle(appearance));
+        f(Rect::new(x, 368., 50., 26.), Command::Cycle(appearance));
     }
     for (x, command) in [
         (8., Command::Save),
@@ -366,6 +366,7 @@ fn morph_label(m: Morph) -> &'static str {
         Morph::LidClosure => "LID CLOSE",
         Morph::NeckWidth => "NECK WIDTH",
         Morph::UpperArmGirth => "ARM GIRTH",
+        Morph::ThighGirth => "THIGH GIRTH",
         Morph::EyeOpening => "EYE OPENING",
     }
 }
@@ -466,7 +467,7 @@ pub fn build(
                 }
                 Command::Adjust(_, n) | Command::AdjustJoint(_, n) => c.text(
                     r.x + 10.,
-                    r.y + 4.,
+                    r.y + (r.h - 10.5) * 0.5,
                     if n < 0 { "-" } else { "+" },
                     1.5,
                     TEXT,

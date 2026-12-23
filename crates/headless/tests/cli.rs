@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 20 default\n".to_vec(),
+        b"formwright-replay 21 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -852,4 +852,49 @@ fn hip_abduction_cli_and_replay_v19() {
         );
     }
     assert_eq!(fs::read(dir.0.join("hip.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn thigh_girth_cli_and_replay_v20() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "thigh.formwright"]).status.success());
+    let prior = fs::read(dir.0.join("thigh.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "thigh.formwright", "thigh-girth", "1000"]
+        )
+        .status
+        .success()
+    );
+    let saved = fs::read(dir.0.join("thigh.formwright")).unwrap();
+    assert_eq!(&saved[..8], b"FWRIGHTK");
+    assert_eq!(saved.len(), 123);
+    let inspect = String::from_utf8(run(&dir, &["inspect", "thigh.formwright"]).stdout).unwrap();
+    assert!(inspect.contains("thigh-girth=1000"));
+    for version in [19, 20] {
+        fs::write(
+            dir.0.join("thigh.replay"),
+            format!("formwright-replay {version} default\nmorph thigh-girth 1000\n"),
+        )
+        .unwrap();
+        let result = run(&dir, &["replay", "thigh.replay"]);
+        assert_eq!(result.status.success(), version == 20);
+        if version == 20 {
+            let expected = formwright_engine::Character::decode(&saved)
+                .unwrap()
+                .fingerprint();
+            assert!(
+                String::from_utf8(result.stdout)
+                    .unwrap()
+                    .ends_with(&format!("1 {expected:016x}\n"))
+            );
+        }
+    }
+    assert!(
+        run(&dir, &["set-morph", "thigh.formwright", "thigh-girth", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("thigh.formwright")).unwrap(), prior);
 }

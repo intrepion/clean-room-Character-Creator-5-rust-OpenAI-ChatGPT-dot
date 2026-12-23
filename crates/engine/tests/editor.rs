@@ -608,6 +608,7 @@ fn authored_shape_regions_are_complete_and_stable() {
         Morph::ChestDepth,
         Morph::NeckWidth,
         Morph::UpperArmGirth,
+        Morph::ThighGirth,
     ];
     let body: Vec<_> = Morph::ALL
         .into_iter()
@@ -1024,7 +1025,7 @@ fn forearm_twist_v18_preserves_prior_versions_and_mirrors_anatomical_axes() {
 
 #[test]
 fn hip_abduction_v19_preserves_v18_and_mirrors_anatomical_leg_angles() {
-    use formwright_engine::{PROJECT_BYTES, PROJECT_V18_BYTES};
+    use formwright_engine::{PROJECT_V18_BYTES, PROJECT_V19_BYTES};
     let mut e = Editor::default();
     let neutral = e.character().encode();
     assert_eq!(
@@ -1046,7 +1047,7 @@ fn hip_abduction_v19_preserves_v18_and_mirrors_anatomical_leg_angles() {
     e.apply(Command::SetJoint(Joint::RightHipAbduction, -150))
         .unwrap();
     let pose = e.character().encode();
-    assert_eq!(pose.len(), PROJECT_BYTES);
+    assert_eq!(pose.len(), PROJECT_V19_BYTES);
     assert_eq!(pose.len(), 121);
     assert_eq!(&pose[..8], b"FWRIGHTJ");
     assert_eq!(Character::decode(&pose).unwrap().encode(), pose);
@@ -1079,4 +1080,51 @@ fn hip_abduction_v19_preserves_v18_and_mirrors_anatomical_leg_angles() {
     e.apply(Command::SetJoint(Joint::RightHipAbduction, 450))
         .unwrap();
     assert_eq!(&e.character().encode()[..8], b"FWRIGHTJ");
+}
+
+#[test]
+fn thigh_girth_is_independent_and_roundtrips_after_legacy_pose() {
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftHipAbduction, 350))
+        .unwrap();
+    let prior = e.character().encode();
+    assert_eq!(&prior[..8], b"FWRIGHTJ");
+    let field = Morph::ThighGirth;
+    assert_eq!(field.region(), formwright_engine::ShapeRegion::Body);
+    assert_eq!(
+        e.apply(Command::SetMorph(field, 1001)),
+        Err(Error::OutOfRange)
+    );
+    e.apply(Command::SetMorph(field, 1000)).unwrap();
+    let wide = e.character().encode();
+    assert_eq!(&wide[..8], b"FWRIGHTK");
+    assert_eq!(wide.len(), 123);
+    let mut wrong = wide.clone();
+    wrong[7] = b'J';
+    assert!(Character::decode(&wrong).is_err());
+    for invalid in [0i16, -1001, 1001] {
+        let mut bad = wide.clone();
+        bad[56..58].copy_from_slice(&invalid.to_le_bytes());
+        let end = bad.len() - 8;
+        let hash = bad[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+        bad[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Character::decode(&bad).is_err());
+    }
+    assert_eq!(Character::decode(&wide).unwrap(), *e.character());
+    assert_eq!(e.character().joint(Joint::LeftHipAbduction), 350);
+    e.undo();
+    assert_eq!(e.character().encode(), prior);
+    e.redo();
+    assert_eq!(e.character().encode(), wide);
+    e.apply(Command::SetMorph(field, -1000)).unwrap();
+    assert_eq!(
+        Character::decode(&e.character().encode())
+            .unwrap()
+            .morph(field),
+        -1000
+    );
+    e.apply(Command::SetMorph(field, 0)).unwrap();
+    assert_eq!(e.character().encode(), prior);
 }

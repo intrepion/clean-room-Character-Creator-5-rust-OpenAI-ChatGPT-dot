@@ -186,11 +186,22 @@ import Foundation
         precondition(hip.open(hipSaved) && hip.get(2,23)==450 && hip.get(2,24)==450)
         precondition(hip.set(2,23,-150)==1 && hip.poseTool(0)==1 && hip.get(2,23)==450 && hip.get(2,24)==(-150))
         precondition(hip.poseTool(1)==1 && hip.save()==hipNeutral && hip.preview.data==hipNeutralPreview)
+        let thigh=StudioSession()
+        let thighNeutral=thigh.save(), thighNeutralPreview=thigh.preview.data
+        precondition(thigh.set(0,24,1000)==1)
+        let thighSaved=thigh.save()
+        precondition(thighSaved.count==123 && thighSaved.prefix(8)==Data("FWRIGHTK".utf8) && thigh.preview.data != thighNeutralPreview)
+        try thighSaved.write(to:dir.appendingPathComponent("swift-thigh.formwright"))
+        try thigh.export(1)!.write(to:dir.appendingPathComponent("swift-thigh.glb"))
+        try thigh.export(2)!.write(to:dir.appendingPathComponent("swift-thigh-rigged.glb"))
+        try thigh.preview.data.write(to:dir.appendingPathComponent("swift-thigh.preview"))
+        precondition(thigh.open(thighSaved) && thigh.get(0,24)==1000)
+        precondition(thigh.set(0,24,0)==1 && thigh.save()==thighNeutral && thigh.preview.data==thighNeutralPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
-        let bodyIndices=(0..<24).filter { regions.morphRegion(UInt32($0))==0 }
-        precondition(bodyIndices==[0,1,2,3,10,11,18,19,22,23])
-        precondition((0..<24).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
+        let bodyIndices=(0..<25).filter { regions.morphRegion(UInt32($0))==0 }
+        precondition(bodyIndices==[0,1,2,3,10,11,18,19,22,23,24])
+        precondition((0..<25).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!

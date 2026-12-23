@@ -333,6 +333,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         Morph::ChestDepth,
         Morph::NeckWidth,
         Morph::UpperArmGirth,
+        Morph::ThighGirth,
     ];
     let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
     assert_eq!(groups.map(ShapeGroup::label), ["ALL/G", "BODY/G", "FACE/G"]);
@@ -348,8 +349,8 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         assert_eq!(
             visible.len(),
             match group {
-                ShapeGroup::All => 24,
-                ShapeGroup::Body => 10,
+                ShapeGroup::All => 25,
+                ShapeGroup::Body => 11,
                 ShapeGroup::Face => 14,
             }
         );
@@ -398,10 +399,23 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
 fn shape_rows_fit_more_controls_without_touching_appearance() {
     use formwright_desktop::panel::shape_row_pitch;
     assert_eq!(shape_row_pitch(18), 16.);
-    for count in [19, 20, 24] {
+    for count in [19, 20, 24, 25] {
         let pitch = shape_row_pitch(count);
-        assert!(pitch >= 12. && 67. + pitch * count as f32 <= 358.);
+        assert!(pitch >= 12. && 67. + pitch * count as f32 <= 368.);
     }
+    let layout = Layout::new([1280, 900]).unwrap();
+    let pitch = shape_row_pitch(Morph::ALL.len());
+    let last_y = 67. + (Morph::ALL.len() - 1) as f32 * pitch;
+    assert_eq!(
+        layout.command(layout.point(206., last_y + pitch - 0.1)),
+        Some(Command::Adjust(Morph::ThighGirth, 100))
+    );
+    assert_eq!(
+        layout.command(layout.point(40., 368.5)),
+        Some(Command::Cycle(Appearance::Skin))
+    );
+    assert_eq!(layout.command(layout.point(40., 395.)), None);
+    assert_eq!(layout.command(layout.point(40., 397.)), Some(Command::Undo));
 }
 
 #[test]

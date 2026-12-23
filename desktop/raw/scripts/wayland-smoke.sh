@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./24))
+print(67.+(int(sys.argv[1])+.5)*min(16.,300./25))
 SHAPE
 )
     click "$x" "$y"
@@ -266,6 +266,29 @@ python3 - "$d/test.formwright" <<'GIRTH'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 GIRTH
+# Thigh girth changes the lower body without changing the neutral save.
+grim "$d/thigh-before.png"
+if [[ "$panel_mode" == panel ]]; then
+    for _ in $(seq 1 10); do shape_click 206 24; done
+else
+    key Tab
+    for _ in $(seq 1 10); do key equal; done
+fi
+window | grep 'ThighGirth: 1000'
+grim "$d/thigh.png"
+key F5
+cp "$d/test.formwright" "$d/thigh-v20.formwright"
+python3 - "$d/test.formwright" <<'THIGH'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==123 and b[:8]==b'FWRIGHTK' and struct.unpack_from('<h',b,56)==(1000,)
+THIGH
+for _ in $(seq 1 10); do key z; done
+grim "$d/thigh-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'THIGH'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+THIGH
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 # Fifth pose page controls eye gaze and forearm twist; undo restores neutral.
 for _ in 1 2 3 4; do
@@ -633,6 +656,8 @@ window | grep 'NeckWidth: 0'
 key Tab
 window | grep 'UpperArmGirth: 0'
 key Tab
+window | grep 'ThighGirth: 0'
+key Tab
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
 window | grep 'HeadWidth: 0'
@@ -711,6 +736,12 @@ girth=Image.open(d/'girth.png').convert('RGB').crop((0,0,900,h))
 girth_undo=Image.open(d/'girth-undo.png').convert('RGB').crop((0,0,900,h))
 assert girth.tobytes()!=girth_before.tobytes()
 assert girth_undo.tobytes()==girth_before.tobytes()
+thigh_before=Image.open(d/'thigh-before.png').convert('RGB').crop((0,0,900,h))
+thigh=Image.open(d/'thigh.png').convert('RGB').crop((0,0,900,h))
+thigh_undo=Image.open(d/'thigh-undo.png').convert('RGB').crop((0,0,900,h))
+assert thigh.tobytes()!=thigh_before.tobytes()
+assert thigh_undo.tobytes()==thigh_before.tobytes()
+
 reload_external=Image.open(d/'reload-external.png').convert('RGB').crop((0,0,900,h))
 reload_blocked=Image.open(d/'reload-blocked.png').convert('RGB').crop((0,0,900,h))
 reload_restored=Image.open(d/'reload-restored.png').convert('RGB').crop((0,0,900,h))

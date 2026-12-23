@@ -150,3 +150,14 @@ when either value is nonzero; clearing both gives the exact appropriate
 V1–V18 snapshot. Replay header `formwright-replay 19 default` permits
 `joint left-hip-abduction VALUE` and `joint right-hip-abduction VALUE`;
 older versions reject these commands.
+
+## V20 thigh girth
+
+Magic FWRIGHTK, 123 bytes: eight header bytes, 25 signed morph fields
+(50 bytes), seven appearances, 25 signed joint values (50 bytes), and
+eight checksum bytes. Thigh girth at offset 56 is a signed i16 in
+[-1000, 1000]. V20 includes all pose fields, even when neutral, and is
+canonical only when the thigh field is nonzero. Clearing it emits the
+exact appropriate V1–V19 snapshot. Replay header
+`formwright-replay 20 default` permits `morph thigh-girth VALUE`;
+older versions reject the command.
