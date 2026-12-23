@@ -18,6 +18,8 @@ const TORSO: [[f32; 4]; 11] = [
     [0.940, 0.163, 0.104, -0.009],
     [0.910, 0.167, 0.099, -0.007],
 ];
+// Rib cage depth envelope (top to bottom, follows the torso atlas).
+const CHEST_DEPTH: [f32; 11] = [0.0, 0.35, 0.85, 1.0, 0.75, 0.20, 0., 0., 0., 0., 0.];
 // Descending leg profiles: Y, centre X, width, depth, centre Z.
 const LEG: [[f32; 5]; 13] = [
     [0.840, 0.090, 0.071, 0.084, -0.004],
@@ -244,6 +246,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
     let height = 1.0 + 0.10 * morph(character, Morph::Height);
     let mut upper = 0;
     let mut rows: Vec<_> = (0..=4).rev().map(|r| (r * stride) as u32).collect();
+    let depth_morph = morph(character, Morph::ChestDepth);
     for (row, [y, rx, rz, cz]) in TORSO.into_iter().enumerate() {
         let mass = 1.0 + 0.12 * morph(character, Morph::BodyMass) * g(y, 1.0, 0.27);
         let width = mass
@@ -313,6 +316,28 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
         arm(&mut mesh, &boundary, sign, character, &mut digits);
     }
     smooth_shoulder_junctions(&mut mesh, character);
+    // Apply the rib cage control only to torso atlas rings after shoulder
+    // junction relaxation so arm sockets and limb vertices stay exact.
+    if depth_morph != 0. {
+        for (row, [y, _, rz, _]) in TORSO.into_iter().enumerate() {
+            let mass = 1.0 + 0.12 * morph(character, Morph::BodyMass) * g(y, 1.0, 0.27);
+            for side in 0..=SIDES {
+                let c = if side == 0 || side == SIDES {
+                    -1.
+                } else {
+                    (PI + TAU * side as f32 / SIDES as f32).cos()
+                };
+                let depth = 0.24
+                    * depth_morph
+                    * CHEST_DEPTH[row]
+                    * rz
+                    * mass
+                    * c
+                    * (2. * (c.abs() - 0.5).max(0.)).powi(2);
+                mesh.positions[rows[row + 5] as usize + side][2] += depth;
+            }
+        }
+    }
     compact(&mut mesh, &mut seams);
     let delta = 0.08 * morph(character, Morph::LegLength);
     for p in mesh

@@ -83,6 +83,22 @@ fun main(args: Array<String>) {
         check(arm.open(saved) && arm.get(0,18)==1000)
         check(arm.set(0,18,0)==1 && arm.save().contentEquals(original))
     }
+    StudioSession().use { chest ->
+        val original=chest.save()
+        check(chest.set(0,18,1000)==1)
+        val v10=chest.save()
+        check(chest.set(0,19,1000)==1 && chest.text(0,19)=="1000")
+        val saved=chest.save()
+        check(saved.size==99 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTB")
+        File(args[0],"kotlin-chest.formwright").writeBytes(saved)
+        File(args[0],"kotlin-chest.glb").writeBytes(chest.export(1)!!)
+        File(args[0],"kotlin-chest-rigged.glb").writeBytes(chest.export(2)!!)
+        val packet=chest.preview.data()
+        File(args[0],"kotlin-chest.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(chest.open(saved) && chest.get(0,19)==1000)
+        check(chest.set(0,19,0)==1 && chest.save().contentEquals(v10))
+        check(chest.set(0,18,0)==1 && chest.save().contentEquals(original))
+    }
     StudioSession().use { hands ->
         val body=hands.uniforms(384,384)!!
         val project=hands.save()

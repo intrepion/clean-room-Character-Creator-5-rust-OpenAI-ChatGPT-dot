@@ -562,3 +562,36 @@ test('hand framing follows arm length without mutating saved project or exports'
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   expect((await canvas.screenshot()).equals(left)).toBe(true);
 });
+
+test('chest depth changes ribcage and roundtrips canonical v11 without losing v10',async({page},info)=>{
+  await load(page,'./');const canvas=page.locator('#viewport');
+  const neutral=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#morph-18').press('End'));
+  const v10=await download(page,'#project');
+  const control=page.locator('#morph-19');
+  await changedFrame(page,()=>control.press('Home'));
+  const slim=await canvas.screenshot({path:info.outputPath('slim.png')});
+  await changedFrame(page,()=>control.press('End'));
+  const broad=await canvas.screenshot({path:info.outputPath('deep.png')});
+  expect(slim.equals(broad)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(99);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTB');
+  expect(saved.readInt16LE(44)).toBe(1000);expect(saved.readInt16LE(46)).toBe(1000);
+  await writeFile(info.outputPath('chest-v11.formwright'),saved);
+  await writeFile(info.outputPath('chest-v11.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('chest-v11-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(control).toHaveValue('1000');expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.getByRole('button',{name:'Reset Chest depth',exact:true}).click());
+  expect((await download(page,'#project')).equals(v10)).toBe(true);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'neutral.formwright',mimeType:'application/octet-stream',buffer:neutral});
+  await expect(control).toHaveValue('0');
+  await page.locator('#import-file').setInputFiles({name:'chest.formwright',mimeType:'application/octet-stream',buffer:saved});
+  await expect(page.locator('#import-pending')).toBeVisible();
+  await page.locator('#import-confirm').click();
+  await expect(control).toHaveValue('1000');expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

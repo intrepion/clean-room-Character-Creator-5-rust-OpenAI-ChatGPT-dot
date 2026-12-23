@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 11 default\n".to_vec(),
+        b"formwright-replay 12 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -449,4 +449,44 @@ fn arm_length_cli_and_replay_v10() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("arms.formwright")).unwrap(), original);
+}
+
+#[test]
+fn chest_depth_cli_and_replay_v11() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "chest.formwright"]).status.success());
+    let before = fs::read(dir.0.join("chest.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "chest.formwright", "chest-depth", "650"]
+        )
+        .status
+        .success()
+    );
+    let saved = fs::read(dir.0.join("chest.formwright")).unwrap();
+    assert_eq!(saved.len(), 99);
+    assert_eq!(&saved[..8], b"FWRIGHTB");
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "chest.formwright"]).stdout)
+            .unwrap()
+            .contains("chest-depth=650")
+    );
+    for version in [10, 11] {
+        fs::write(
+            dir.0.join("chest.replay"),
+            format!("formwright-replay {version} default\nmorph chest-depth 650\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "chest.replay"]).status.success(),
+            version == 11
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "chest.formwright", "chest-depth", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("chest.formwright")).unwrap(), before);
 }

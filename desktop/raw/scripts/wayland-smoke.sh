@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./19))
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./20))
 SHAPE
 )
     click "$x" "$y"
@@ -358,6 +358,20 @@ b=open(sys.argv[1],'rb').read()
 assert len(b)==97 and b[:8]==b'FWRIGHTA'
 assert struct.unpack_from('<h',b,44)==(100,)
 ARM
+key z
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
+key Tab
+window | grep 'ChestDepth: 0'
+key equal
+window | grep 'ChestDepth: 100'
+key F5
+python3 - "$d/test.formwright" <<'CHEST'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert len(b)==99 and b[:8]==b'FWRIGHTB'
+assert struct.unpack_from('<h',b,46)==(100,)
+CHEST
 key z
 key F5
 cmp "$d/pose-original.formwright" "$d/test.formwright"

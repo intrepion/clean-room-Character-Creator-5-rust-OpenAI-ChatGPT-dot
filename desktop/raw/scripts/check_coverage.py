@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 # Wayland smoke; it is deliberately not represented as session branch coverage.
 floors = {
     root / "src/lib.rs": (("lines", 165, 165), ("branches", 12, 12)),
-    root / "src/panel.rs": (("lines", 478, 478), ("branches", 78, 78)),
+    root / "src/panel.rs": (("lines", 479, 479), ("branches", 78, 78)),
 }
 expected = set(floors)
 assert set((root / "src").rglob("*.rs")) == expected | {root / "src/main.rs"}, "Desktop coverage inventory changed"

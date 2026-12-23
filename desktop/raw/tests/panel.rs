@@ -278,6 +278,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         Morph::BodyMass,
         Morph::LegLength,
         Morph::ArmLength,
+        Morph::ChestDepth,
     ];
     let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
     assert_eq!(
@@ -292,8 +293,8 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         assert_eq!(
             visible.len(),
             match group {
-                ShapeGroup::All => 19,
-                ShapeGroup::Body => 7,
+                ShapeGroup::All => 20,
+                ShapeGroup::Body => 8,
                 ShapeGroup::Face => 12,
             }
         );
