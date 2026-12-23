@@ -64,6 +64,17 @@ import Foundation
         precondition(fine.adjust(2,0,1)==1 && fine.text(2,0)=="5.0°")
         precondition(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
         precondition(fine.adjust(1,0,-1)==1 && fine.text(1,0)=="0")
+        let arm=StudioSession()
+        let originalArm=arm.save()
+        precondition(arm.set(0,18,1000)==1 && arm.text(0,18)=="1000")
+        let armSaved=arm.save()
+        precondition(armSaved.count==97 && armSaved.prefix(8)==Data("FWRIGHTA".utf8))
+        try armSaved.write(to:dir.appendingPathComponent("swift-arm.formwright"))
+        try arm.export(1)!.write(to:dir.appendingPathComponent("swift-arm.glb"))
+        try arm.export(2)!.write(to:dir.appendingPathComponent("swift-arm-rigged.glb"))
+        try arm.preview.data.write(to:dir.appendingPathComponent("swift-arm.preview"))
+        precondition(arm.open(armSaved) && arm.get(0,18)==1000)
+        precondition(arm.set(0,18,0)==1 && arm.save()==originalArm)
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision

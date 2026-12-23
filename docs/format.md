@@ -83,3 +83,14 @@ canonical only when that field is nonzero, even if hair color is default;
 clearing lip fullness returns the exact canonical v1–v8 spelling.
 Replay header `formwright-replay 9 default` permits
 `morph lip-fullness VALUE`; prior headers reject that command.
+
+## V10 arm length
+
+Magic FWRIGHTA (the eight-byte hexadecimal-style version marker for
+10), 97 bytes: eight header bytes, 19 signed i16 morphs, five
+appearances, 19 joint values, and the same eight checksum bytes.
+Arm length at byte offset 44 is -1000..1000. V10 is canonical only
+for a nonzero arm length. Clearing it selects the appropriate exact
+v1–v9 snapshot, and all previous identifiers and layouts are intact.
+Replay header `formwright-replay 10 default` permits
+`morph arm-length VALUE`; older headers explicitly reject it.

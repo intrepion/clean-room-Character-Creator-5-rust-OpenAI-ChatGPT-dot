@@ -380,3 +380,33 @@ fn lower_limbs_have_bilateral_patellae_and_posterior_calf_bellies() {
     }
     validate(&mesh);
 }
+
+#[test]
+fn longer_arms_change_distal_reach_without_moving_legs_or_head() {
+    let neutral = Character::default();
+    let before = standing_body(&neutral);
+    let mut e = Editor::default();
+    for amount in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::ArmLength, amount))
+            .unwrap();
+        let after = standing_body(e.character());
+        assert_eq!(before.indices, after.indices);
+        assert_eq!(before.uvs, after.uvs);
+        let mut moved = [0, 0];
+        let mut wrist_shift = [0., 0.];
+        for (p, q) in before.positions.iter().zip(&after.positions) {
+            if p[1] < 0.35 || p[1] > 1.53 {
+                assert_eq!(p, q);
+            }
+            if p[0].abs() > 0.30 && p[1] > 0.65 && p[1] < 0.86 {
+                let side = usize::from(p[0] > 0.);
+                moved[side] += 1;
+                wrist_shift[side] += (p[1] - q[1]) * amount.signum() as f32;
+            }
+        }
+        for side in 0..2 {
+            assert!(moved[side] > 40);
+            assert!(wrist_shift[side] / moved[side] as f32 > 0.035);
+        }
+    }
+}

@@ -428,6 +428,12 @@ const ARM_RELIEF: [[f32; 2]; 11] = [
     [0., 0.],
     [0., 0.],
 ];
+// Extend the centerline from shoulder to wrist; the hand and fingers
+// translate together with the wrist instead of being stretched.
+pub(crate) fn arm_length_offset(y: f32, amount: f32) -> [f32; 2] {
+    let delta = 0.16 * amount * (1.309 - y).clamp(0., 0.394);
+    [0.337 * delta, -delta]
+}
 fn arm(
     mesh: &mut Mesh,
     boundary: &[u32],
@@ -457,7 +463,9 @@ fn arm(
         .sum();
     let start = plane[0][1].atan2(plane[0][0]);
     let mut previous = boundary.to_vec();
+    let length = morph(character, Morph::ArmLength);
     for (row, [cx, y, rx, rz]) in ARM.into_iter().enumerate() {
+        let [dx, dy] = arm_length_offset(y, length);
         let mut next = Vec::with_capacity(boundary.len());
         for i in 0..boundary.len() {
             // Align the palm to a fixed, mirrored index atlas; only the
@@ -472,8 +480,8 @@ fn arm(
             next.push(push(
                 mesh,
                 [
-                    sign * (cx * shoulder + 0.93 * rx * mass * c),
-                    y * height + 0.37 * rx * mass * c,
+                    sign * ((cx + dx) * shoulder + 0.93 * rx * mass * c),
+                    (y + dy) * height + 0.37 * rx * mass * c,
                     depth,
                 ],
                 [i as f32 / boundary.len() as f32, y / 1.8],

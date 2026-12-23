@@ -24,7 +24,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         for (i, m) in Morph::ALL.into_iter().enumerate() {
-            let y = 67. + i as f32 * 16.;
+            let y = 67. + i as f32 * formwright_desktop::panel::shape_row_pitch(Morph::ALL.len());
             assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));
             assert_eq!(cmd(168., y + 10.), Some(Command::Adjust(m, -100)));
             assert_eq!(cmd(206., y + 10.), Some(Command::Adjust(m, 100)));
@@ -213,7 +213,7 @@ fn fine_mode_changes_hit_values_and_overlay_without_replacing_character() {
             Some(Command::ToggleFine)
         );
         for (i, m) in Morph::ALL.into_iter().enumerate() {
-            let y = 77. + i as f32 * 16.;
+            let y = 77. + i as f32 * formwright_desktop::panel::shape_row_pitch(Morph::ALL.len());
             assert_eq!(
                 fine.command(fine.point(168., y)),
                 Some(Command::Adjust(m, -1))
@@ -267,7 +267,7 @@ fn panel_represents_fractional_degree_pose_values() {
 
 #[test]
 fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
-    use formwright_desktop::panel::ShapeGroup;
+    use formwright_desktop::panel::{ShapeGroup, shape_row_pitch};
     let body = [
         Morph::Height,
         Morph::ShoulderWidth,
@@ -275,6 +275,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         Morph::HipWidth,
         Morph::BodyMass,
         Morph::LegLength,
+        Morph::ArmLength,
     ];
     let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
     assert_eq!(
@@ -289,8 +290,8 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         assert_eq!(
             visible.len(),
             match group {
-                ShapeGroup::All => 18,
-                ShapeGroup::Body => 6,
+                ShapeGroup::All => 19,
+                ShapeGroup::Body => 7,
                 ShapeGroup::Face => 12,
             }
         );
@@ -312,7 +313,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
                 Some(Command::ToggleShapeGroup)
             );
             for (i, &m) in visible.iter().enumerate() {
-                let y = 67. + i as f32 * 16. + 10.;
+                let y = 67. + i as f32 * shape_row_pitch(visible.len()) + 10.;
                 assert_eq!(
                     layout.command(layout.point(70., y)),
                     Some(Command::Select(m))

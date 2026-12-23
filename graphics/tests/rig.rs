@@ -238,3 +238,46 @@ fn mirror_pose_moves_corresponding_other_limbs_and_reset_restores_mesh() {
     assert!(e.reset_pose());
     assert_eq!(character_glb(e.character()), character_glb(&neutral));
 }
+
+#[test]
+fn arm_length_morph_keeps_opposite_arm_and_legs_still_when_bending() {
+    use formwright_engine::Morph;
+    use formwright_geometry::character_scene;
+    let mut e = Editor::default();
+    for amount in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::ArmLength, amount))
+            .unwrap();
+        e.reset_pose();
+        let neutral = character_scene(e.character()).unwrap();
+        e.apply(Command::SetJoint(Joint::LeftElbowBend, 450))
+            .unwrap();
+        e.apply(Command::SetJoint(Joint::LeftWristFlex, 200))
+            .unwrap();
+        let posed = character_scene(e.character()).unwrap();
+        let mut moved = 0;
+        for (p, q) in neutral.parts[0]
+            .mesh
+            .positions
+            .iter()
+            .zip(&posed.parts[0].mesh.positions)
+        {
+            if p[0] > 0.3 && p[1] < 0.99 || p[1] < 0.3 {
+                assert_eq!(p, q);
+            }
+            if p[0] < -0.3 && p[1] < 0.99 && (p[2] - q[2]).abs() > 0.03 {
+                moved += 1;
+            }
+        }
+        assert!(moved > 80, "arm did not bend");
+        let a = &neutral.parts.last().unwrap().mesh.positions;
+        let b = &posed.parts.last().unwrap().mesh.positions;
+        assert_eq!(&a[60..], &b[60..]);
+        assert!(
+            a[..60]
+                .iter()
+                .zip(&b[..60])
+                .all(|(p, q)| (p[2] - q[2]).abs() > 0.02)
+        );
+        assert!(rigged_character_glb(e.character()).is_some());
+    }
+}

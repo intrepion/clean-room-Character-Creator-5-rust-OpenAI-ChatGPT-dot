@@ -56,6 +56,7 @@ pub(crate) struct Rig {
     leg: f32,
     shoulder: f32,
     hip: f32,
+    arm_length: f32,
     digits: BTreeMap<[u32; 3], Weights>,
     digit_bounds: [f32; 2],
 }
@@ -91,20 +92,29 @@ impl Rig {
         let leg = 0.08 * morph(c, Morph::LegLength);
         let shoulder = 1. + 0.13 * morph(c, Morph::ShoulderWidth);
         let hip = 1. + 0.16 * morph(c, Morph::HipWidth);
+        let arm_length = morph(c, Morph::ArmLength);
+        let arm_pivot = |x: f32, v: f32| {
+            let [dx, dy] = crate::body::arm_length_offset(v, arm_length);
+            [
+                x.signum() * (x.abs() + dx) * shoulder,
+                y(v + dy, height, leg),
+                0.,
+            ]
+        };
         let body_pivots = [
             [0., 0., 0.],
             [0., y(1.48, height, leg), -0.010],
-            [-0.174 * shoulder, y(1.309, height, leg), 0.],
-            [-0.258 * shoulder, y(1.095, height, leg), 0.],
-            [0.174 * shoulder, y(1.309, height, leg), 0.],
-            [0.258 * shoulder, y(1.095, height, leg), 0.],
+            arm_pivot(-0.174, 1.309),
+            arm_pivot(-0.258, 1.095),
+            arm_pivot(0.174, 1.309),
+            arm_pivot(0.258, 1.095),
             [0., y(1.045, height, leg), -0.008],
             [-0.086 * hip, y(0.91, height, leg), -0.007],
             [-0.096 * hip, y(0.56, height, leg), 0.012],
             [0.086 * hip, y(0.91, height, leg), -0.007],
             [0.096 * hip, y(0.56, height, leg), 0.012],
-            [-0.326 * shoulder, y(0.915, height, leg), 0.],
-            [0.326 * shoulder, y(0.915, height, leg), 0.],
+            arm_pivot(-0.326, 0.915),
+            arm_pivot(0.326, 0.915),
             [-0.102 * hip, y(0.095, height, leg), 0.009],
             [0.102 * hip, y(0.095, height, leg), 0.009],
         ];
@@ -181,12 +191,16 @@ impl Rig {
             leg,
             shoulder,
             hip,
+            arm_length,
             digits,
             digit_bounds,
         }
     }
     fn y(&self, v: f32) -> f32 {
         y(v, self.height, self.leg)
+    }
+    fn arm_y(&self, v: f32) -> f32 {
+        self.y(v + crate::body::arm_length_offset(v, self.arm_length)[1])
     }
     pub fn weights(&self, source: [f32; 3]) -> Weights {
         // These bounds come from the exact authored rings. All other mesh
@@ -206,7 +220,8 @@ impl Rig {
             * smooth((source[0].abs() - edge) / (0.042 * self.shoulder))
             * smooth((self.y(1.50) - source[1]) / (self.y(1.50) - self.y(1.39)))
             * smooth((source[1] - 0.55 * self.height) / (0.18 * self.height));
-        let elbow = arm * smooth((self.y(1.13) - source[1]) / (self.y(1.13) - self.y(1.04)));
+        let elbow =
+            arm * smooth((self.arm_y(1.13) - source[1]) / (self.arm_y(1.13) - self.arm_y(1.04)));
         // The leg lane fades below the pelvis, and stays laterally inside
         // the hips. It cannot capture the hanging hands beside the legs.
         let lower = smooth((self.y(0.97) - source[1]) / (self.y(0.97) - self.y(0.84)))
@@ -229,8 +244,15 @@ impl Rig {
                 [0, 6, 1, 0],
                 [(1. - neck) * (1. - spine), (1. - neck) * spine, neck, 0.],
             )
-        } else if source[1] < self.y(0.98) {
-            let wrist = elbow * smooth((self.y(0.98) - source[1]) / (self.y(0.98) - self.y(0.88)));
+        } else if source[1]
+            < if arm > 0. {
+                self.arm_y(0.98)
+            } else {
+                self.y(0.98)
+            }
+        {
+            let wrist = elbow
+                * smooth((self.arm_y(0.98) - source[1]) / (self.arm_y(0.98) - self.arm_y(0.88)));
             let wrist_id = if left { 11 } else { 12 };
             (
                 [0, arm_joint, arm_joint + 1, wrist_id],

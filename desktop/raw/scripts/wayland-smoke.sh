@@ -87,6 +87,16 @@ print(round(x),round(y))
     "$d/click" "$x" "$y"
     sleep .4
 }
+shape_click() {
+    local x="$1" index="$2"
+    local y
+    y=$(python3 - "$index" <<'SHAPE'
+import sys
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./19))
+SHAPE
+)
+    click "$x" "$y"
+}
 close() {
     key Escape
     for i in $(seq 1 50); do
@@ -247,7 +257,7 @@ PRESET
     click 40 407
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
-    for y in 267 283 299 315; do click 206 "$y"; done
+    for index in 12 13 14 15; do shape_click 206 "$index"; done
     click 40 441
     python3 - "$d/test.formwright" <<'PY2'
 import struct,sys
@@ -258,7 +268,7 @@ PY2
     for i in 1 2 3 4; do click 40 407; done
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
-    click 206 331
+    shape_click 206 16
     click 40 441
     python3 - "$d/test.formwright" <<'SMILE'
 import struct,sys
@@ -269,7 +279,7 @@ SMILE
     click 40 407
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
-    click 206 347
+    shape_click 206 17
     click 40 441
     python3 - "$d/test.formwright" <<'LIPS'
 import struct,sys
@@ -333,6 +343,20 @@ grim "$d/pose-undo.png"
 if [[ "$panel_mode" == panel ]]; then click 112 59; click 70 157; else key g; key Tab; key Tab; key Tab; key Tab; key Tab; fi
 window | grep 'LegLength: 0'
 grim "$d/shape-body.png"
+key Tab
+window | grep 'ArmLength: 0'
+key equal
+window | grep 'ArmLength: 100'
+key F5
+python3 - "$d/test.formwright" <<'ARM'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert len(b)==97 and b[:8]==b'FWRIGHTA'
+assert struct.unpack_from('<h',b,44)==(100,)
+ARM
+key z
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
 key Tab
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi

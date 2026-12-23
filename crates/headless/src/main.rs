@@ -8,7 +8,7 @@ use std::{
     process::ExitCode,
 };
 
-const MORPHS: [&str; 18] = [
+const MORPHS: [&str; 19] = [
     "height",
     "shoulder-width",
     "waist-width",
@@ -27,6 +27,7 @@ const MORPHS: [&str; 18] = [
     "eye-opening",
     "smile",
     "lip-fullness",
+    "arm-length",
 ];
 const JOINTS: [&str; 19] = [
     "head-yaw",
@@ -108,6 +109,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 7 default") => 7,
         Some("formwright-replay 8 default") => 8,
         Some("formwright-replay 9 default") => 9,
+        Some("formwright-replay 10 default") => 10,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -139,6 +141,9 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd,Command::SetMorph(Morph::LipFullness,_) if version<9) {
                     return Err("lip fullness requires replay version 9".into());
+                }
+                if matches!(cmd,Command::SetMorph(Morph::ArmLength,_) if version<10) {
+                    return Err("arm length requires replay version 10".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());
