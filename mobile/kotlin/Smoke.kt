@@ -599,5 +599,17 @@ fun main(args: Array<String>) {
         check(document.save().contentEquals(saved) && document.savedBaseline().contentEquals(baseline))
         check(document.undo()==1 && !document.hasUnsavedEdits())
     }
+    StudioSession().use { facePreset ->
+        check(facePreset.set(0,0,500)==1 && facePreset.set(0,16,300)==1)
+        val before=facePreset.save()
+        for(index in 1..3) {
+            check(facePreset.facePreset(index)==1)
+            check(facePreset.get(0,0)==500 && facePreset.get(0,16)==300)
+            File(args[0],"kotlin-face-preset-$index.formwright").writeBytes(facePreset.save())
+            File(args[0],"kotlin-face-preset-$index.glb").writeBytes(facePreset.export(1)!!)
+            check(facePreset.facePreset(index)==0 && facePreset.facePreset(-1)==-1)
+            check(facePreset.undo()==1 && facePreset.save().contentEquals(before))
+        }
+    }
     println("Kotlin JVM native host smoke passed")
 }

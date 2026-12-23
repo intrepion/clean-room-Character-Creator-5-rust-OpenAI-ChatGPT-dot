@@ -522,6 +522,18 @@ import Foundation
         try cage.exportCage(24)!.write(to:dir.appendingPathComponent("swift-ThighGirth.cage.glb"))
         precondition(cage.save()==cageSaved && cage.export(1)==cageOrdinary && cage.export(2)==cageRigged)
         precondition(cage.undo()==1 && cage.get(0,5)==0)
+        let facePreset = StudioSession()
+        precondition(facePreset.set(0,0,500)==1 && facePreset.set(0,16,300)==1)
+        let faceBefore=facePreset.save()
+        for index in 1...3 {
+            precondition(facePreset.facePreset(UInt32(index))==1)
+            precondition(facePreset.get(0,0)==500 && facePreset.get(0,16)==300)
+            let saved=facePreset.save()
+            try saved.write(to:dir.appendingPathComponent("swift-face-preset-\(index).formwright"))
+            try facePreset.export(1)!.write(to:dir.appendingPathComponent("swift-face-preset-\(index).glb"))
+            precondition(facePreset.facePreset(UInt32(index))==0 && facePreset.facePreset(UInt32.max)==(-1))
+            precondition(facePreset.undo()==1 && facePreset.save()==faceBefore)
+        }
         print("Swift native host smoke passed")
     }
 }
