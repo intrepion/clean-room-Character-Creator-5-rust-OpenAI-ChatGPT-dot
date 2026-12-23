@@ -116,7 +116,7 @@ private class StudioRenderer(private val vertexSource: String, private val fragm
         direct.position(PreviewPacket.HEADER)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER,packet.vertexCount*PreviewPacket.STRIDE,direct,GLES30.GL_STATIC_DRAW)
         for(i in 0..2) {
-            GLES30.glVertexAttribPointer(i,3,GLES30.GL_FLOAT,false,PreviewPacket.STRIDE,i*12)
+            GLES30.glVertexAttribPointer(i,if(i==2)4 else 3,if(i==2)GLES30.GL_UNSIGNED_SHORT else GLES30.GL_FLOAT,i==2,PreviewPacket.STRIDE,i*12)
             GLES30.glEnableVertexAttribArray(i)
         }
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER,buffers[1])

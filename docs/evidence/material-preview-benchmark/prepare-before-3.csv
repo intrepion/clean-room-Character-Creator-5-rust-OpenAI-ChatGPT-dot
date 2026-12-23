@@ -1,0 +1,3 @@
+fixture,vertices,vertex_bytes,index_bytes,median_ns,p95_ns
+neutral,24958,898488,555456,777751,810792
+jaw-open,26120,940320,580584,810459,838917

@@ -13,8 +13,8 @@ typedef struct Blob FwBlob;
  * engine enum order. Mutations: 1 changed, 0 unchanged, -1 invalid.
  * Invalid get returns INT32_MIN. Restore resets history on success.
  * Export kinds: 0 snapshot, 1 static GLB, 2 skinned GLB, 3 preview packet.
- * Preview: FWVIEW01 (8 bytes), little-endian u32 vertex and index counts,
- * followed by vertex_count * 36 bytes (float32 position, normal, RGB),
+ * Preview: FWVIEW02 (8 bytes), little-endian u32 vertex and index counts,
+ * followed by vertex_count * 32 bytes (float32 position and normal, normalized u16 RGB and roughness),
  * then index_count * 4 bytes (u32 indices). All numbers little-endian.
  * Free returned blobs exactly once; data stays readable until free,
  * independently of the model. No host allocator crosses the ABI. */

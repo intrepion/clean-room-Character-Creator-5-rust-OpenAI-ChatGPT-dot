@@ -7,7 +7,7 @@ fn draw_vertices_and_indices_match_scene_and_change_with_material() {
     let p = prepare(&scene).unwrap();
     let v: usize = scene.parts.iter().map(|p| p.mesh.positions.len()).sum();
     let i: usize = scene.parts.iter().map(|p| p.mesh.indices.len()).sum();
-    assert_eq!(p.vertices.len(), v * 36);
+    assert_eq!(p.vertices.len(), v * 32);
     assert_eq!(p.indices.len(), i * 4);
     assert_eq!(p.index_count as usize, i);
     assert!(
@@ -50,6 +50,12 @@ fn malformed_scene_is_rejected_without_upload() {
     assert!(prepare(&empty).is_none());
     let original = character_scene(&Character::default()).unwrap();
     let mut scene = original.clone();
+    scene.parts[0].mesh.positions.clear();
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
+    scene.parts[0].mesh.indices.clear();
+    assert!(prepare(&scene).is_none());
+    let mut scene = original.clone();
     scene.parts[0].mesh.normals.pop();
     assert!(prepare(&scene).is_none());
     let mut scene = original.clone();
@@ -91,14 +97,19 @@ fn hair_tint_matches_shared_export_multiplier_without_new_vertex_stride() {
             let color = std::array::from_fn::<_, 3, _>(|k| {
                 part.material.color[k] * (f32::from(tint[k]) / 255.)
             });
-            let at = (start + i) * 36 + 24;
-            let data = prepared.vertices[at..at + 12].as_chunks::<4>().0;
-            assert_eq!(
-                data.iter()
-                    .map(|b| f32::from_le_bytes(*b))
-                    .collect::<Vec<_>>(),
-                color
-            );
+            let at = (start + i) * 32 + 24;
+            let data = prepared.vertices[at..at + 8].as_chunks::<2>().0;
+            for (k, encoded) in data.iter().enumerate() {
+                let expected = if k == 3 {
+                    part.material.roughness
+                } else {
+                    color[k]
+                };
+                assert!(
+                    (f32::from(u16::from_le_bytes(*encoded)) / 65535. - expected).abs()
+                        <= 1. / 65535.
+                );
+            }
         }
         start += part.mesh.positions.len();
     }
@@ -184,4 +195,26 @@ fn projection_only_uses_the_reserved_camera_uniform_slot() {
     assert_eq!(b[10], 1.);
     assert_eq!(a[11], b[11]);
     assert!(orthographic.uniform(0, 480).is_none());
+}
+
+#[test]
+fn preview_packs_roughness_without_growing_vertex_stride() {
+    let mut scene = character_scene(&Character::default()).unwrap();
+    scene.parts[0].material.roughness = 0.9;
+    let matte = prepare(&scene).unwrap();
+    scene.parts[0].material.roughness = 0.1;
+    let glossy = prepare(&scene).unwrap();
+    assert_ne!(
+        matte.vertices, glossy.vertices,
+        "roughness must reach preview shader"
+    );
+    let n: usize = scene.parts.iter().map(|p| p.mesh.positions.len()).sum();
+    assert_eq!(glossy.vertices.len(), n * 32);
+    assert_eq!(matte.indices, glossy.indices);
+    let roughness = u16::from_le_bytes(glossy.vertices[30..32].try_into().unwrap());
+    assert!((f32::from(roughness) / 65535. - 0.1).abs() <= 1. / 65535.);
+    scene.parts[0].material.roughness = f32::NAN;
+    assert!(prepare(&scene).is_none());
+    scene.parts[0].material.roughness = 1.1;
+    assert!(prepare(&scene).is_none());
 }

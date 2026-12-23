@@ -249,18 +249,11 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
         .enumerate()
     {
         for (dx, dy) in [(-0.14, -0.14), (0.14, -0.14), (0.14, 0.14), (-0.14, 0.14)] {
-            for value in [
-                x + dx,
-                0.9 + dy,
-                z,
-                0.,
-                0.,
-                1.,
-                color[0],
-                color[1],
-                color[2],
-            ] {
+            for value in [x + dx, 0.9 + dy, z, 0., 0., 1.] {
                 vertices.extend_from_slice(&f32::to_le_bytes(value));
+            }
+            for value in [color[0], color[1], color[2], 1.0] {
+                vertices.extend_from_slice(&((value * 65535.) as u16).to_le_bytes());
             }
         }
         let base = 4 * i as u32;
@@ -271,7 +264,7 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
     let mut overlapping = vertices.clone();
     // Shift both quads onto the optical axis and submit the farther
     // one last. Orthographic depth must still preserve the near red.
-    for (i, vertex) in overlapping.as_chunks_mut::<36>().0.iter_mut().enumerate() {
+    for (i, vertex) in overlapping.as_chunks_mut::<32>().0.iter_mut().enumerate() {
         let x = f32::from_le_bytes(vertex[..4].try_into().unwrap());
         let x = x + if i < 4 { 0.38 } else { -0.38 };
         vertex[..4].copy_from_slice(&x.to_le_bytes());
@@ -433,6 +426,52 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
     }
     assert!((xs.iter().sum::<usize>() as f32 / xs.len() as f32 - 100.).abs() < 5.);
 
+    // Use identical geometry, pigment and camera. Only the eye material
+    // roughness changes, so a brighter highlight proves the shader path.
+    let face_camera = Camera {
+        distance: 0.42,
+        ..camera.aim(formwright_render::Inspection::Face, &Character::default())
+    };
+    let mut material_scene = character_scene(&Character::default()).unwrap();
+    for p in &mut material_scene.parts {
+        if matches!(p.material.name, "Sclera" | "Iris" | "Pupil") {
+            p.material.roughness = 1.0;
+        }
+    }
+    let matte = Uploaded::new(&device, &prepare(&material_scene).unwrap());
+    let dull = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &matte,
+        [512, 512],
+        face_camera,
+        None,
+    );
+    for p in &mut material_scene.parts {
+        if matches!(p.material.name, "Sclera" | "Iris" | "Pupil") {
+            p.material.roughness = 0.0;
+        }
+    }
+    let glossy = Uploaded::new(&device, &prepare(&material_scene).unwrap());
+    let shiny = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &glossy,
+        [512, 512],
+        face_camera,
+        None,
+    );
+    let brighter = dull
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(shiny.as_chunks::<4>().0)
+        .filter(|(a, b)| (0..3).any(|i| b[i].saturating_sub(a[i]) > 5))
+        .count();
+    println!("roughness-only brighter eye pixels {brighter}");
+    assert!(brighter >= 5, "no eye highlight from roughness");
     if let Some(path) = std::env::var_os("FORMWRIGHT_TEST_PPM") {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new()

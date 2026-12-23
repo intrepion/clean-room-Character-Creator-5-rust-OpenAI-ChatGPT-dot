@@ -2,7 +2,7 @@ import Foundation
 
 /// One immutable upload, shared by all camera redraws.
 struct PreviewPacket {
-    static let stride = 36
+    static let stride = 32
     static let header = 16
     let data: Data
     let vertexCount: Int
@@ -10,7 +10,7 @@ struct PreviewPacket {
     var indexOffset: Int { Self.header + vertexCount * Self.stride }
 
     init?(_ data: Data) {
-        guard data.count >= Self.header, data.prefix(8) == Data("FWVIEW01".utf8) else { return nil }
+        guard data.count >= Self.header, data.prefix(8) == Data("FWVIEW02".utf8) else { return nil }
         let counts = data.withUnsafeBytes { raw in
             (Int(UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: 8, as: UInt32.self))),
              Int(UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: 12, as: UInt32.self))))

@@ -19,7 +19,7 @@ pub struct HandTarget {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn fw_abi_version() -> u32 {
-    1
+    2
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn fw_morph_region(index: u32) -> i32 {

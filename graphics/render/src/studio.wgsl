@@ -5,12 +5,12 @@ struct Camera { rotation: vec4<f32>, view: vec4<f32>, center: vec4<f32> }
 struct VertexInput {
     @location(0) position: vec3<f32>,
     @location(1) normal: vec3<f32>,
-    @location(2) color: vec3<f32>,
+    @location(2) color: vec4<f32>,
 };
 struct VertexOutput {
     @builtin(position) clip: vec4<f32>,
     @location(0) normal: vec3<f32>,
-    @location(1) color: vec3<f32>,
+    @location(1) color: vec4<f32>,
 };
 fn rotate(p: vec3<f32>) -> vec3<f32> {
     let s = camera.rotation.x;
@@ -44,6 +44,11 @@ fn rotate(p: vec3<f32>) -> vec3<f32> {
     let key = normalize(vec3<f32>(-0.38,0.57,0.73));
     let rim = normalize(vec3<f32>(0.65,0.40,-0.59));
     let diffuse = 0.25 + 0.68*max(dot(n,key),0.)+0.12*max(dot(n,rim),0.);
-    let rgb = clamp(v.color*diffuse,vec3<f32>(0.),vec3<f32>(1.));
+    // The key-light half vector is in presentation space. Use roughness
+    // to control both highlight width and strength, not emissive color.
+    let gloss = 1.0-v.color.w;
+    let h = normalize(key+vec3<f32>(0.,0.,1.));
+    let spec = 0.20*gloss*gloss*pow(max(dot(n,h),0.),mix(8.,48.,gloss));
+    let rgb = clamp(v.color.rgb*diffuse+vec3<f32>(spec),vec3<f32>(0.),vec3<f32>(1.));
     return vec4<f32>(rgb,1.);
 }

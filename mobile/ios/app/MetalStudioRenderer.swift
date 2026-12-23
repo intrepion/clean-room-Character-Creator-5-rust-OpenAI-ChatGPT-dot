@@ -35,7 +35,7 @@ final class MetalStudioRenderer: NSObject, @preconcurrency MTKViewDelegate {
         view.enableSetNeedsDisplay=true
         let descriptor=MTLVertexDescriptor()
         for i in 0..<3 {
-            descriptor.attributes[i].format = .float3
+            descriptor.attributes[i].format = i == 2 ? .ushort4Normalized : .float3
             descriptor.attributes[i].offset = i*12
             descriptor.attributes[i].bufferIndex = 0
         }
