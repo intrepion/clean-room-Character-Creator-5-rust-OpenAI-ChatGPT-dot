@@ -111,7 +111,7 @@ launch "$d/test.glb"
 grim "$d/front.png"
 # Missing or corrupt reload is non-destructive; a saved external change
 # is loaded only when clean and its GPU mesh is prepared before swapping.
-key F12
+if [[ "$panel_mode" == panel ]]; then click 191 441; else key F12; fi
 window | grep 'Reload failed'
 key F5
 cp "$d/test.formwright" "$d/reload-original.formwright"
@@ -129,18 +129,18 @@ b[-8:]=h.to_bytes(8,'little')
 p.write_bytes(b)
 RELOAD
 cp "$d/test.formwright" "$d/reload-external.formwright"
-key F12
+if [[ "$panel_mode" == panel ]]; then click 191 441; else key F12; fi
 window | grep 'Height: 200' | grep 'Reloaded saved project'
 grim "$d/reload-external.png"
 key equal
 window | grep 'Height: 300'
-key F12
+if [[ "$panel_mode" == panel ]]; then click 191 441; else key F12; fi
 window | grep 'Height: 300' | grep 'Unsaved changes: save or undo before reloading'
 cmp "$d/test.formwright" "$d/reload-external.formwright"
 grim "$d/reload-blocked.png"
 # Recovery must preserve the competing saved file and the active edit.
 printf 'existing recovery' >"$d/test.recovery-1.formwright"
-key F4
+if [[ "$panel_mode" == panel ]]; then click 86 441; else key F4; fi
 window | grep 'Height: 300' | grep 'Recovery saved: .*test.recovery-2.formwright'
 cmp "$d/test.formwright" "$d/reload-external.formwright"
 python3 - "$d" <<'RECOVERY'
@@ -159,7 +159,7 @@ grim "$d/recovery-copy.png"
 key z
 window | grep 'Height: 200'
 cp "$d/reload-original.formwright" "$d/test.formwright"
-key F12
+if [[ "$panel_mode" == panel ]]; then click 191 441; else key F12; fi
 window | grep 'Height: 0' | grep 'Reloaded saved project'
 grim "$d/reload-restored.png"
 cmp "$d/test.formwright" "$d/reload-original.formwright"

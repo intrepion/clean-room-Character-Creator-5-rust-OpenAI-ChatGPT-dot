@@ -79,7 +79,9 @@ pub enum Command {
     Undo,
     Redo,
     Save,
+    RecoveryCopy,
     Export,
+    Reload,
     ExportRigged,
     ExportExpression,
     Zoom(i8),
@@ -191,9 +193,16 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     ] {
         f(Rect::new(x, 358., 50., 30.), Command::Cycle(appearance));
     }
+    for (x, command) in [
+        (8., Command::Save),
+        (62., Command::RecoveryCopy),
+        (114., Command::Export),
+        (166., Command::Reload),
+    ] {
+        f(Rect::new(x, 430., 50., 30.), command);
+    }
     for (y, left, right) in [
         (396., Command::Undo, Command::Redo),
-        (430., Command::Save, Command::Export),
         (464., Command::Zoom(-1), Command::Zoom(1)),
     ] {
         f(Rect::new(8., y, 102., 30.), left);
@@ -605,8 +614,10 @@ pub fn build(
                 ),
                 Command::Undo => c.button_text(r, "UNDO / Z"),
                 Command::Redo => c.button_text(r, "REDO / Y"),
-                Command::Save => c.button_text(r, "SAVE / F5"),
-                Command::Export => c.button_text(r, "GLB / F6"),
+                Command::Save => c.button_text(r, "SAVE/F5"),
+                Command::RecoveryCopy => c.button_text(r, "COPY/F4"),
+                Command::Export => c.button_text(r, "GLB/F6"),
+                Command::Reload => c.button_text(r, "RELOAD"),
                 Command::ExportRigged => c.button_text(r, "RIG / F7"),
                 Command::ExportExpression => c.button_text(r, "FACE / F11"),
                 Command::FrameFace(face) => c.text(

@@ -421,6 +421,8 @@ impl App {
             PanelCommand::Redo => self.action(Action::Redo),
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
             PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
+            PanelCommand::RecoveryCopy => self.key(&Key::Named(NamedKey::F4), ev),
+            PanelCommand::Reload => self.key(&Key::Named(NamedKey::F12), ev),
             PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
             PanelCommand::ExportExpression => self.key(&Key::Named(NamedKey::F11), ev),
             PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
