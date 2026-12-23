@@ -763,3 +763,53 @@ fn lip_fullness_changes_upper_and_lower_volume_not_mouth_width() {
         character_glb(&Character::default())
     );
 }
+
+#[test]
+fn vermilion_pigment_has_soft_outer_boundary_and_pose_stability() {
+    use formwright_engine::Joint;
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::LipFullness, 900)).unwrap();
+    let scene = character_scene(e.character()).unwrap();
+    let lips = part(&scene.parts, "Lips");
+    let base = part(&scene.parts, "Skin palette");
+    let tints = lips
+        .tints
+        .as_ref()
+        .expect("original lip pigment multipliers");
+    assert_eq!(lips.material.color, base.material.color);
+    assert_eq!(tints.len(), lips.mesh.positions.len());
+    let rows = tints.as_chunks::<132>().0;
+    assert_eq!(rows.len(), 2);
+    for (upper, ribbon) in rows.iter().enumerate() {
+        let center = &ribbon[16 * 4..17 * 4];
+        let outer = if upper == 0 { 3 } else { 0 };
+        let inner = if upper == 0 { 0 } else { 3 };
+        assert!(
+            center[outer][1] > 235 && center[outer][2] > 225,
+            "outer {:?}",
+            center[outer]
+        );
+        assert!(
+            center[inner][1] < 200 && center[inner][2] < 210,
+            "inner {:?}",
+            center[inner]
+        );
+        assert!(center[outer][1] > center[inner][1] + 35);
+        assert!(
+            ribbon
+                .iter()
+                .all(|c| c[3] == 255 && c[0] >= 190 && c[1] >= 140 && c[2] >= 140)
+        );
+    }
+    e.apply(Command::SetJoint(Joint::HeadYaw, 300)).unwrap();
+    let posed = character_scene(e.character()).unwrap();
+    assert_eq!(part(&posed.parts, "Lips").tints.as_ref(), Some(tints));
+    e.apply(Command::SetAppearance(Appearance::Skin, 5))
+        .unwrap();
+    let recolored = character_scene(e.character()).unwrap();
+    assert_eq!(part(&recolored.parts, "Lips").tints.as_ref(), Some(tints));
+    assert_ne!(
+        part(&recolored.parts, "Lips").material.color,
+        lips.material.color
+    );
+}

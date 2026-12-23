@@ -590,11 +590,8 @@ fn face_landmarks(
         * (1. + 0.16 * morph(character, Morph::JawWidth))
         * (1. + 0.20 * morph(character, Morph::MouthWidth));
     let patch = face_patch(skin, 0., mouth_y, half_width + 0.003, 0.014);
-    let mut lips = part(
-        "Lips",
-        [color[0] * 0.85, color[1] * 0.68, color[2] * 0.70],
-        0.59,
-    );
+    let mut lips = part("Lips", color, 0.59);
+    let lip_color = [color[0] * 0.85, color[1] * 0.68, color[2] * 0.70];
     append(
         &mut lips.mesh,
         facial_ribbon(&patch, 0., half_width, 0.00065, |u| {
@@ -622,7 +619,8 @@ fn face_landmarks(
     );
     // A closed-mouth division follows the same neutral face and lip curve.
     // Slightly recessed beneath the lip surfaces; it is not a mouth cavity.
-    let mut division = part("Lip division", lips.material.color.map(|c| c * 0.64), 0.7);
+    lips.tints = Some(lip_tints(&lips.mesh, character));
+    let mut division = part("Lip division", lip_color.map(|c| c * 0.64), 0.7);
     division.mesh = facial_ribbon(&patch, 0., half_width, 0.00062, |u| {
         let line =
             mouth_y + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
@@ -684,6 +682,26 @@ fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
             ]
         })
         .collect()
+}
+// Vermilion has gradual pigment boundaries rather than a flat opaque
+// painted polygon. Blend bind-space skin multipliers toward modest upper
+// and lower lip tones, reaching the local skin exactly at the outer rim
+// and mouth corners. The original closed-mouth division stays distinct.
+fn lip_tints(mesh: &Mesh, character: &Character) -> Vec<[u8; 4]> {
+    let mut colors = skin_tints(mesh, character);
+    let half = colors.len() / 2;
+    for (i, (color, &[u, v])) in colors.iter_mut().zip(&mesh.uvs).enumerate() {
+        let (outside, tone) = if i < half {
+            (v, [0.83, 0.65, 0.68])
+        } else {
+            (1. - v, [0.87, 0.70, 0.72])
+        };
+        let pigment = (1. - outside.powi(4)) * (1. - (2. * u - 1.).abs().powi(6));
+        for (value, tone) in color[..3].iter_mut().zip(tone) {
+            *value = (f32::from(*value) * (1. - pigment * (1. - tone))).round() as u8;
+        }
+    }
+    colors
 }
 // Subtle periocular shading in the original lid annulus atlas. The
 // outermost row retains the exact underlying skin multiplier.
