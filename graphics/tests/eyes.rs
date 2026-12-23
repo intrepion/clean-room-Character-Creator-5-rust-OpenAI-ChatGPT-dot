@@ -685,6 +685,15 @@ fn eyebrows_use_original_individual_tapered_surface_strands() {
             let width =
                 |a: [f32; 3], b: [f32; 3]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();
             assert!(width(strand[2], strand[3]) < width(strand[0], strand[1]) * 0.8);
+            // At the low-detail studio scale, the tapered ribbons must
+            // have enough projected root area to avoid dotted eyebrows,
+            // while still leaving separated tips.
+            let root_width = width(strand[0], strand[1]);
+            assert!(
+                (0.00062..0.00085).contains(&root_width),
+                "root width {root_width}"
+            );
+
             for p in strand {
                 let z = front_z(&skin, p[0], p[1]);
                 assert!(
