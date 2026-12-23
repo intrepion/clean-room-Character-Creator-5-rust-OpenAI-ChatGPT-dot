@@ -428,3 +428,126 @@ fn fitted_top_does_not_cross_rest_underarm() {
         }
     }
 }
+
+fn check_knee_clearance(e: &Editor, label: &str) {
+    use formwright_engine::Joint;
+    use formwright_geometry::character_scene;
+    let c = e.character();
+    let height = 1. + 0.10 * f32::from(c.morph(Morph::Height)) / 1000.;
+    let leg = 0.08 * f32::from(c.morph(Morph::LegLength)) / 1000.;
+    let y = |v: f32| (v + leg * v / 0.91) * height;
+    let neutral = character_scene(c).unwrap();
+    for (side, hip, knee) in [
+        (-1., Joint::LeftHipFlex, Joint::LeftKneeBend),
+        (1., Joint::RightHipFlex, Joint::RightKneeBend),
+    ] {
+        let parts = [
+            &neutral.parts[0].mesh,
+            &neutral
+                .parts
+                .iter()
+                .find(|p| p.material.name == "Fitted bottoms")
+                .unwrap()
+                .mesh,
+        ];
+        let band = parts.map(|mesh| {
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .copied()
+                .filter(|t| {
+                    t.iter().any(|&i| {
+                        let p = mesh.positions[i as usize];
+                        p[0] * side > 0.035 && (y(0.43)..y(0.68)).contains(&p[1])
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
+        assert!(band[0].len() > 100 && band[1].len() > 100);
+        let mut model = Editor::new(c.clone());
+        model.apply(Command::SetJoint(hip, 300)).unwrap();
+        for angle in [600, 950] {
+            model.apply(Command::SetJoint(knee, angle)).unwrap();
+            let scene = character_scene(model.character()).unwrap();
+            let posed = [
+                &scene.parts[0].mesh,
+                &scene
+                    .parts
+                    .iter()
+                    .find(|p| p.material.name == "Fitted bottoms")
+                    .unwrap()
+                    .mesh,
+            ];
+            let triangles = std::array::from_fn::<_, 2, _>(|i| {
+                band[i]
+                    .iter()
+                    .map(|&t| t.map(|j| posed[i].positions[j as usize].map(f64::from)))
+                    .collect::<Vec<Triangle>>()
+            });
+            let count = triangles[0]
+                .iter()
+                .map(|a| triangles[1].iter().filter(|b| crossing(*a, **b)).count())
+                .sum::<usize>();
+            assert_eq!(count, 0, "{label}, {knee:?} {angle}: skin/bottom crossings");
+        }
+    }
+}
+
+#[test]
+fn fitted_bottoms_do_not_cross_bent_knees() {
+    use formwright_engine::Appearance;
+    for outfit in 0..Appearance::Outfit.count() {
+        for height in [0, 300] {
+            let mut e = Editor::default();
+            e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+                .unwrap();
+            e.apply(Command::SetMorph(Morph::Height, height)).unwrap();
+            check_knee_clearance(&e, &format!("outfit {outfit}, height {height}"));
+        }
+    }
+}
+
+#[test]
+fn fitted_bottoms_clear_bent_knees_across_shapes() {
+    for preset in ProportionPreset::ALL {
+        let mut e = Editor::default();
+        e.apply_preset(preset);
+        check_knee_clearance(&e, &format!("{preset:?}"));
+    }
+    for height in [-1000, 1000] {
+        for leg in [-1000, 1000] {
+            let mut e = Editor::default();
+            for (field, value) in [
+                (Morph::Height, height),
+                (Morph::LegLength, leg),
+                (Morph::HipWidth, height),
+                (Morph::ThighGirth, leg),
+            ] {
+                e.apply(Command::SetMorph(field, value)).unwrap();
+            }
+            check_knee_clearance(&e, &format!("height/hip {height}, leg/thigh {leg}"));
+        }
+    }
+}
+
+#[test]
+fn fitted_bottoms_clear_intermediate_knee_shapes() {
+    for height in [-750, -500, -250, 250, 500, 750] {
+        for leg in [height, -height] {
+            let mut e = Editor::default();
+            for (field, value) in [
+                (Morph::Height, height),
+                (Morph::LegLength, leg),
+                (Morph::HipWidth, height),
+                (Morph::ThighGirth, leg),
+            ] {
+                e.apply(Command::SetMorph(field, value)).unwrap();
+            }
+            check_knee_clearance(
+                &e,
+                &format!("intermediate height/hip {height}, leg/thigh {leg}"),
+            );
+        }
+    }
+}
