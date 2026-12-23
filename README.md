@@ -30,7 +30,7 @@ From the repository root after creating a project:
 cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_bust -- person.formwright person.glb
 ```
 
-The GLB is an independently validated static snapshot of a basic original head/neck/shoulders with eight active shape parameters and skin color. It deliberately does not yet meet photorealism or full-human acceptance. See [geometry pilot and diagnostic views](docs/geometry-pilot.md).
+The GLB is an independently validated static snapshot of a basic original head/neck/shoulders with eight active shape parameters and skin color. It deliberately does not yet meet photorealism or full-human acceptance. See [geometry pilot and diagnostic views](docs/geometry-pilot.md). For original unposed body/shape cages, an [experimental opt-in paint atlas](docs/paint-atlas.md) provides independent non-overlapping UVs while preserving the original geometry and morph data.
 
 ## Native viewport pilot
 
