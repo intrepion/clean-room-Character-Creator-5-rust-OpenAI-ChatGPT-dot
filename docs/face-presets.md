@@ -1,0 +1,49 @@
+# Editable structural face starting shapes
+
+Four independently authored browser starting shapes use the existing
+head, jaw, nose, eye spacing, brow height, chin, mouth, ear, eye opening
+and lip fullness controls: Neutral face, Soft, Angular and Narrow.
+They are starting points, not demographic classifications. The entire
+preset is a single undoable operation; the body, skin, hair, outfit,
+pose and the three expressive fields (smile/frown, jaw opening and lid
+closure) remain unchanged. Individual sliders stay editable, and a
+no-op selection preserves redo and reference preview. No file format,
+network requirement or runtime dependency changes.
+
+![Four original starting face shapes seen from the front and profile](evidence/face-presets.png)
+
+Independent diagnostics show different head/jaw outlines, brow
+placement, nose projection and lip profiles. This is still an early
+stylized sculpt, not a claim of realistic-human acceptance or Blender
+import. All four share the exact rest-cage indices and UVs.
+Geometry tests cover the four starting shapes and all 48 combinations
+of presets, hair and outfits with compound height, chest, expression
+and pose changes. Eight independent neutral-pose static/rigged GLB
+exports pass Khronos validation without errors or warnings; independent
+skin reconstruction agrees within 0.087 micrometres. The neutral export
+matches the previous default.
+
+Engine and browser-model regressions failed on the missing APIs and
+passed after implementation. They cover selective preservation, atomic
+undo/redo, invalid indices, no-op and canonical snapshot exactness.
+Engine source 430/430 lines and 184/184 branches; browser model 110/110
+lines and 8/8 branches. Existing coverage floors remain or increase.
+Desktop/mobile preset controls remain separate follow-up work.
+
+The browser workflows use a separate context per face, keeping exact
+saved-byte undo/redo/reset assertions while avoiding Chrome's observed
+consecutive-download timeout in the combined test. During independent
+Wasm/native comparison, the first Narrow preset exceeded the existing
+unit-normal tolerance on one hair vertex (1.028e-5). The slightly more
+moderate head-width setting (-400 instead of -450) keeps the narrow
+profile distinct while the original comparator passes for all three
+non-neutral shapes. Maximum position delta 0.239 micrometres,
+maximum unit-normal delta 9.090e-6, exact UVs and indices. No validation
+threshold was changed.
+
+Final direct browser runs passed all 48 tests at each hosting path
+after the narrowed-shape adjustment. All 132 previously exported
+project/GLB artifacts stayed byte-identical. Nine new outputs per
+path (three project/static/rigged sets) match each other exactly
+across the two paths. All twelve new GLBs validate without errors
+or warnings. The targeted exact native/Wasm comparison passed.

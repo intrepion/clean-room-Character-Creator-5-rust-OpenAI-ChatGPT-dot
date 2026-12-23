@@ -1121,3 +1121,39 @@ test('selected rest cage export leaves current project and ordinary GLBs intact'
   expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
   expect((await download(page,'#export-expression')).equals(expression)).toBe(true);
 });
+
+// Isolated contexts avoid Chromium automatic-download throttling across
+// many consecutive user exports while exercising each exact same workflow.
+for(const [index,name] of [['1','soft'],['2','angular'],['3','narrow']]){
+  test(`${name} face starting shape is a selective undoable export`,async({page},info)=>{
+    await load(page,'./');
+    await page.locator('#morph-0').fill('500');
+    await page.locator('#morph-0').dispatchEvent('change');
+    await page.locator('#morph-16').fill('300');
+    await page.locator('#morph-16').dispatchEvent('change');
+    const before=await download(page,'#project');
+    const original=await download(page,'#export');
+    const expectSaved=async(expected:Buffer)=>{
+      await page.locator('#save').click();
+      await expect(page.locator('#state')).toHaveText('Saved locally');
+      expect(await page.evaluate(()=>localStorage.getItem('formwright.project.v1'))).toBe(expected.toString('base64'));
+    };
+    await page.locator(`[data-face-preset="${index}"]`).click();
+    await expect(page.locator('#morph-0')).toHaveValue('500');
+    await expect(page.locator('#morph-16')).toHaveValue('300');
+    const changed=await download(page,'#project');
+    const glb=await download(page,'#export');
+    expect(changed.equals(before)).toBe(false);
+    expect(glb.equals(original)).toBe(false);
+    await writeFile(info.outputPath(name+'-face.formwright'),changed);
+    await writeFile(info.outputPath(name+'-face.glb'),glb);
+    await writeFile(info.outputPath(name+'-face-rigged.glb'),await download(page,'#export-rigged'));
+    await page.locator('#undo').click();
+    await expectSaved(before);
+    await page.locator('#redo').click();
+    await expectSaved(changed);
+    await page.locator('[data-face-preset="0"]').click();
+    await expectSaved(before);
+    expect((await download(page,'#export')).equals(original)).toBe(true);
+  });
+}

@@ -211,3 +211,26 @@ fn selected_cage_export_is_bounded_and_preserves_working_shape() {
     assert!(model.undo());
     assert_eq!(model.joint(3), 0);
 }
+
+#[test]
+fn face_presets_are_shared_atomic_edits_and_invalid_indices_are_safe() {
+    use formwright_engine::FacePreset;
+    let mut model = BrowserModel::new();
+    assert!(model.set_morph(0, 500));
+    assert!(model.set_morph(16, 300));
+    let before = model.snapshot();
+    let initial = Character::decode(&before).unwrap();
+    for (index, preset) in FacePreset::ALL.into_iter().enumerate().skip(1) {
+        let mut expected = Editor::new(initial.clone());
+        assert!(expected.apply_face_preset(preset));
+        assert!(model.face_preset(index as u32));
+        assert_eq!(model.snapshot(), expected.character().encode());
+        assert!(!model.face_preset(index as u32));
+        assert!(!model.face_preset(99));
+        assert!(model.undo());
+        assert_eq!(model.snapshot(), before);
+        assert!(model.redo());
+        assert_eq!(model.snapshot(), expected.character().encode());
+        assert!(model.undo());
+    }
+}
