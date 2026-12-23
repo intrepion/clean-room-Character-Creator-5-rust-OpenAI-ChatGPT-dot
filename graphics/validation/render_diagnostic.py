@@ -68,6 +68,14 @@ if mode == '--arm':
             draw.text((c*368+12,r*398+8),f'{p} | arm {a} degrees',fill='white')
     out.save(base/'arm-preview.png')
     sys.exit(0)
+if mode == '--legs':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','variant']):
+        for c,a in enumerate([0,90,180]):
+            out.paste(render(base/(p+'.glb'),a,.36,550,.10),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | lower leg {a} degrees',fill='white')
+    out.save(base/'legs-preview.png')
+    sys.exit(0)
 if mode == '--feet':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,(a,pitch) in enumerate([(0,50),(55,35),(90,0)]):

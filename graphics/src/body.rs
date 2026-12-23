@@ -93,7 +93,24 @@ fn leg(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
                     0.139 + 0.009 * (1. - lateral * lateral) * mass,
                 )
             } else {
-                (rx * mass * hip * c, cz + rz * mass * s)
+                // Patella, anterior tibial crest, posterior calf and
+                // narrow Achilles contour on the same connected leg rings.
+                // Relief stays clear of the hip junction and toe sockets.
+                let relief = if (0.15..=0.79).contains(&y) {
+                    let anterior = s.max(0.);
+                    let posterior = (-s).max(0.);
+                    let patella = 0.009 * g(y, 0.50, 0.031) * anterior.powi(6);
+                    let tibia = 0.004 * g(y, 0.36, 0.105) * anterior.powi(8);
+                    let calf = 0.009
+                        * g(y, 0.37, 0.075)
+                        * posterior.powi(2)
+                        * (0.7 + 0.3 * g(c * sign, -0.30, 0.5));
+                    let achilles = 0.003 * g(y, 0.17, 0.035) * posterior.powi(10);
+                    mass * (patella + tibia - calf - achilles)
+                } else {
+                    0.
+                };
+                (rx * mass * hip * c, cz + rz * mass * s + relief)
             };
             let y = if row == 11 && front <= 21 { 0.043 } else { y };
             next.push(push(
