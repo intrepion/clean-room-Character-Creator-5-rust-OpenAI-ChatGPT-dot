@@ -177,8 +177,18 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         * (1. + 0.22 * morph(character, Morph::EarProjection))
         * sin
         * relief.min(0.022 * g(v, 0., 1.12));
+    // The lateral mandibular angle sits below the ear, distinct from the
+    // forward chin. A softly recessed transition tapers into the neck.
+    let mandible = if (1.535..=1.601).contains(&y) {
+        let jaw_scale = 1. + 0.30 * morph(character, Morph::JawWidth);
+        let angle = 0.006 * g(y, 1.571, 0.010) * g(cos, -0.05, 0.44);
+        let underjaw = 0.0012 * g(y, 1.551, 0.010) * g(cos, 0.20, 0.50);
+        jaw_scale * sin * (angle - underjaw)
+    } else {
+        0.
+    };
     [
-        x * width + ear,
+        x * width + ear + mandible,
         vertical_position(character, y),
         centre + rz * cos + front * features + malar_relief + neck_detail + upper_sternum,
     ]
