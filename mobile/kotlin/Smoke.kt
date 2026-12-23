@@ -584,5 +584,20 @@ fun main(args: Array<String>) {
         check(cage.save().contentEquals(saved) && cage.export(1)!!.contentEquals(ordinary) && cage.export(2)!!.contentEquals(rigged))
         check(cage.undo()==1 && cage.get(0,5)==0)
     }
+    StudioSession().use { document ->
+        check(document.set(0,5,500)==1)
+        val saved=document.save()
+        val baseline=document.savedBaseline()
+        check(document.documentExport(1,-1)!!.contentEquals(document.export(1)!!))
+        check(document.documentExport(2,-1)!!.contentEquals(document.export(2)!!))
+        check(document.documentExport(3,-1)!!.contentEquals(saved))
+        check(document.documentExport(5,-1)!!.contentEquals(document.export(5)!!))
+        check(document.documentExport(6,5)!!.contentEquals(document.exportCage(5)!!))
+        check(document.documentExport(6,24)!!.contentEquals(document.exportCage(24)!!))
+        check(document.documentExport(6,25)==null && document.documentExport(6,-1)==null)
+        for(kind in listOf(-1,0,4,7,Int.MAX_VALUE)) check(document.documentExport(kind,5)==null)
+        check(document.save().contentEquals(saved) && document.savedBaseline().contentEquals(baseline))
+        check(document.undo()==1 && !document.hasUnsavedEdits())
+    }
     println("Kotlin JVM native host smoke passed")
 }

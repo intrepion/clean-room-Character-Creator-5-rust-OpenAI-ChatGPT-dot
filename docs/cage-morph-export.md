@@ -25,7 +25,7 @@ GLB**. On desktop, select the shape using the panel label or Tab, then
 choose **CAGE/X** or press X. The desktop exporter writes a separate
 `.Field.cage.glb` file and refuses to overwrite it. Neither path
 changes the selected field, reference preview, saved project, ordinary
-GLBs or history. Mobile integration is not yet implemented.
+GLBs or history. The mobile app sources also offer an explicit Shape cage action for the selected body or face field; device-side verification is pending.
 
 For example, from the repository root:
 
@@ -88,7 +88,7 @@ lines, 20/20 branch outcomes; panel 573/573 lines, 104/104 branches.
 
 The explicit bounded `fw_export_cage` ABI is independent of regular
 export kinds. Swift and Kotlin session adapters expose it; device
-document-picker integration is separate work. Host tests check all 25
+document-picker integration is described below. Host tests check all 25
 indices, null handles, invalid indices and unchanged ordinary
 exports/undo. On Omarchy, both language host smoke tests produce
 byte-identical jaw and thigh cages. All four pass the Khronos validator
@@ -100,3 +100,35 @@ host project, GLB, preview and camera files are unchanged. Authored ABI
 source coverage is 156/156 lines, 36/36 branches; preview 57/57 lines
 and 30/30 branches. No physical iOS/Android application or
 document-provider verification is claimed.
+
+
+## Mobile document picker
+
+In either mobile editor, select a body or face field, choose Shape
+cage, and confirm the description of the unposed rest mesh. Appearance
+and pose selections are rejected. The confirmation captures the field
+index rather than reading the current selector after returning from
+the Files app. Android preserves the pending field alongside its
+document operation across activity recreation; canceled operations
+are cleared and invalid requests do not open a destination for writing.
+iOS creates a separate temporary export file, then uses the existing
+Files picker and cleanup path. Project and ordinary GLB exports remain
+separate.
+
+The Android document callback previously rejected expression export
+operation 5 even though the button offered it. The accepted range
+now includes expression and cage, and a host-tested document dispatcher
+explicitly separates project-copy, static, rigged, expression and
+cage bytes from the preview ABI and rejects unknown/invalid requests.
+Kotlin's new regression fails without the dispatcher and passes with
+it, including both cage targets, expression, project copy, invalid
+fields/kinds and exact dirty-state/undo behavior. Both full Swift and
+Kotlin host tests pass; all 207 previous outputs (46 project, 92 GLB,
+41 preview, 28 camera) are byte-identical. Swift app sources parse.
+Android SDK and Apple SDK builds, activity recreation and Files UI
+remain unverified on this Linux host; no emulator/device claim.
+
+The integrated browser build including the inherited transactional
+save protections passed 50 tests at the site root and 50 at the Pages
+subpath; every one of the 132 direct browser project and GLB outputs
+is byte-identical in the corresponding integrated build.

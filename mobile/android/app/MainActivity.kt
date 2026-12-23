@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var file: AtomicFile
     private var selected = 0
     private var pendingKind = 0
+    private var pendingCageIndex = -1
     private var blockedSave = false
     private var closeCallback: android.window.OnBackInvokedCallback? = null
 
@@ -56,6 +57,7 @@ class MainActivity : Activity() {
         val readFailed=read.isFailure && (file.baseFile.exists() || File(file.baseFile.path+".bak").exists())
         blockedSave=diskInvalid || restoreFailed || readFailed || (state?.getBoolean("blockedSave") ?: false)
         pendingKind=state?.getInt("pendingKind") ?: 0
+        pendingCageIndex=state?.getInt("pendingCageIndex",-1) ?: -1
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         root.setOnApplyWindowInsetsListener { view,insets ->
             if(Build.VERSION.SDK_INT>=30) {
@@ -151,7 +153,7 @@ class MainActivity : Activity() {
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
-        row("Expression rig" to { export(5) })
+        row("Expression rig" to { export(5) }, "Shape cage" to { requestCageExport() })
         row("Open project" to { requestOpen() },"Copy project" to { export(3) })
         root.addView(status)
         selector.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
@@ -226,13 +228,22 @@ class MainActivity : Activity() {
             onFailure={report("Save failed; existing file preserved");false}
         )
     }
+    private fun requestCageExport() {
+        val field=fields[selected]
+        if(field.kind!=0) { report("Select a body or face shape field first");return }
+        AlertDialog.Builder(this)
+            .setMessage("Export minimum and maximum targets for ${field.name}? This unposed rest mesh has no clothing, eyes, hair or rig. Your character remains unchanged.")
+            .setPositiveButton("Export") { _,_-> export(6,field.index) }
+            .setNeutralButton("Cancel",null).show()
+    }
     @Suppress("DEPRECATION")
-    private fun export(kind: Int) {
+    private fun export(kind: Int,cageIndex: Int = -1) {
         pendingKind=kind
+        pendingCageIndex=cageIndex
         val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type=if(kind==3) "application/octet-stream" else "model/gltf-binary"
-            putExtra(Intent.EXTRA_TITLE,when(kind) { 1->"character.glb";2->"character-rigged.glb";5->"character-expression.glb";else->"character.formwright" })
+            putExtra(Intent.EXTRA_TITLE,when(kind) { 1->"character.glb";2->"character-rigged.glb";5->"character-expression.glb";6->"character-shape-${cageIndex+1}.cage.glb";else->"character.formwright" })
         }
         startActivityForResult(intent,1)
     }
@@ -244,6 +255,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun pickProject() {
         pendingKind=4
+        pendingCageIndex=-1
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE);type="*/*"
         },1)
@@ -253,9 +265,11 @@ class MainActivity : Activity() {
         super.onActivityResult(request,result,data)
         if(request!=1) return
         val kind=pendingKind
+        val cageIndex=pendingCageIndex
         pendingKind=0
+        pendingCageIndex=-1
         val uri=data?.data
-        if(result!=RESULT_OK || kind !in 1..4 || uri==null) return
+        if(result!=RESULT_OK || kind !in 1..6 || uri==null) return
         if(kind==4) {
             val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
                 .getOrNull()
@@ -264,7 +278,7 @@ class MainActivity : Activity() {
             return
         }
         runCatching {
-            val bytes=if(kind==3) session.save() else checkNotNull(session.export(kind))
+            val bytes=checkNotNull(session.documentExport(kind,cageIndex))
             checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) }
         }
             .onSuccess { report("Exported file") }.onFailure { report("Export failed") }
@@ -272,7 +286,8 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(state: Bundle) {
         state.putByteArray("snapshot",session.save())
         state.putByteArray("savedBaseline",session.savedBaseline());state.putBoolean("blockedSave",blockedSave)
-        state.putInt("pendingKind",pendingKind);super.onSaveInstanceState(state)
+        state.putInt("pendingKind",pendingKind);state.putInt("pendingCageIndex",pendingCageIndex)
+        super.onSaveInstanceState(state)
     }
     @Deprecated("Framework back navigation")
     override fun onBackPressed() { requestClose() }
