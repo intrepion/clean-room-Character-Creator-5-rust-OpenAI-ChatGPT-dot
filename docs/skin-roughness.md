@@ -25,8 +25,8 @@ opaque bilinear roughness samples across each actual skin mesh.
 [Per-character map and sample evidence](evidence/skin-roughness-matrix.json).
 The 33 developer tests pass. This is a bounded procedural material
 study, not photorealistic skin, measured human reflectance, a new runtime
-shader, or a verified Blender/physical GPU import. Rigged and expression
-roughness fixtures have not yet been verified in this iteration.
+shader, or a verified Blender/physical GPU import. The [rigged and expression roughness verification](skin-roughness-rig.md)
+adds 91 more original exports and independent directional-specular views.
 
 ## Reproduce
 
