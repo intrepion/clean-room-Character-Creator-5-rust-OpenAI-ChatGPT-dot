@@ -234,3 +234,34 @@ fn face_presets_are_shared_atomic_edits_and_invalid_indices_are_safe() {
         assert!(model.undo());
     }
 }
+
+#[test]
+fn pose_presets_are_shared_atomic_edits_and_reject_invalid_indices() {
+    use formwright_engine::{Appearance, Command, Editor, Morph, PosePreset};
+    let mut model = BrowserModel::new();
+    assert!(model.set_morph(Morph::Height as u32, 250));
+    assert!(model.set_appearance(Appearance::Hair as u32, 2));
+    let mut expected = Editor::default();
+    expected
+        .apply(Command::SetMorph(Morph::Height, 250))
+        .unwrap();
+    expected
+        .apply(Command::SetAppearance(Appearance::Hair, 2))
+        .unwrap();
+    assert!(!model.pose_preset(99));
+    assert!(!model.pose_preset(0));
+    for preset in PosePreset::ALL.into_iter().skip(1) {
+        let previous = model.snapshot();
+        assert!(expected.apply_pose_preset(preset));
+        assert!(model.pose_preset(preset as u32));
+        let snapshot = model.snapshot();
+        assert_eq!(snapshot, expected.character().encode());
+        assert!(!model.pose_preset(preset as u32));
+        assert!(!model.pose_preset(u32::MAX));
+        assert!(model.undo());
+        assert_eq!(model.snapshot(), previous);
+        assert!(!model.pose_preset(99));
+        assert!(model.redo());
+        assert_eq!(model.snapshot(), snapshot);
+    }
+}

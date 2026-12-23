@@ -20,6 +20,7 @@ final class NativeModel {
     }
     func preset(_ index: UInt32) -> Int32 { fw_preset(model, index) }
     func facePreset(_ index: UInt32) -> Int32 { fw_face_preset(model, index) }
+    func posePreset(_ index: UInt32) -> Int32 { fw_pose_preset(model, index) }
     func reference(_ operation: UInt32) -> Int32 { fw_reference(model,operation) }
     func faceViewTarget() -> Float { fw_face_view_target(model) }
     func handViewTarget(_ left:Bool) -> FwHandTarget { fw_hand_view_target(model,left ? 0 : 1) }

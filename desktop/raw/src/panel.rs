@@ -1,7 +1,9 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::{Session, ViewAngle};
-use formwright_engine::{Appearance, FacePreset, Joint, Morph, ProportionPreset, ShapeRegion};
+use formwright_engine::{
+    Appearance, FacePreset, Joint, Morph, PosePreset, ProportionPreset, ShapeRegion,
+};
 
 const W: f32 = 224.;
 const H: f32 = 760.;
@@ -75,6 +77,7 @@ pub enum Command {
     Cycle(Appearance),
     Preset(ProportionPreset),
     FacePreset(FacePreset),
+    PosePreset(PosePreset),
     MarkReference,
     ToggleComparison,
     Undo,
@@ -120,7 +123,8 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
-pub const POSE_PAGE_COUNT: usize = 6;
+pub const POSE_PRESET_PAGE: usize = 6;
+pub const POSE_PAGE_COUNT: usize = 7;
 /// Every pose layout and keyboard shortcut uses one stable joint range.
 pub fn pose_range(page: usize) -> std::ops::Range<usize> {
     if page < 4 {
@@ -129,6 +133,8 @@ pub fn pose_range(page: usize) -> std::ops::Range<usize> {
         19..23
     } else if page == 5 {
         23..Joint::ALL.len()
+    } else if page == POSE_PRESET_PAGE {
+        0..0
     } else {
         0..5
     }
@@ -187,6 +193,19 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
     f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
+    if pose_page == POSE_PRESET_PAGE {
+        for (i, preset) in PosePreset::ALL.into_iter().enumerate() {
+            f(
+                Rect::new(
+                    8. + 106. * (i % 2) as f32,
+                    550. + 34. * (i / 2) as f32,
+                    102.,
+                    30.,
+                ),
+                Command::PosePreset(preset),
+            );
+        }
+    }
     for (i, j) in Joint::ALL[pose_range(pose_page)]
         .iter()
         .copied()
@@ -509,7 +528,8 @@ pub fn build(
                         2 => "DISTAL POSE / P",
                         3 => "HAND POSE / P",
                         4 => "GAZE/TWIST / P",
-                        _ => "HIP SPREAD / P",
+                        5 => "HIP SPREAD / P",
+                        _ => "PRESETS / P",
                     },
                     1.,
                     ACCENT,
@@ -639,6 +659,15 @@ pub fn build(
                     1.,
                     TEXT,
                     7,
+                ),
+                Command::PosePreset(preset) => c.button_text(
+                    r,
+                    match preset {
+                        PosePreset::Neutral => "NEUTRAL / 5",
+                        PosePreset::Relaxed => "RELAXED / 6",
+                        PosePreset::OpenArms => "OPEN ARMS / 7",
+                        PosePreset::Step => "STEP / 8",
+                    },
                 ),
                 Command::MarkReference => c.text(r.x + 3., r.y + 4., "REF/F8", 1., TEXT, 10),
                 Command::ToggleComparison => c.text(

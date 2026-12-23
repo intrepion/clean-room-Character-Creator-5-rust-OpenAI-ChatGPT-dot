@@ -292,6 +292,9 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-face-preset]')){
     button.addEventListener('click',()=>{model.face_preset(Number(button.dataset.facePreset));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-pose-preset]')){
+    button.addEventListener('click',()=>{if(model.pose_preset(Number(button.dataset.posePreset)))update();});
+  }
   field('mirror-pose').addEventListener('click',()=>{model.mirror_pose();update();});
   field('reset-pose').addEventListener('click',()=>{model.reset_pose();update();});
   field('mark-reference').addEventListener('click',()=>{model.mark_reference();update('Reference set');});

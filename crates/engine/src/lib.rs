@@ -328,6 +328,66 @@ impl Joint {
         }
     }
 }
+/// Original editable pose starting points; no change to the project format.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PosePreset {
+    Neutral,
+    Relaxed,
+    OpenArms,
+    Step,
+}
+impl PosePreset {
+    pub const ALL: [Self; 4] = [Self::Neutral, Self::Relaxed, Self::OpenArms, Self::Step];
+
+    fn joints(self) -> [i16; Joint::ALL.len()] {
+        use Joint::*;
+        let fields: &[(Joint, i16)] = match self {
+            Self::Neutral => &[],
+            Self::Relaxed => &[
+                (LeftArmRaise, 120),
+                (RightArmRaise, 120),
+                (LeftElbowBend, 100),
+                (RightElbowBend, 100),
+                (LeftFingerCurl, 200),
+                (RightFingerCurl, 200),
+                (LeftThumbCurl, 100),
+                (RightThumbCurl, 100),
+            ],
+            Self::OpenArms => &[
+                (LeftArmRaise, 220),
+                (RightArmRaise, 220),
+                (LeftElbowBend, 100),
+                (RightElbowBend, 100),
+                (LeftHipAbduction, 100),
+                (RightHipAbduction, 100),
+            ],
+            Self::Step => &[
+                (HeadYaw, 80),
+                (SpineYaw, -80),
+                (LeftArmRaise, 180),
+                (RightArmRaise, 100),
+                (LeftElbowBend, 200),
+                (RightElbowBend, 100),
+                (LeftHipFlex, 180),
+                (RightHipFlex, -80),
+                (LeftKneeBend, 260),
+                (RightKneeBend, 80),
+                (LeftAnkleFlex, -50),
+                (RightAnkleFlex, 50),
+                (LeftFingerCurl, 200),
+                (RightFingerCurl, 200),
+                (LeftThumbCurl, 100),
+                (RightThumbCurl, 100),
+            ],
+        };
+        let mut pose = [0; Joint::ALL.len()];
+        for &(joint, value) in fields {
+            pose[joint as usize] = value;
+        }
+        pose
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     SetMorph(Morph, i16),
@@ -761,6 +821,10 @@ impl Editor {
         pose[Joint::EyeYaw as usize] = -pose[Joint::EyeYaw as usize];
         pose[Joint::SpineYaw as usize] = -pose[Joint::SpineYaw as usize];
         self.replace_pose(pose)
+    }
+    /// Replace only the joint pose as one undoable edit.
+    pub fn apply_pose_preset(&mut self, preset: PosePreset) -> bool {
+        self.replace_pose(preset.joints())
     }
     /// Neutralize the complete pose as one undoable edit.
     pub fn reset_pose(&mut self) -> bool {

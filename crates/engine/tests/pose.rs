@@ -215,3 +215,75 @@ fn mirror_and_reset_pose_are_atomic_and_preserve_appearance_shape_and_reference(
     assert_eq!(e.character(), &unposed);
     assert_eq!(Character::decode(&unposed.encode()).unwrap(), unposed);
 }
+
+#[test]
+fn original_pose_presets_are_bounded_atomic_selective_and_roundtrip() {
+    use formwright_engine::{Appearance, Morph, PosePreset};
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::Height, 250)).unwrap();
+    e.apply(Command::SetMorph(Morph::Smile, -200)).unwrap();
+    e.apply(Command::SetAppearance(Appearance::Outfit, 2))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::EyeYaw, 100)).unwrap();
+    let before = e.character().clone();
+    let mut fingerprints = std::collections::BTreeSet::new();
+    for preset in PosePreset::ALL {
+        let previous = e.character().clone();
+        assert!(e.toggle_comparison() || e.display_character() == e.character());
+        assert!(e.apply_pose_preset(preset));
+        assert!(!e.is_comparing());
+        let posed = e.character().clone();
+        for joint in Joint::ALL {
+            let (min, max) = joint.range();
+            assert!((min..=max).contains(&posed.joint(joint)));
+        }
+        for morph in Morph::ALL {
+            assert_eq!(posed.morph(morph), before.morph(morph));
+        }
+        for appearance in Appearance::ALL {
+            assert_eq!(posed.appearance(appearance), before.appearance(appearance));
+        }
+        assert!(fingerprints.insert(posed.fingerprint()));
+        assert_eq!(Character::decode(&posed.encode()).unwrap(), posed);
+        assert!(!e.apply_pose_preset(preset));
+        assert!(e.undo());
+        assert_eq!(e.character(), &previous);
+        assert!(e.redo());
+        assert_eq!(e.character(), &posed);
+    }
+    assert!(e.apply_pose_preset(PosePreset::Neutral));
+    assert!(
+        Joint::ALL
+            .into_iter()
+            .all(|joint| e.character().joint(joint) == 0)
+    );
+}
+
+#[test]
+fn pose_presets_map_exact_axes_and_noop_does_not_clear_redo() {
+    use formwright_engine::PosePreset;
+    let mut e = Editor::default();
+    assert!(!e.apply_pose_preset(PosePreset::Neutral));
+    assert!(e.apply_pose_preset(PosePreset::OpenArms));
+    assert_eq!(e.character().joint(Joint::LeftArmRaise), 220);
+    assert_eq!(e.character().joint(Joint::RightArmRaise), 220);
+    assert_eq!(e.character().joint(Joint::LeftElbowBend), 100);
+    let open = e.character().clone();
+    assert!(e.apply_pose_preset(PosePreset::Relaxed));
+    assert_eq!(e.character().joint(Joint::LeftArmRaise), 120);
+    assert_eq!(e.character().joint(Joint::LeftFingerCurl), 200);
+    let relaxed = e.character().clone();
+    assert!(e.undo());
+    assert_eq!(e.character(), &open);
+    assert!(!e.apply_pose_preset(PosePreset::OpenArms));
+    assert!(e.redo());
+    assert_eq!(e.character(), &relaxed);
+    assert!(e.apply_pose_preset(PosePreset::Step));
+    assert_eq!(e.character().joint(Joint::LeftHipFlex), 180);
+    assert_eq!(e.character().joint(Joint::RightHipFlex), -80);
+    assert_eq!(e.character().joint(Joint::LeftKneeBend), 260);
+    let step = e.character().clone();
+    assert!(e.mirror_pose());
+    assert!(e.mirror_pose());
+    assert_eq!(e.character(), &step);
+}

@@ -46,6 +46,7 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <label for="bottom-color">Bottom color</label><select id="bottom-color">{['Style default','Charcoal','Ivory','Moss','Rust','Cobalt','Sand'].map((label,i)=><option value={i}>{label}</option>)}</select>
       </fieldset>
       <fieldset><legend>Pose</legend>
+        <div class="actions" aria-label="Pose starting points">{['Neutral pose','Relaxed pose','Open arms','Step pose'].map((name,i)=><button type="button" data-pose-preset={i}>{name}</button>)}</div>
         <div class="actions"><button type="button" id="mirror-pose">Mirror pose</button><button type="button" id="reset-pose">Reset pose</button></div>
         {joints.map(([name,min,max],i)=><div class="shape"><label for={`joint-${i}`}>{name}</label><input id={`joint-${i}`} type="range" min={min} max={max} step="1" value="0" data-joint={i}/><button class="reset-value" type="button" data-reset-joint={i} aria-label={`Reset ${name}`} title={`Reset ${name} to zero`}><output for={`joint-${i}`} id={`pose-value-${i}`}>0°</output></button></div>)}
       </fieldset>

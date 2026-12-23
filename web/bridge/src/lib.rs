@@ -1,7 +1,7 @@
 //! Browser editing adapter. Domain data and canonical files are shared with
 //! native clients; only presentation and browser storage live in JavaScript.
 use formwright_engine::{
-    Appearance, Character, Command, Editor, FacePreset, Joint, Morph, ProportionPreset,
+    Appearance, Character, Command, Editor, FacePreset, Joint, Morph, PosePreset, ProportionPreset,
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
@@ -77,6 +77,11 @@ impl BrowserModel {
         FacePreset::ALL
             .get(index as usize)
             .is_some_and(|&preset| self.editor.apply_face_preset(preset))
+    }
+    pub fn pose_preset(&mut self, index: u32) -> bool {
+        PosePreset::ALL
+            .get(index as usize)
+            .is_some_and(|&preset| self.editor.apply_pose_preset(preset))
     }
     pub fn is_comparing(&self) -> bool {
         self.editor.is_comparing()

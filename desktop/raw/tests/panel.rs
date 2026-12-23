@@ -488,7 +488,7 @@ fn dirty_reference_and_long_status_fit_fixed_overlay_budget() {
     session.apply(Action::Adjust(Morph::Height, 100));
     session.apply(Action::ToggleComparison);
     let mut vertices = Vec::new();
-    for page in 0..6 {
+    for page in 0..formwright_desktop::panel::POSE_PAGE_COUNT {
         let layout = Layout::new([1280, 900]).unwrap().with_pose_page(page);
         for status in [
             "Unsaved changes: F5 to save, F10 to explicitly discard and close",
@@ -584,5 +584,29 @@ fn face_group_header_selects_face_presets_without_moving_body_buttons() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn pose_preset_page_has_four_selectable_controls_and_fits_overlay() {
+    use formwright_desktop::panel::{POSE_PAGE_COUNT, pose_range};
+    use formwright_engine::PosePreset;
+    assert_eq!(POSE_PAGE_COUNT, 7);
+    assert!(pose_range(6).is_empty());
+    for size in [[1280, 900], [640, 480]] {
+        let layout = Layout::new(size).unwrap().with_pose_page(6);
+        for (i, preset) in PosePreset::ALL.into_iter().enumerate() {
+            let point = layout.point(59. + 106. * (i % 2) as f32, 565. + 34. * (i / 2) as f32);
+            assert_eq!(layout.command(point), Some(Command::PosePreset(preset)));
+        }
+        let mut vertices = Vec::new();
+        build(
+            layout,
+            &Session::new(),
+            Morph::Height,
+            "READY",
+            &mut vertices,
+        );
+        assert!(!vertices.is_empty() && vertices.len() <= 160_000);
     }
 }

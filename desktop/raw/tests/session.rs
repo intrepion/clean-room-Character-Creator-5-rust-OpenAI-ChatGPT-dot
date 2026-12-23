@@ -630,3 +630,23 @@ fn face_preset_is_one_selective_edit_and_preserves_reference_on_noop() {
     );
     assert!(session.is_comparing());
 }
+
+#[test]
+fn pose_presets_invalidate_geometry_once_and_keep_shape_appearance() {
+    use formwright_engine::{Joint, PosePreset};
+    let mut s = Session::new();
+    s.apply(Action::Adjust(Morph::Height, 100));
+    s.apply(Action::Cycle(Appearance::Hair));
+    let neutral = s.character().clone();
+    assert!(!s.apply(Action::PosePreset(PosePreset::Neutral)).geometry);
+    assert!(s.apply(Action::PosePreset(PosePreset::Step)).geometry);
+    assert_eq!(s.character().joint(Joint::LeftHipFlex), 180);
+    assert_eq!(s.character().morph(Morph::Height), 100);
+    assert_eq!(s.character().appearance(Appearance::Hair), 1);
+    let posed = s.character().clone();
+    assert!(!s.apply(Action::PosePreset(PosePreset::Step)).geometry);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &neutral);
+    assert!(s.apply(Action::Redo).geometry);
+    assert_eq!(s.character(), &posed);
+}

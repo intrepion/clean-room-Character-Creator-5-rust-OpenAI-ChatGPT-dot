@@ -1157,3 +1157,36 @@ for(const [index,name] of [['1','soft'],['2','angular'],['3','narrow']]){
     expect((await download(page,'#export')).equals(original)).toBe(true);
   });
 }
+
+test('pose starting points preserve shape and appearance and undo as one edit',async({page},info)=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#morph-0').press('End'));
+  await changedFrame(page,()=>page.locator('#hair').selectOption('2'));
+  const unposed=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('[data-pose-preset="1"]').click());
+  await expect(page.locator('#joint-1')).toHaveValue('120');
+  await expect(page.locator('#joint-15')).toHaveValue('200');
+  const relaxed=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('[data-pose-preset="3"]').click());
+  await expect(page.locator('#joint-6')).toHaveValue('180');
+  await expect(page.locator('#joint-8')).toHaveValue('260');
+  await expect(page.locator('#morph-0')).toHaveValue('1000');
+  await expect(page.locator('#hair')).toHaveValue('2');
+  const posed=await download(page,'#project');
+  const before=Number(await page.locator('#viewport').getAttribute('data-frame'));
+  await page.locator('[data-pose-preset="3"]').click();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-frame',String(before));
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(relaxed)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(posed)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await writeFile(info.outputPath('step-preset.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('step-preset-rigged.glb'),await download(page,'#export-rigged'));
+  await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(posed)).toBe(true);
+  await changedFrame(page,()=>page.locator('[data-pose-preset="0"]').click());
+  expect((await download(page,'#project')).equals(unposed)).toBe(true);
+});

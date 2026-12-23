@@ -100,3 +100,36 @@ fn face_presets_attach_hair_and_outfits_under_compound_edits() {
         }
     }
 }
+
+#[test]
+fn original_pose_presets_keep_valid_topology_for_all_body_and_outfit_presets() {
+    use formwright_engine::PosePreset;
+    for shape in ProportionPreset::ALL {
+        for outfit in 0..Appearance::Outfit.count() {
+            let mut e = Editor::default();
+            e.apply_preset(shape);
+            e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+                .unwrap();
+            let neutral = character_scene(e.character()).unwrap();
+            let mut distinct = std::collections::HashSet::new();
+            for pose in PosePreset::ALL {
+                e.apply_pose_preset(pose);
+                let scene = character_scene(e.character()).unwrap();
+                assert_eq!(scene.parts.len(), neutral.parts.len());
+                for (part, rest) in scene.parts.iter().zip(&neutral.parts) {
+                    assert_eq!(part.mesh.indices, rest.mesh.indices);
+                    assert_eq!(part.mesh.uvs, rest.mesh.uvs);
+                    assert!(part.mesh.positions.iter().flatten().all(|x| x.is_finite()));
+                    assert!(
+                        part.mesh
+                            .normals
+                            .iter()
+                            .all(|n| (n.iter().map(|x| x * x).sum::<f32>() - 1.).abs() < 0.001)
+                    );
+                }
+                assert!(distinct.insert(character_glb(e.character()).unwrap()));
+                assert!(rigged_character_glb(e.character()).is_some());
+            }
+        }
+    }
+}

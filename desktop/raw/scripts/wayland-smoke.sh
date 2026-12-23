@@ -364,6 +364,34 @@ python3 - "$d/test.formwright" <<'HIP'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 HIP
+# Seventh page exposes original atomic pose presets on the panel and keys 5–8.
+if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
+cp "$d/test.formwright" "$d/pose-preset-neutral.formwright"
+grim "$d/pose-preset-neutral.png"
+if [[ "$panel_mode" == panel ]]; then click 165 599; else key 8; fi
+grim "$d/pose-preset-step.png"
+key F5
+cp "$d/test.formwright" "$d/pose-preset-step.formwright"
+python3 - "$d/pose-preset-step.formwright" <<'PRESET'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert b[:8]==b'FWRIGHT5' and len(b)==82
+assert struct.unpack_from('<h',b,36+6*2)==(180,)
+assert struct.unpack_from('<h',b,36+8*2)==(260,)
+PRESET
+key F6
+mv "$d/test.glb" "$d/pose-preset-step.glb"
+key F7
+mv "$d/test.rigged.glb" "$d/pose-preset-step-rigged.glb"
+key z
+key F5
+cmp "$d/pose-preset-neutral.formwright" "$d/test.formwright"
+key y
+key F5
+cmp "$d/pose-preset-step.formwright" "$d/test.formwright"
+if [[ "$panel_mode" == panel ]]; then click 59 565; else key 5; fi
+key F5
+cmp "$d/pose-preset-neutral.formwright" "$d/test.formwright"
+# Wrap back to first joint page so the existing workflow keeps its exact controls.
 if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 key Tab
 window | grep 'Height: 0'
@@ -763,6 +791,10 @@ twist={name:Image.open(d/('twist-'+name+'.png')).convert('RGB').crop((0,0,900,h)
 assert twist['neutral']!=twist['posed'] and twist['neutral']==twist['reset']
 hip={name:Image.open(d/('hip-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','spread','reset')}
 assert hip['neutral']!=hip['spread'] and hip['neutral']==hip['reset']
+pose_neutral=Image.open(d/'pose-preset-neutral.png').convert('RGB').crop((0,0,900,h))
+pose_step=Image.open(d/'pose-preset-step.png').convert('RGB').crop((0,0,900,h))
+assert pose_neutral.tobytes()!=pose_step.tobytes()
+
 legs={name:Image.open(d/('legs-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','posed','reset')}
 assert legs['neutral']!=hip['neutral'] and legs['posed']!=hip['spread']
 assert legs['neutral']!=legs['posed'] and legs['neutral']==legs['reset']
