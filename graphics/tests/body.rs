@@ -504,3 +504,67 @@ fn neutral_toes_have_compact_rounded_distal_pads() {
     }
     validate(&mesh);
 }
+
+#[test]
+fn neutral_feet_have_a_medial_arch_between_heel_and_forefoot_pads() {
+    let mesh = standing_body(&Character::default());
+    // Measure the lowest vertical surface intersection at each plantar
+    // landmark; this samples triangles rather than just authored vertices.
+    let sole = |x: f32, z: f32| {
+        let mut lowest = f32::INFINITY;
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|i| mesh.positions[i as usize]);
+            let u = [b[0] - a[0], b[2] - a[2]];
+            let v = [c[0] - a[0], c[2] - a[2]];
+            let q = [x - a[0], z - a[2]];
+            let det = u[0] * v[1] - u[1] * v[0];
+            if det.abs() < 1e-10 {
+                continue;
+            }
+            let s = (q[0] * v[1] - q[1] * v[0]) / det;
+            let t = (u[0] * q[1] - u[1] * q[0]) / det;
+            if s >= -1e-5 && t >= -1e-5 && s + t <= 1. + 1e-5 {
+                lowest = lowest.min(a[1] + s * (b[1] - a[1]) + t * (c[1] - a[1]));
+            }
+        }
+        lowest
+    };
+    for sign in [-1., 1.] {
+        let medial = sole(sign * 0.080, 0.045);
+        let lateral = sole(sign * 0.125, 0.045);
+        let heel = sole(sign * 0.102, -0.033);
+        let ball = sole(sign * 0.102, 0.112);
+        assert!(medial > 0.028 && medial < 0.052, "medial {medial}");
+        assert!(
+            lateral < 0.023 && medial - lateral > 0.009,
+            "lateral {lateral} / medial {medial}"
+        );
+        assert!(heel > 0.004 && heel < 0.014, "heel {heel}");
+        assert!(ball > 0.004 && ball < 0.014, "ball {ball}");
+        eprintln!(
+            "sole {sign}: medial={medial:.5} lateral={lateral:.5} heel={heel:.5} ball={ball:.5}"
+        );
+    }
+    validate(&mesh);
+}
+
+#[test]
+fn shaped_plantar_surfaces_stay_closed_and_above_floor() {
+    let neutral = standing_body(&Character::default());
+    for value in [-1000, 1000] {
+        let mut e = Editor::default();
+        for morph in [
+            Morph::BodyMass,
+            Morph::HipWidth,
+            Morph::LegLength,
+            Morph::Height,
+        ] {
+            e.apply(Command::SetMorph(morph, value)).unwrap();
+        }
+        let body = standing_body(e.character());
+        assert_eq!(body.indices, neutral.indices);
+        assert_eq!(body.uvs, neutral.uvs);
+        assert!(body.positions.iter().all(|p| p[1] >= 0.));
+        validate(&body);
+    }
+}
