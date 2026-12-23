@@ -10,6 +10,7 @@ use std::{
 #[derive(Clone, Copy, Debug)]
 pub enum Action {
     Adjust(Morph, i16),
+    ResetMorph(Morph),
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
@@ -87,6 +88,10 @@ impl Session {
                     .apply(Command::SetMorph(m, next))
                     .expect("bounded morph")
             }
+            Action::ResetMorph(m) => self
+                .editor
+                .apply(Command::SetMorph(m, 0))
+                .expect("zero morph"),
             Action::AdjustJoint(joint, delta) => {
                 let (lo, hi) = joint.range();
                 let next = self

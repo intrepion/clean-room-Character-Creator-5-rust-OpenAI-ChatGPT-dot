@@ -13,6 +13,7 @@ const TILE: [f32; 3] = [0.045, 0.065, 0.09];
 pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
+    ResetSelected,
     TogglePosePage,
     MirrorPose,
     ResetPose,
@@ -57,6 +58,7 @@ impl Rect {
 fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
+    f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
     f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
     f(Rect::new(114., 742., 102., 16.), Command::ToggleComparison);
@@ -330,6 +332,7 @@ pub fn build(
                 TEXT,
                 1,
             ),
+            Command::ResetSelected => c.text(r.x + 4., r.y + 3., "RESET FIELD", 1., TEXT, 12),
             Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
             Command::ResetPose => c.text(r.x + 3., r.y + 4., "RESET", 1., TEXT, 7),
             Command::TogglePosePage => c.text(
