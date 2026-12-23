@@ -778,3 +778,26 @@ fn thigh_girth_keeps_medial_clearance_at_combined_extreme_proportions() {
         }
     }
 }
+
+#[test]
+fn tinted_body_cage_exports_original_skin_palette_and_vertex_colors() {
+    use formwright_geometry::{body_glb, tinted_body_glb};
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::BodyMass, 400)).unwrap();
+    e.apply(Command::SetAppearance(
+        formwright_engine::Appearance::Skin,
+        4,
+    ))
+    .unwrap();
+    let original = body_glb(e.character());
+    let tinted = tinted_body_glb(e.character());
+    assert_eq!(&tinted[..4], b"glTF");
+    let json_size = u32::from_le_bytes(tinted[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&tinted[20..20 + json_size]).unwrap();
+    assert!(json.contains("Formwright original tinted body cage"));
+    assert!(json.contains("COLOR_0"));
+    assert!(json.contains("\"normalized\":true"));
+    assert_ne!(original, tinted);
+    assert_eq!(body_glb(e.character()), original);
+    assert_eq!(tinted_body_glb(e.character()), tinted);
+}

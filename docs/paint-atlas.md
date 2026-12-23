@@ -79,3 +79,6 @@ Synthetic tests exercise boundary contact versus overlap, connected chart
 growth, deterministic packing, seam correspondence, retained morph targets,
 refusal to overwrite and mismatched topology rejection. No shipping code,
 coverage gates, dependency locks or normal editor export changes.
+
+To export the existing original skin pigment as an embedded sRGB PNG
+without changing the editor, see the [optional skin bake](skin-bake.md).

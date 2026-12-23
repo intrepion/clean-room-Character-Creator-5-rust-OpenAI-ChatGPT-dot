@@ -1374,6 +1374,25 @@ pub(crate) fn encode_parts<'a>(
         None,
     )
 }
+/// Original unposed cage with the shared skin pigment, for texture baking.
+pub fn tinted_body_glb(character: &Character) -> Vec<u8> {
+    let (mesh, guides, _) = crate::body::standing_body_and_digits(character);
+    let tints = nail_tints(&mesh, character, &guides);
+    let material = Material {
+        name: "Skin palette",
+        color: crate::skin_color(character),
+        roughness: 0.66,
+    };
+    encode_parts_inner(
+        "Formwright original tinted body cage",
+        "Original tinted rest cage",
+        vec![(&mesh, &material, Some(&tints))],
+        None,
+        None,
+        None,
+    )
+}
+
 type MeshPartRef<'a> = (&'a Mesh, &'a Material, Option<&'a [[u8; 4]]>);
 
 // The cage export is deliberately one authored, stable-topology primitive;
