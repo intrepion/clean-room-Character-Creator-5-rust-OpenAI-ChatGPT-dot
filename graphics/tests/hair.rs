@@ -178,3 +178,29 @@ fn authored_hair_tint_is_varied_bounded_seamless_and_exported() {
     let json = std::str::from_utf8(&glb[20..20 + n]).unwrap();
     assert!(json.contains("\"COLOR_0\"") && json.contains("\"normalized\":true"));
 }
+
+#[test]
+fn short_hair_reveals_forehead_and_has_receding_temples() {
+    let scene = character_scene(&formwright_engine::Character::default()).unwrap();
+    let part = hair(&scene.parts);
+    let rim = |x: f32| {
+        part.mesh
+            .positions
+            .iter()
+            .filter(|p| (p[0] - x).abs() < 0.006 && p[2] > 0.045)
+            .map(|p| p[1])
+            .fold(f32::INFINITY, f32::min)
+    };
+    let center = rim(0.0);
+    assert!(
+        (1.711..1.742).contains(&center),
+        "forehead rim too low or high: {center}"
+    );
+    for x in [-0.055, 0.055] {
+        let side = rim(x);
+        assert!(
+            side.is_finite() && side > center + 0.001,
+            "temple {x}: {side}, center {center}"
+        );
+    }
+}

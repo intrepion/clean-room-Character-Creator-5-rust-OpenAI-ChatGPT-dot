@@ -182,3 +182,21 @@ Three serial alternating release runs from a9ba36d parent versus continuous uppe
 | hands / rigged_glb | 5.046 / 5.152 | 5.070 / 5.143 | +0.5% |
 
 [Raw results](evidence/upper-chest-benchmark/) record exact fixture fingerprints and process metrics.
+
+## Short hair and temple contour
+
+Three serial alternating release runs from 352608a parent versus the revised original scalp clipping.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.755 / 3.844 | 3.756 / 3.807 | +0.0% |
+| neutral / static_glb | 4.376 / 4.454 | 4.355 / 4.473 | -0.5% |
+| neutral / rigged_glb | 5.076 / 5.148 | 5.078 / 5.155 | +0.0% |
+| common / scene | 4.812 / 4.861 | 4.784 / 4.841 | -0.6% |
+| common / static_glb | 5.457 / 5.581 | 5.442 / 5.510 | -0.3% |
+| common / rigged_glb | 5.078 / 5.144 | 4.981 / 5.068 | -1.9% |
+| hands / scene | 4.798 / 4.856 | 4.784 / 4.833 | -0.3% |
+| hands / static_glb | 5.544 / 5.631 | 5.457 / 5.501 | -1.6% |
+| hands / rigged_glb | 5.062 / 5.144 | 4.976 / 5.026 | -1.7% |
+
+[Raw measurements](evidence/hair-fringe-benchmark/) retain process and fixture evidence.
