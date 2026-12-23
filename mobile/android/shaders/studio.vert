@@ -5,6 +5,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 color;
 uniform vec4 rotation;
 uniform vec4 view;
+uniform vec4 center;
 out vec3 vNormal;
 out vec3 vColor;
 vec3 rotate(vec3 p) {
@@ -12,7 +13,7 @@ vec3 rotate(vec3 p) {
     return vec3(q.x,rotation.w*q.y-rotation.z*q.z,rotation.z*q.y+rotation.w*q.z);
 }
 void main() {
-    vec3 p=rotate(position-vec3(0.0,view.y,0.0));
+    vec3 p=rotate(position-vec3(center.x,view.y,center.y));
     float depth=view.x-p.z;
     const float near=0.05;
     const float far=20.0;

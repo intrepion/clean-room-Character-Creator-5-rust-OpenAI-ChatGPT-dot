@@ -9,6 +9,14 @@ mod preview;
 pub struct Model(Editor);
 pub struct Blob(Vec<u8>);
 
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HandTarget {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn fw_abi_version() -> u32 {
     1
@@ -122,6 +130,22 @@ pub unsafe extern "C" fn fw_face_view_target(model: *const Model) -> f32 {
         return f32::NAN;
     };
     formwright_geometry::face_view_target(model.0.display_character())
+}
+
+/// # Safety
+/// Null or a live model, with no concurrent access. Side 0 is left, 1 right.
+/// Invalid inputs return three NaNs. The result is a value, not a borrowed pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_hand_view_target(model: *const Model, side: u32) -> HandTarget {
+    // SAFETY: serialized caller keeps the live model owned throughout.
+    let xyz = match (unsafe { model.as_ref() }, side) {
+        (Some(model), 0 | 1) => {
+            formwright_geometry::hand_view_target(model.0.display_character(), side == 0)
+        }
+        _ => [f32::NAN; 3],
+    };
+    let [x, y, z] = xyz;
+    HandTarget { x, y, z }
 }
 
 /// # Safety

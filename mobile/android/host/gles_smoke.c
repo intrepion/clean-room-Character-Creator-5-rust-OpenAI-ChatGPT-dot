@@ -34,12 +34,13 @@ static void write_ppm(const char *path,const unsigned char *pixels){
         assert(fwrite(pixels+((size_t)y*W+x)*4,1,3,f)==3);
     assert(fclose(f)==0);
 }
-static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,unsigned char *pixels){
+static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,unsigned char *pixels){
     glViewport(0,0,W,H);
     glClearColor(.143f,.168f,.209f,1.0f);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glUseProgram(prog);
     glUniform4f(glGetUniformLocation(prog,"rotation"),sinf(yaw),cosf(yaw),0,1);
     glUniform4f(glGetUniformLocation(prog,"view"),distance,target_y,(float)W/H,2.4142137f);
+    glUniform4f(glGetUniformLocation(prog,"center"),target_x,target_z,0,0);
     glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0);
     glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     assert(glGetError()==GL_NO_ERROR);
@@ -58,7 +59,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6 || argc==8); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8 || (argc==9 && !strcmp(argv[8],"--hand"))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW01",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -90,9 +91,9 @@ int main(int argc,char **argv){
     free(packet);glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glFrontFace(GL_CCW);
     unsigned char *front=malloc(W*H*4),*orbit=malloc(W*H*4),*again=malloc(W*H*4);
     assert(front&&orbit&&again);
-    render(prog,(GLsizei)indices,0,3.4f,.9f,front);
-    render(prog,(GLsizei)indices,.8f,2.8f,.9f,orbit);
-    render(prog,(GLsizei)indices,0,3.4f,.9f,again);
+    render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,front);
+    render(prog,(GLsizei)indices,.8f,2.8f,.9f,0,0,orbit);
+    render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
     size_t a=foreground(front),b=foreground(orbit),delta=changed(front,orbit);
     printf("front foreground=%zu orbit foreground=%zu changed=%zu repeat=%zu\n",a,b,delta,changed(front,again));
     if (a<=1000 || b<=1000 || delta<=1000 || changed(front,again)!=0) {
@@ -105,12 +106,37 @@ int main(int argc,char **argv){
         float distance,target;FILE *f=fopen(argv[6],"r");assert(f);
         assert(fscanf(f,"%f %f",&distance,&target)==2);fclose(f);
         assert(isfinite(distance)&&distance>=.18f&&distance<=8.f&&isfinite(target)&&target>=-.2f&&target<=2.2f);
-        render(prog,(GLsizei)indices,0,distance,target,again);
+        render(prog,(GLsizei)indices,0,distance,target,0,0,again);
         assert(foreground(again)>a && changed(front,again)>1000);
         write_ppm(argv[7],again);
-        render(prog,(GLsizei)indices,0,3.4f,.9f,again);
+        render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
         assert(changed(front,again)==0);
         puts("Face framing: changed foreground with same vertex buffers; exact body reset");
+    }
+    if(argc==9){
+        size_t length;unsigned char *camera=read_file(argv[6],&length);
+        assert(length==48);
+        float values[12];
+        for(size_t i=0;i<12;i++){uint32_t bits=u32(camera+4*i); memcpy(&values[i],&bits,4);assert(isfinite(values[i]));}
+        free(camera);
+        assert(values[0]==0 && values[1]==1 && values[2]==0 && values[3]==1);
+        assert(values[4]==.60f && fabsf(values[8])>.1f && values[10]==0 && values[11]==0);
+        render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],again);
+        size_t skin=0;
+        for(int y=H/2-48;y<H/2+48;y++)for(int x=W/2-48;x<W/2+48;x++){
+            const unsigned char *q=again+((size_t)y*W+x)*4;
+            if(q[0]>100 && q[0]>q[1] && q[1]>q[2]) skin++;
+        }
+        printf("Hand framing: center skin=%zu; changed=%zu\n",skin,changed(front,again));
+        assert(skin>500 && changed(front,again)>1000);
+        write_ppm(argv[7],again);
+        if(fabsf(values[9])>.05f){
+            render(prog,(GLsizei)indices,0,values[4],values[5],values[8],0,orbit);
+            assert(changed(orbit,again)>1000);
+        }
+        render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
+        assert(changed(front,again)==0);
+        puts("Hand framing: exact body reset using same vertex buffers");
     }
     free(front);free(orbit);free(again);
     glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteProgram(prog);

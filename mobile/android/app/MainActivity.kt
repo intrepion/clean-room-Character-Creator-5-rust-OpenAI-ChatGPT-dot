@@ -71,7 +71,19 @@ class MainActivity : Activity() {
         selector.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,fields.map { it.name })
         root.addView(selector)
         value=TextView(this); status=TextView(this)
-        root.addView(value)
+        val valueRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        valueRow.addView(value,LinearLayout.LayoutParams(0,-2,1f))
+        val precision=Button(this).apply {
+            text="Coarse"
+            contentDescription="Adjustment precision: coarse, fifty units"
+            setOnClickListener {
+                session.toggleFine()
+                text=if(session.fineMode) "Fine" else "Coarse"
+                contentDescription=if(session.fineMode) "Adjustment precision: fine, one unit" else "Adjustment precision: coarse, fifty units"
+            }
+        }
+        valueRow.addView(precision,LinearLayout.LayoutParams(0,-2,1f))
+        root.addView(valueRow)
         fun row(vararg controls: Pair<String,()->Unit>):List<Button> {
             val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
             val buttons=controls.map { (title,action) -> Button(this).apply {
@@ -83,15 +95,13 @@ class MainActivity : Activity() {
         }
         row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
             "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
-        lateinit var precision:Button
-        precision=row("Full body" to { session.frameFace(false); surface.refresh() },
+        val framing=row("Body" to { session.frameFace(false); surface.refresh() },
             "Face" to { session.frameFace(true); surface.refresh() },
-            "Coarse" to {
-                session.toggleFine()
-                precision.text=if(session.fineMode) "Fine" else "Coarse"
-                precision.contentDescription=if(session.fineMode) "Adjustment precision: fine, one unit" else "Adjustment precision: coarse, fifty units"
-            }).last()
-        precision.contentDescription="Adjustment precision: coarse, fifty units"
+            "L hand" to { session.frameHand(true); surface.refresh() },
+            "R hand" to { session.frameHand(false); surface.refresh() })
+        framing[0].contentDescription="Full body"
+        framing[2].contentDescription="Left hand"
+        framing[3].contentDescription="Right hand"
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
