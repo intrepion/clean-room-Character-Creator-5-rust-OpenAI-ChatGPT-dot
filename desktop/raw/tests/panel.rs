@@ -104,6 +104,11 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(cmd(150., 407.), Some(Command::Redo));
         assert_eq!(cmd(40., 441.), Some(Command::Save));
         assert_eq!(cmd(150., 441.), Some(Command::Export));
+        assert_eq!(cmd(86., 441.), Some(Command::RecoveryCopy));
+        assert_eq!(cmd(191., 441.), Some(Command::Reload));
+        assert_eq!(cmd(60., 441.), None);
+        assert_eq!(cmd(113., 441.), None);
+        assert_eq!(cmd(165., 441.), None);
         assert_eq!(cmd(40., 475.), Some(Command::Zoom(-1)));
         assert_eq!(cmd(70., 510.), Some(Command::Cycle(Appearance::Outfit)));
         assert_eq!(cmd(150., 510.), Some(Command::Cycle(Appearance::Hair)));
