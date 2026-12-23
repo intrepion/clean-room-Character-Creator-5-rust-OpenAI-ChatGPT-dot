@@ -1471,3 +1471,43 @@ fn oral_vertices_stay_inside_uncut_skin_with_extreme_proportions() {
         }
     }
 }
+
+#[test]
+fn lips_have_soft_three_dimensional_relief_and_tapered_corners() {
+    let scene = character_scene(&Character::default()).unwrap();
+    let skin = formwright_geometry::standing_body(&Character::default());
+    let lip = &part(&scene.parts, "Lips").mesh;
+    let half = lip.positions.len() / 2;
+    for (range, minimum) in [(0..half, 0.0015), (half..lip.positions.len(), 0.0018)] {
+        let middle: Vec<_> = range.clone().filter(|&i| lip.uvs[i][0] == 0.5).collect();
+        let offset = |i: usize| {
+            let p = lip.positions[i];
+            p[2] - front_z(&skin, p[0], p[1])
+        };
+        let ridge = middle
+            .iter()
+            .copied()
+            .skip(1)
+            .take(middle.len() - 2)
+            .map(offset)
+            .fold(f32::NEG_INFINITY, f32::max);
+        let outer = offset(middle[0]).max(offset(*middle.last().unwrap()));
+        println!("ridge {ridge:.6} boundary {outer:.6}");
+        assert!(ridge >= minimum && outer <= 0.00075 && ridge > outer + 0.0008);
+        assert!(
+            range
+                .clone()
+                .filter(|&i| lip.uvs[i][0] == 0. || lip.uvs[i][0] == 1.)
+                .all(|i| offset(i) < 0.0008)
+        );
+        assert!(
+            range
+                .clone()
+                .all(|i| (lip.normals[i].iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 1e-3)
+        );
+        assert_ne!(
+            lip.normals[middle[1]],
+            lip.normals[middle[middle.len() - 2]]
+        );
+    }
+}

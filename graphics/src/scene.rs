@@ -569,6 +569,45 @@ fn brow_strands(
     }
     Some(mesh)
 }
+// Add genuine rounded volume to the existing vermilion ribbons while
+// keeping their outer/inner boundaries attached and the aperture clear.
+// Recompute lighting normals from the displaced surface, blending back
+// to the sampled head normals at the corners and outermost edge.
+fn lip_relief(mesh: &mut Mesh, character: &Character) {
+    let half = mesh.positions.len() / 2;
+    let scale = (1. + 0.40 * morph(character, Morph::LipFullness))
+        * (1. + 0.18 * morph(character, Morph::JawOpening).min(0.));
+    for (i, (p, &[u, t])) in mesh.positions.iter_mut().zip(&mesh.uvs).enumerate() {
+        let fullness = if i < half { 0.0014 } else { 0.0018 };
+        let taper = (1. - (2. * u - 1.).powi(2)).max(0.);
+        p[2] += fullness * scale * taper * (PI * t).sin().max(0.);
+    }
+    let mut normals = vec![[0.; 3]; mesh.positions.len()];
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|i| i as usize);
+        let normal = cross(
+            sub(mesh.positions[b], mesh.positions[a]),
+            sub(mesh.positions[c], mesh.positions[a]),
+        );
+        for i in [a, b, c] {
+            normals[i] = add(normals[i], normal);
+        }
+    }
+    for (i, ((normal, surface), &[u, t])) in mesh
+        .normals
+        .iter_mut()
+        .zip(normals)
+        .zip(&mesh.uvs)
+        .enumerate()
+    {
+        let outer = if i < half { t } else { 1. - t };
+        let mix = (1. - (2. * u - 1.).powi(2)) * (1. - outer.powi(3));
+        *normal = unit(add(
+            normal.map(|v| v * (1. - mix)),
+            unit(surface).map(|v| v * mix),
+        ));
+    }
+}
 fn mouth_width(character: &Character) -> f32 {
     0.028
         * (1. + 0.16 * morph(character, Morph::JawWidth))
@@ -753,6 +792,7 @@ fn face_landmarks(
     );
     // A closed-mouth division follows the same neutral face and lip curve.
     // Slightly recessed beneath the lip surfaces; it is not a mouth cavity.
+    lip_relief(&mut lips.mesh, character);
     lips.tints = Some(lip_tints(&lips.mesh, character));
     let mut division = if jaw > 0. {
         part("Mouth interior", [0.026, 0.009, 0.012], 0.75)
