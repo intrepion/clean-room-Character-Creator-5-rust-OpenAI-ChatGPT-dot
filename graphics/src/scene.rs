@@ -1184,6 +1184,7 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
             .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
             .collect(),
         None,
+        None,
     ))
 }
 /// Export a thirty-seven-joint skinned character using the neutral bind geometry
@@ -1205,8 +1206,108 @@ pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
                 .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
                 .collect(),
             Some(&rig),
+            None,
         )
     })
+}
+/// Opt-in rig retaining the current shape as its zero-weight base. Each
+/// expression target represents an independently authored eyelid endpoint.
+pub fn expression_rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
+    let mut rest = formwright_engine::Editor::new(character.clone());
+    for joint in formwright_engine::Joint::ALL {
+        rest.apply(formwright_engine::Command::SetJoint(joint, 0))
+            .expect("valid joint reset");
+    }
+    let (scene, guides, centers) = bind_scene(rest.character())?;
+    let mut targets = Vec::new();
+    for value in [0, 1000, -1000] {
+        rest.apply(formwright_engine::Command::SetMorph(
+            Morph::LidClosure,
+            value,
+        ))
+        .expect("valid lid expression");
+        targets.push(bind_scene(rest.character())?.0);
+    }
+    let rig = crate::pose::Rig::new(character, &guides).with_eyes(character, centers);
+    encode_expression_rig(&scene, &targets, &rig)
+}
+fn encode_expression_rig(
+    scene: &Scene,
+    targets: &[Scene],
+    rig: &crate::pose::Rig,
+) -> Option<Vec<u8>> {
+    if !targets
+        .iter()
+        .all(|target| expression_topology(scene, target))
+    {
+        return None;
+    }
+    Some(encode_parts_inner(
+        "Formwright original expression rig",
+        "Original expression-ready character",
+        scene
+            .parts
+            .iter()
+            .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
+            .collect(),
+        Some(rig),
+        Some(targets),
+    ))
+}
+fn expression_topology(base: &Scene, target: &Scene) -> bool {
+    base.parts.len() == target.parts.len()
+        && base.parts.iter().zip(&target.parts).all(|(a, b)| {
+            a.material.name == b.material.name
+                && a.mesh.positions.len() == b.mesh.positions.len()
+                && a.mesh.normals.len() == b.mesh.normals.len()
+                && a.mesh.indices == b.mesh.indices
+                && a.mesh.uvs == b.mesh.uvs
+        })
+}
+// A missing bufferView represents all-zero deltas under glTF 2.0. This
+// preserves the same target count on every primitive without padding the body.
+fn expression_accessor(
+    base: &[[f32; 3]],
+    endpoint: &[[f32; 3]],
+    position: bool,
+    data: &mut Vec<u8>,
+    views: &mut Vec<String>,
+    accessors: &mut Vec<String>,
+) -> usize {
+    let index = accessors.len();
+    let mut minimum = [0.; 3];
+    let mut maximum = [0.; 3];
+    let storage = if base == endpoint {
+        String::new()
+    } else {
+        let view = views.len();
+        let offset = data.len();
+        minimum = [f32::INFINITY; 3];
+        maximum = [f32::NEG_INFINITY; 3];
+        for (a, b) in base.iter().zip(endpoint) {
+            for j in 0..3 {
+                let delta = b[j] - a[j];
+                minimum[j] = minimum[j].min(delta);
+                maximum[j] = maximum[j].max(delta);
+                data.extend(delta.to_le_bytes());
+            }
+        }
+        views.push(format!(
+            r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{},"target":34962}}"#,
+            data.len() - offset
+        ));
+        format!(r#""bufferView":{view},"#)
+    };
+    let bounds = if position {
+        format!(r#","min":{minimum:?},"max":{maximum:?}"#)
+    } else {
+        String::new()
+    };
+    accessors.push(format!(
+        r#"{{{storage}"componentType":5126,"count":{},"type":"VEC3"{bounds}}}"#,
+        base.len()
+    ));
+    index
 }
 pub(crate) fn encode_parts<'a>(
     generator: &str,
@@ -1218,6 +1319,7 @@ pub(crate) fn encode_parts<'a>(
         name,
         parts.into_iter().map(|(m, mat)| (m, mat, None)).collect(),
         None,
+        None,
     )
 }
 type MeshPartRef<'a> = (&'a Mesh, &'a Material, Option<&'a [[u8; 4]]>);
@@ -1227,13 +1329,14 @@ fn encode_parts_inner(
     name: &str,
     parts: Vec<MeshPartRef<'_>>,
     rig: Option<&crate::pose::Rig>,
+    expression_targets: Option<&[Scene]>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
     let mut views = Vec::new();
     let mut accessors = Vec::new();
     let mut materials = Vec::new();
     let mut primitives = Vec::new();
-    for (i, (m, material, tints)) in parts.into_iter().enumerate() {
+    for (i, (m, material, tints)) in parts.iter().copied().enumerate() {
         let base = views.len();
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
@@ -1370,6 +1473,41 @@ fn encode_parts_inner(
             r#"{{"bufferView":{inverse},"componentType":5126,"count":{},"type":"MAT4"}}"#,
             crate::pose::NAMES.len()
         ));
+        let expression_metadata = if let Some(targets) = expression_targets {
+            for (i, (base, _, _)) in parts.iter().copied().enumerate() {
+                let mut attributes = Vec::new();
+                for target in targets {
+                    let endpoint = &target.parts[i].mesh;
+                    let p = expression_accessor(
+                        &base.positions,
+                        &endpoint.positions,
+                        true,
+                        &mut data,
+                        &mut views,
+                        &mut accessors,
+                    );
+                    let n = expression_accessor(
+                        &base.normals,
+                        &endpoint.normals,
+                        false,
+                        &mut data,
+                        &mut views,
+                        &mut accessors,
+                    );
+                    attributes.push(format!(r#"{{"POSITION":{p},"NORMAL":{n}}}"#));
+                }
+                primitives[i].pop();
+                write!(
+                    &mut primitives[i],
+                    r#","targets":[{}]}}"#,
+                    attributes.join(",")
+                )
+                .expect("writing to string cannot fail");
+            }
+            r#","weights":[0,0,0],"extras":{"targetNames":["Eyes open","Eyes closed","Alert"]}"#
+        } else {
+            ""
+        };
         let nodes = (0..crate::pose::NAMES.len())
             .map(|i| rig.node_json(i))
             .collect::<Vec<_>>()
@@ -1378,7 +1516,7 @@ fn encode_parts_inner(
             .map(|i| i.to_string())
             .collect::<Vec<_>>()
             .join(",");
-        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[{joint_nodes}]}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[{joint_nodes}]}}],"meshes":[{{"primitives":[{}]{expression_metadata}}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     } else {
         write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     }
@@ -1401,6 +1539,39 @@ fn encode_parts_inner(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn expression_export_refuses_any_topology_mismatch() {
+        use super::*;
+        let c = Character::default();
+        let (base, guides, centers) = bind_scene(&c).unwrap();
+        let rig = crate::pose::Rig::new(&c, &guides).with_eyes(&c, centers);
+        assert!(
+            encode_expression_rig(&base, &[base.clone(), base.clone(), base.clone()], &rig)
+                .is_some()
+        );
+        assert!(expression_rigged_character_glb(&c).is_some());
+        for field in 0..6 {
+            let mut target = base.clone();
+            match field {
+                0 => {
+                    target.parts.pop();
+                }
+                1 => target.parts[0].material.name = "Other",
+                2 => {
+                    target.parts[0].mesh.positions.pop();
+                }
+                3 => {
+                    target.parts[0].mesh.normals.pop();
+                }
+                4 => {
+                    target.parts[0].mesh.indices.pop();
+                }
+                _ => target.parts[0].mesh.uvs[0][0] += 0.1,
+            }
+            assert!(encode_expression_rig(&base, &[target], &rig).is_none());
+        }
+    }
+
     use super::*;
     include!("../tests/private/sampler_equivalence.rs");
     #[test]

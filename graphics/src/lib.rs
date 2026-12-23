@@ -349,7 +349,8 @@ mod pose;
 pub use pose::{foot_view_target, hand_view_target};
 mod scene;
 pub use scene::{
-    Material, Part, Scene, character_glb, character_scene, face_view_target, rigged_character_glb,
+    Material, Part, Scene, character_glb, character_scene, expression_rigged_character_glb,
+    face_view_target, rigged_character_glb,
 };
 
 fn skin_color(character: &Character) -> [f32; 3] {

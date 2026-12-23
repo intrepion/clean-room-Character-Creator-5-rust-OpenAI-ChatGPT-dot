@@ -220,6 +220,12 @@ impl Session {
             formwright_geometry::rigged_character_glb(self.character()),
         )
     }
+    pub fn export_expression(&self, path: &Path) -> io::Result<()> {
+        Self::publish_glb(
+            path,
+            formwright_geometry::expression_rigged_character_glb(self.character()),
+        )
+    }
     fn publish_glb(path: &Path, bytes: Option<Vec<u8>>) -> io::Result<()> {
         let bytes = bytes.ok_or_else(|| io::Error::other("character geometry invalid"))?;
         use io::Write;

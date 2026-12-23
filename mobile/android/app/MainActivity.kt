@@ -135,6 +135,7 @@ class MainActivity : Activity() {
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
+        row("Expression rig" to { export(5) })
         row("Open project" to { requestOpen() },"Copy project" to { export(3) })
         root.addView(status)
         selector.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
@@ -212,7 +213,7 @@ class MainActivity : Activity() {
         val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type=if(kind==3) "application/octet-stream" else "model/gltf-binary"
-            putExtra(Intent.EXTRA_TITLE,when(kind) { 1->"character.glb";2->"character-rigged.glb";else->"character.formwright" })
+            putExtra(Intent.EXTRA_TITLE,when(kind) { 1->"character.glb";2->"character-rigged.glb";5->"character-expression.glb";else->"character.formwright" })
         }
         startActivityForResult(intent,1)
     }

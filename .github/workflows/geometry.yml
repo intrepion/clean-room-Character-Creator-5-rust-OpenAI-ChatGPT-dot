@@ -70,6 +70,21 @@ jobs:
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/gaze.formwright target/geometry-ci/gaze.glb
           node graphics/validation/compare_skin.mjs target/geometry-ci/gaze.glb target/geometry-ci/neutral-rigged.glb --edit-eye-gaze > target/geometry-ci/import-gaze-comparison.json
           cat target/geometry-ci/import-gaze-comparison.json
+          cargo run --locked -q -p formwright-headless -- new target/geometry-ci/expression.formwright
+          cargo run --locked -q -p formwright-headless -- set-morph target/geometry-ci/expression.formwright lid-closure 500
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/expression.formwright head-yaw 250
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/expression.formwright eye-yaw 150
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_expression_rigged -- target/geometry-ci/expression.formwright target/geometry-ci/expression.glb
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/expression.formwright target/geometry-ci/expression-base.glb
+          node graphics/validation/validate.mjs target/geometry-ci/expression.glb
+          node graphics/validation/compare_skin.mjs target/geometry-ci/expression-base.glb target/geometry-ci/expression.glb
+          for pair in "0 0" "1 1000" "2 -1000"; do
+            read -r id value <<< "$pair"
+            cp target/geometry-ci/expression.formwright "target/geometry-ci/expression-$id.formwright"
+            cargo run --locked -q -p formwright-headless -- set-morph "target/geometry-ci/expression-$id.formwright" lid-closure "$value"
+            cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- "target/geometry-ci/expression-$id.formwright" "target/geometry-ci/expression-$id.glb"
+            node graphics/validation/compare_skin.mjs "target/geometry-ci/expression-$id.glb" target/geometry-ci/expression.glb --expression-target="$id"
+          done
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-arm-raise 600
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-elbow-bend 450
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright head-yaw 300

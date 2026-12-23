@@ -388,3 +388,25 @@ fn foot_inspection_tracks_each_posed_ankle_and_nail_plates() {
         }));
     }
 }
+
+#[test]
+fn optional_expression_rig_contains_editable_lids_without_changing_default_export() {
+    use formwright_engine::{Character, Command, Editor, Morph};
+    use formwright_geometry::{expression_rigged_character_glb, rigged_character_glb};
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetMorph(Morph::LidClosure, 500))
+        .unwrap();
+    let before = editor.character().encode();
+    let standard = rigged_character_glb(editor.character()).unwrap();
+    let bytes = expression_rigged_character_glb(editor.character()).unwrap();
+    let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&bytes[20..20 + len]).unwrap();
+    assert!(json.contains(r#""targetNames":["Eyes open","Eyes closed","Alert"]"#));
+    assert!(json.contains(r#""weights":[0,0,0]"#));
+    assert!(json.contains(r#""targets":["#));
+    assert_eq!(editor.character().encode(), before);
+    assert_eq!(rigged_character_glb(editor.character()).unwrap(), standard);
+    assert_ne!(bytes, standard);
+    assert!(expression_rigged_character_glb(&Character::default()).is_some());
+}

@@ -422,6 +422,7 @@ impl App {
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
             PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
             PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
+            PanelCommand::ExportExpression => self.key(&Key::Named(NamedKey::F11), ev),
             PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
             PanelCommand::FrameHand(left) => self.action(Action::FrameHand(left)),
             PanelCommand::FrameFoot(left) => self.action(Action::FrameFoot(left)),
@@ -540,6 +541,16 @@ impl App {
                     .export_rigged(&path)
                     .map(|()| "Rigged GLB exported".into())
                     .unwrap_or_else(|e| format!("Rigged export failed: {e}"));
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F11) => {
+                let path = self.export.with_extension("expression.glb");
+                self.status = self
+                    .session
+                    .export_expression(&path)
+                    .map(|()| "Expression GLB exported".into())
+                    .unwrap_or_else(|e| format!("Expression export failed: {e}"));
                 self.title();
                 return;
             }

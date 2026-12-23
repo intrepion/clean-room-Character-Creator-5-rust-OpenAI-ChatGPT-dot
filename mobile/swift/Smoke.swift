@@ -121,6 +121,8 @@ import Foundation
         try blinkSaved.write(to:dir.appendingPathComponent("swift-blink.formwright"))
         try blink.export(1)!.write(to:dir.appendingPathComponent("swift-blink.glb"))
         try blink.export(2)!.write(to:dir.appendingPathComponent("swift-blink-rigged.glb"))
+        try blink.export(5)!.write(to:dir.appendingPathComponent("swift-blink-expression.glb"))
+        precondition(blink.save()==blinkSaved)
         try blink.preview.data.write(to:dir.appendingPathComponent("swift-blink.preview"))
         precondition(blink.open(blinkSaved) && blink.get(0,21)==1000)
         precondition(blink.set(0,21,0)==1 && blink.save()==openBlink && blink.preview.data==openBlinkPreview)
