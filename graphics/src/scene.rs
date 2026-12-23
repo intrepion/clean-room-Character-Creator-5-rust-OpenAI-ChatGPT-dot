@@ -647,7 +647,7 @@ fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
             let open = mouth_gap(character, height, u);
             let upper_y = top - 0.0024 * height;
             let lower_y = top - open + 0.0028 * height;
-            let upper_z = front_sample(&patch, x, upper_y)?.0 - 0.0030;
+            let upper_z = front_sample(&patch, x, upper_y)?.0 - 0.00335;
             let lower_z = front_sample(&patch, x, lower_y)?.0 - 0.0037;
             let crown_exponent = if index == 2 { 0.9 } else { 0.58 };
             append(
@@ -673,12 +673,12 @@ fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
         }
     }
     let ty = y - gap + (gap * 0.44).min(0.007) * height;
-    let tz = front_sample(&patch, 0., ty)?.0 - 0.0048;
+    let tz = front_sample(&patch, 0., ty)?.0 - 0.0057;
     append(
         &mut tongue.mesh,
         oral_shape(
             [0., ty, tz],
-            [width * 0.55, (gap * 0.23).clamp(0.0001, 0.0038), 0.0012],
+            [width * 0.42, (gap * 0.23).clamp(0.0001, 0.0038), 0.0012],
             1.,
         ),
     );

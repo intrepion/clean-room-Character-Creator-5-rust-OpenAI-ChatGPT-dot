@@ -1412,3 +1412,62 @@ fn dental_crowns_and_tongue_are_closed_and_follow_head_pose() {
         }
     }
 }
+
+#[test]
+fn oral_vertices_stay_inside_uncut_skin_with_extreme_proportions() {
+    for (width, expression, height) in [(0, 0, 0), (-1000, -1000, -1000), (1000, 1000, 1000)] {
+        let mut e = Editor::default();
+        for (m, v) in [
+            (Morph::MouthWidth, width),
+            (Morph::JawWidth, width),
+            (Morph::Smile, expression),
+            (Morph::Height, height),
+        ] {
+            e.apply(Command::SetMorph(m, v)).unwrap();
+        }
+        for opening in [1, 500, 1000] {
+            e.apply(Command::SetMorph(Morph::JawOpening, opening))
+                .unwrap();
+            let exterior = formwright_geometry::standing_body(e.character());
+            let scene = character_scene(e.character()).unwrap();
+            for name in ["Upper teeth", "Lower teeth", "Tongue"] {
+                let mesh = &part(&scene.parts, name).mesh;
+                let bounds: [[f32; 2]; 2] = std::array::from_fn(|axis| {
+                    mesh.positions
+                        .iter()
+                        .fold([f32::INFINITY, f32::NEG_INFINITY], |[lo, hi], p| {
+                            [lo.min(p[axis]), hi.max(p[axis])]
+                        })
+                });
+                // Exact projection filter: a triangle whose complete
+                // x/y bounds miss the oral region cannot cover any ray.
+                let mut patch = exterior.clone();
+                patch.indices = exterior
+                    .indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .filter(|tri| {
+                        let points = tri.map(|i| exterior.positions[i as usize]);
+                        bounds.iter().enumerate().all(|(axis, &[lo, hi])| {
+                            points.iter().any(|p| p[axis] >= lo)
+                                && points.iter().any(|p| p[axis] <= hi)
+                        })
+                    })
+                    .flatten()
+                    .copied()
+                    .collect();
+                let max_excess = mesh
+                    .positions
+                    .iter()
+                    .map(|p| p[2] - front_z(&patch, p[0], p[1]))
+                    .fold(f32::NEG_INFINITY, f32::max);
+                println!("{width} {expression} {height} {opening} {name} {max_excess:.6}");
+                assert!(
+                    max_excess < -0.0001,
+                    "oral surface protrudes from original skin"
+                );
+            }
+        }
+    }
+}
