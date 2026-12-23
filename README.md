@@ -91,6 +91,8 @@ Clean generated compiler output with `cargo clean` (preserve projects, fixtures,
 
 Code MIT. Original bundled artwork is intended to be CC0; no character art has been distributed yet. User-created work remains the user's.
 
+See the [original inner eyelid pigmentation study](docs/medial-lid-pigment.md).
+
 ## Performance measurements
 
 See [reproducible geometry and export benchmarks](docs/benchmarks.md).
