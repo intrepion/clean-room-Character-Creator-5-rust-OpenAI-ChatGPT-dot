@@ -235,6 +235,7 @@ pub unsafe extern "C" fn fw_export(model: *const Model, kind: u32) -> *mut Blob 
         1 => formwright_geometry::character_glb(c),
         2 => formwright_geometry::rigged_character_glb(c),
         3 => preview::character_packet(model.0.display_character()),
+        5 => formwright_geometry::expression_rigged_character_glb(c),
         _ => None,
     };
     bytes.map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))

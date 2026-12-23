@@ -44,6 +44,11 @@ fn exact_shared_model_and_exports() {
             bytes(fw_export(m, 2)),
             formwright_geometry::rigged_character_glb(expected.character()).unwrap()
         );
+        assert_eq!(
+            bytes(fw_export(m, 5)),
+            formwright_geometry::expression_rigged_character_glb(expected.character()).unwrap()
+        );
+        assert_eq!(bytes(fw_export(m, 0)), saved);
         assert_eq!(fw_undo(m), 1);
         assert_eq!(fw_get(m, 2, 3), 0);
         assert_eq!(fw_redo(m), 1);

@@ -80,6 +80,28 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--expression"] {
+        let mut editor = Editor::default();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        for (fixture, value) in [("neutral", 0), ("half-closed", 500)] {
+            editor
+                .apply(Command::SetMorph(Morph::LidClosure, value))
+                .unwrap();
+            let c = editor.character();
+            let rigged = rigged_character_glb(c).unwrap().len();
+            let expression = formwright_geometry::expression_rigged_character_glb(c)
+                .unwrap()
+                .len();
+            eprintln!("fixture={fixture} rigged_bytes={rigged} expression_bytes={expression}");
+            measure("rigged_glb", fixture, || {
+                rigged_character_glb(black_box(c)).unwrap()
+            });
+            measure("expression_glb", fixture, || {
+                formwright_geometry::expression_rigged_character_glb(black_box(c)).unwrap()
+            });
+        }
+        return;
+    }
     if args.as_slice() == ["--blink"] {
         let mut editor = Editor::default();
         println!("fixture,operation,samples,median_ns,p95_ns");
@@ -129,7 +151,9 @@ fn main() {
         [] => false,
         [flag] if flag == "--common" => true,
         _ => {
-            eprintln!("usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink]");
+            eprintln!(
+                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression]"
+            );
             std::process::exit(2);
         }
     };

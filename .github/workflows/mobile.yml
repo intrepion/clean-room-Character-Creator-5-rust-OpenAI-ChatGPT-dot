@@ -60,6 +60,8 @@ jobs:
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-gaze.formwright" "$out/${{ matrix.mode }}-gaze.preview"
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-blink.glb" "$out/${{ matrix.mode }}-blink-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-blink.glb" "$out/${{ matrix.mode }}-blink-rigged.glb"
+          node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-blink-expression.glb"
+          node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-blink.glb" "$out/${{ matrix.mode }}-blink-expression.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-blink.preview" "$out/${{ matrix.mode }}-blink.glb"
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-blink.formwright" "$out/${{ matrix.mode }}-blink.preview"
       - name: Install software GLES on ephemeral hosted Linux runner

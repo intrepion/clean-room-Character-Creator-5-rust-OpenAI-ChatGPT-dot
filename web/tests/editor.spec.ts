@@ -812,3 +812,22 @@ test('lid closure covers the eyes and V15 reopens without losing gaze',async({pa
   expect((await download(page,'#project')).equals(neutral)).toBe(true);
   expect((await download(page,'#export')).equals(mesh)).toBe(true);
 });
+
+test('expression rig export preserves the editable project and default rig',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  await changedFrame(page,()=>page.locator('#morph-21').press('End'));
+  const before=await download(page,'#project');
+  const stable=await download(page,'#export-rigged');
+  const expression=await download(page,'#export-expression');
+  expect(expression.subarray(0,4).toString()).toBe('glTF');
+  const len=expression.readUInt32LE(12);
+  const json=JSON.parse(expression.subarray(20,20+len).toString());
+  expect(json.meshes[0].extras.targetNames).toEqual(['Eyes open','Eyes closed','Alert']);
+  expect(json.meshes[0].weights).toEqual([0,0,0]);
+  expect(json.meshes[0].primitives.every((p:{targets:unknown[]})=>p.targets.length===3)).toBe(true);
+  await writeFile(info.outputPath('expression.formwright'),before);
+  await writeFile(info.outputPath('expression-base.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('expression.glb'),expression);
+  expect((await download(page,'#project')).equals(before)).toBe(true);
+  expect((await download(page,'#export-rigged')).equals(stable)).toBe(true);
+});

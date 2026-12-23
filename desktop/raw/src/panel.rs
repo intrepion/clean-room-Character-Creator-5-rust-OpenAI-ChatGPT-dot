@@ -81,6 +81,7 @@ pub enum Command {
     Save,
     Export,
     ExportRigged,
+    ExportExpression,
     Zoom(i8),
     FrameFace(bool),
     FrameHand(bool),
@@ -180,7 +181,8 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
             Command::AdjustJoint(j, pose_step),
         );
     }
-    f(Rect::new(8., 672., 208., 30.), Command::ExportRigged);
+    f(Rect::new(8., 672., 101., 30.), Command::ExportRigged);
+    f(Rect::new(115., 672., 101., 30.), Command::ExportExpression);
     for (x, appearance) in [
         (8., Appearance::Skin),
         (62., Appearance::TopColor),
@@ -603,7 +605,8 @@ pub fn build(
                 Command::Redo => c.button_text(r, "REDO / Y"),
                 Command::Save => c.button_text(r, "SAVE / F5"),
                 Command::Export => c.button_text(r, "GLB / F6"),
-                Command::ExportRigged => c.button_text(r, "RIGGED GLB / F7"),
+                Command::ExportRigged => c.button_text(r, "RIG / F7"),
+                Command::ExportExpression => c.button_text(r, "FACE / F11"),
                 Command::FrameFace(face) => c.text(
                     r.x + 4.,
                     r.y + 7.,

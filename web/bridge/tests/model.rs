@@ -27,6 +27,11 @@ fn browser_model_matches_shared_engine_and_roundtrips() {
         glb,
         formwright_geometry::character_glb(engine.character()).unwrap()
     );
+    assert_eq!(
+        model.expression_glb(),
+        formwright_geometry::expression_rigged_character_glb(engine.character()).unwrap()
+    );
+    assert_eq!(model.snapshot(), bytes);
     assert!(model.undo());
     assert_ne!(model.snapshot(), bytes);
     assert!(model.redo());

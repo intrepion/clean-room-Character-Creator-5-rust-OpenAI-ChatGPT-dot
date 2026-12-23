@@ -12,6 +12,7 @@ function load(path){
   function accessor(id){
     const a=doc.accessors[id],v=doc.bufferViews[a.bufferView];
     const size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type];
+    if(v===undefined){assert.ok(a.sparse===undefined);return Array.from({length:a.count},()=>Array(size).fill(0));}
     const start=(v.byteOffset??0)+(a.byteOffset??0);
     const width={5121:1,5123:2,5125:4,5126:4}[a.componentType];
     const result=Array.from({length:a.count},(_,i)=>Array.from({length:size},(_,j)=>{
@@ -40,8 +41,14 @@ assert.equal(skin.joints.length,37);
 assert.equal(rig.doc.nodes[skin.joints[35]].name,"Left eye");
 assert.equal(rig.doc.nodes[skin.joints[36]].name,"Right eye");
 for(const [i,n] of rig.doc.nodes.entries())for(const child of n.children??[])parent.set(child,i);
+const targetIndex=edit?.startsWith('--expression-target=') ? Number(edit.split('=')[1]):undefined;
+if(targetIndex!==undefined){
+  assert.ok([0,1,2].includes(targetIndex));
+  assert.deepEqual(rig.doc.meshes[0].extras.targetNames,['Eyes open','Eyes closed','Alert']);
+  assert.deepEqual(rig.doc.meshes[0].weights,[0,0,0]);
+}
 const editedNodes=[];
-if(edit!==undefined){
+if(edit!==undefined && targetIndex===undefined){
   assert.ok(edit==='--edit-left-elbow'||edit==='--edit-eye-gaze');
   const names=edit==='--edit-left-elbow'?['Left elbow']:['Left eye','Right eye'];
   // Independent imported transforms: elbow bend 45° or eye yaw 30°, pitch 20°.
@@ -65,7 +72,7 @@ function world(i,v,position){
   }
   return v;
 }
-let vertices=0,maxPos=0,maxNorm=0,movedLeft=0,movedRight=0,maxOther=0,maxReset=0;
+let vertices=0,maxPos=0,maxNorm=0,movedLeft=0,movedRight=0,maxOther=0,maxReset=0,morphed=0;
 for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
   const s=stat.doc.meshes[0].primitives[i],rs=r.attributes,ss=s.attributes;
   const pos=rig.accessor(rs.POSITION),normal=rig.accessor(rs.NORMAL);
@@ -74,7 +81,21 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
   assert.deepEqual(rig.accessor(r.indices),stat.accessor(s.indices));
   assert.deepEqual(rig.accessor(rs.TEXCOORD_0),stat.accessor(ss.TEXCOORD_0));
   assert.equal(pos.length,sp.length);
-  if(rs.COLOR_0!==undefined){assert.deepEqual(rig.accessor(rs.COLOR_0),stat.accessor(ss.COLOR_0));}
+  if(rs.COLOR_0!==undefined && targetIndex===undefined){assert.deepEqual(rig.accessor(rs.COLOR_0),stat.accessor(ss.COLOR_0));}
+  let dp,dn;
+  if(targetIndex!==undefined){
+    assert.equal(r.targets.length,3);
+    dp=rig.accessor(r.targets[targetIndex].POSITION);
+    dn=rig.accessor(r.targets[targetIndex].NORMAL);
+    assert.equal(dp.length,pos.length); assert.equal(dn.length,normal.length);
+    const material=rig.doc.materials[r.material].name;
+    for(const [k,p] of dp.entries()){
+      if(p.some(v=>v!==0)){
+        assert.ok(['Eyelid skin','Upper lashes'].includes(material));morphed++;
+      }
+      if(dn[k].some(v=>v!==0))assert.ok(['Eyelid skin','Upper lashes'].includes(material));
+    }
+  }
   for(let j=0;j<pos.length;j++){
     assert.ok(Math.abs(weights[j].reduce((a,b)=>a+b,0)-1)<1e-6);
     let p=[0,0,0],n=[0,0,0];
@@ -82,8 +103,8 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
       const w=weights[j][k],id=ids[j][k];
       assert.ok(w>=0&&id<skin.joints.length);
       if(w===0){assert.equal(id,0);continue;}
-      p=add(p,scale(world(skin.joints[id],multiply(matrices[id],pos[j],1),true),w));
-      n=add(n,scale(world(skin.joints[id],multiply(matrices[id],normal[j],0),false),w));
+      p=add(p,scale(world(skin.joints[id],multiply(matrices[id],dp?add(pos[j],dp[j]):pos[j],1),true),w));
+      n=add(n,scale(world(skin.joints[id],multiply(matrices[id],dn?add(normal[j],dn[j]):normal[j],0),false),w));
     }
     n=norm(n);
     maxPos=Math.max(maxPos,...p.map((x,k)=>Math.abs(x-sp[j][k])));
@@ -121,4 +142,4 @@ if(editedNodes.length){
   assert.ok(maxOther<.00002,'opposite side must remain unchanged');
   assert.ok(maxReset<.00002,'reset must recover exact bind geometry');
 }
-console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true,...(editedNodes.length?{movedLeft,movedRight,maxOther,maxReset}: {})}));
+console.log(JSON.stringify({vertices,maxPos,maxNorm,matched:true,...(targetIndex!==undefined?{targetIndex,morphed}:{}),...(editedNodes.length?{movedLeft,movedRight,maxOther,maxReset}: {})}));

@@ -137,6 +137,8 @@ fun main(args: Array<String>) {
         File(args[0],"kotlin-blink.formwright").writeBytes(saved)
         File(args[0],"kotlin-blink.glb").writeBytes(blink.export(1)!!)
         File(args[0],"kotlin-blink-rigged.glb").writeBytes(blink.export(2)!!)
+        File(args[0],"kotlin-blink-expression.glb").writeBytes(blink.export(5)!!)
+        check(blink.save().contentEquals(saved))
         File(args[0],"kotlin-blink.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         check(blink.open(saved) && blink.get(0,21)==1000)
         check(blink.set(0,21,0)==1 && blink.save().contentEquals(original) && blink.preview.data()==openPreview)

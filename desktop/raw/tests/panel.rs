@@ -92,6 +92,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(eyes.command(eyes.point(70., 608.)), None);
 
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
+        assert_eq!(cmd(150., 685.), Some(Command::ExportExpression));
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
         assert_eq!(cmd(85., 369.), Some(Command::Cycle(Appearance::TopColor)));
         assert_eq!(

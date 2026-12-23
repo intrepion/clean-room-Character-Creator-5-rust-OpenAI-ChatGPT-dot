@@ -134,7 +134,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Open","open") { [weak self] in self?.requestOpen() },
             button("Copy","copy-project") { [weak self] in self?.export(0) },
             button("GLB","export-glb") { [weak self] in self?.export(1) },
-            button("Rigged","export-rigged") { [weak self] in self?.export(2) }
+            button("Rigged","export-rigged") { [weak self] in self?.export(2) },
+            button("Expression","export-expression") { [weak self] in self?.export(5) }
         ])
         files.distribution = .fillEqually
         let stack=UIStackView(arrangedSubviews:[surface,framing,selector,valueRow,presets,poseTools,comparison,toolbar,files,status])
@@ -235,7 +236,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
         do {
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
-            let name=kind==0 ? "character.formwright" : kind==1 ? "character.glb" : "character-rigged.glb"
+            let name=kind==0 ? "character.formwright" : kind==1 ? "character.glb" : kind==5 ? "character-expression.glb" : "character-rigged.glb"
             let url=folder.appendingPathComponent(name)
             try bytes.write(to:url,options:.atomic)
             exportFolder=folder
