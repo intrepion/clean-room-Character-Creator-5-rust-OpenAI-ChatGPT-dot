@@ -760,7 +760,12 @@ fn lid_tints(mesh: &Mesh, character: &Character) -> Vec<[u8; 4]> {
 // of floating independent ellipsoids. Both rows already carry full
 // distal skinning weights; register their slightly offset vertices with
 // the same distal joint without altering the existing skin weight map.
-fn nail_plates(guides: &mut [crate::body::DigitGuide], skin: &Mesh, color: [f32; 3]) -> Part {
+fn nail_plates(
+    guides: &mut [crate::body::DigitGuide],
+    toes: &[[[f32; 3]; 9]],
+    skin: &Mesh,
+    color: [f32; 3],
+) -> (Part, Part) {
     // Reuse the broad underlying cage normals: recomputing normals from
     // the thin edge faces amplifies cross-platform float rounding.
     let normals: BTreeMap<_, _> = skin
@@ -796,26 +801,56 @@ fn nail_plates(guides: &mut [crate::body::DigitGuide], skin: &Mesh, color: [f32;
                 }
             }
         }
-        for [a, b, c] in [[0, 1, 3], [1, 4, 3], [1, 2, 4], [2, 5, 4]] {
-            part.mesh
-                .indices
-                .extend([a, b, c, c + 6, b + 6, a + 6].map(|i| i + offset));
-        }
-        let perimeter = [0, 1, 2, 5, 4, 3];
-        for (a, b) in perimeter
-            .into_iter()
-            .zip(perimeter.into_iter().cycle().skip(1))
-        {
-            part.mesh
-                .indices
-                .extend([b, a, a + 6, b, a + 6, b + 6].map(|i| i + offset));
-        }
+        append_nail_faces(&mut part.mesh, offset, 2);
     }
     part.tints = Some(tints);
-    part
+    let toe_tone = std::array::from_fn(|i| color[i] * 0.65 + [0.75, 0.52, 0.44][i] * 0.35);
+    let mut toe_part = crate::scene::part("Natural toenail plates", toe_tone, 0.42);
+    let mut toe_tints = Vec::with_capacity(toes.len() * 18);
+    for anchors in toes {
+        let offset = toe_part.mesh.positions.len() as u32;
+        for height in [0.00045, -0.00010] {
+            for (i, &anchor) in anchors.iter().enumerate() {
+                let mut p = anchor;
+                let n = normals[&p.map(f32::to_bits)].map(|v| if height > 0. { v } else { -v });
+                p[1] += height;
+                vertex(
+                    &mut toe_part.mesh,
+                    p,
+                    n,
+                    [(i % 3) as f32 * 0.5, (i / 3) as f32 * 0.5],
+                );
+                toe_tints.push([[239, 226, 227, 255], [249, 241, 242, 255], [255; 4]][i / 3]);
+            }
+        }
+        append_nail_faces(&mut toe_part.mesh, offset, 3);
+    }
+    toe_part.tints = Some(toe_tints);
+    (part, toe_part)
+}
+// Quad strip on the visible surface, reverse winding on the inner
+// surface, then close the perimeter. Toe tops face +Y, finger tops -Z.
+fn append_nail_faces(mesh: &mut Mesh, offset: u32, rows: u32) {
+    let layer = rows * 3;
+    for row in 0..rows - 1 {
+        for [a, b, c] in [[0, 1, 3], [1, 4, 3], [1, 2, 4], [2, 5, 4]] {
+            let [a, b, c] = [a, b, c].map(|i| i + row * 3);
+            mesh.indices
+                .extend([a, b, c, c + layer, b + layer, a + layer].map(|i| i + offset));
+        }
+    }
+    let perimeter: &[u32] = if rows == 2 {
+        &[0, 1, 2, 5, 4, 3]
+    } else {
+        &[0, 1, 2, 5, 8, 7, 6, 3]
+    };
+    for (&a, &b) in perimeter.iter().zip(perimeter.iter().cycle().skip(1)) {
+        mesh.indices
+            .extend([b, a, a + layer, b, a + layer, b + layer].map(|i| i + offset));
+    }
 }
 fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGuide>)> {
-    let (skin, mut guides) = crate::body::standing_body_and_digits(character);
+    let (skin, mut guides, toes) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
     let mut sclera = part("Sclera", [0.91, 0.86, 0.80], 0.25);
     // Linear RGB palette: hazel/brown, blue, grey, green, amber, dark brown.
@@ -864,7 +899,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
     let skin = eye_openings(&skin, distance, y, opening);
     let tints = Some(nail_tints(&skin, character, &guides));
-    let plates = nail_plates(&mut guides, &skin, color);
+    let (plates, toe_plates) = nail_plates(&mut guides, &toes, &skin, color);
     lids.tints = Some(lid_tints(&lids.mesh, character));
     let mut parts = vec![
         Part {
@@ -886,6 +921,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     parts.push(hair);
     parts.push(lashes);
     parts.push(plates);
+    parts.push(toe_plates);
     Some((Scene { parts }, guides))
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
@@ -1141,9 +1177,10 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 13);
+        assert_eq!(scene.parts.len(), 14);
         assert_eq!(scene.parts[11].material.name, "Upper lashes");
         assert_eq!(scene.parts[12].material.name, "Natural fingernail plates");
+        assert_eq!(scene.parts[13].material.name, "Natural toenail plates");
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {

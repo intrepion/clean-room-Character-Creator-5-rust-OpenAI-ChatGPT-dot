@@ -59,7 +59,13 @@ fn join_torso(mesh: &mut Mesh, lower: u32, upper: u32, row: usize) {
         mesh.indices.extend([a, b, c, b, d, c]);
     }
 }
-fn leg(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
+fn leg(
+    mesh: &mut Mesh,
+    boundary: &[u32],
+    sign: f32,
+    character: &Character,
+    toes: &mut [[[f32; 3]; 9]],
+) {
     let hip = 1.0 + 0.16 * morph(character, Morph::HipWidth);
     let mass = 1.0 + 0.12 * morph(character, Morph::BodyMass);
     let height = 1.0 + 0.10 * morph(character, Morph::Height);
@@ -150,7 +156,20 @@ fn leg(mesh: &mut Mesh, boundary: &[u32], sign: f32, character: &Character) {
                 let spread = 0.09 * (1. - i as f32 * 0.5);
                 let direction = unit([spread, -0.06, 1.]);
                 let across = unit(cross([0., 1., 0.], direction));
+                let start = mesh.positions.len();
                 digit(mesh, &root, direction, across, width, depth, length);
+                // Top three vertices of the last three rings, in their
+                // authored winding. Store only the plate's nine anchors.
+                let n = root.len();
+                let points = &mesh.positions[start..];
+                let top = points[3 * n..4 * n]
+                    .iter()
+                    .enumerate()
+                    .max_by(|(_, a), (_, b)| a[1].total_cmp(&b[1]))
+                    .expect("toe ring")
+                    .0;
+                toes[i] =
+                    std::array::from_fn(|i| points[(2 + i / 3) * n + (top + n + i % 3 - 1) % n]);
             }
         } else {
             join(mesh, &prev, &next);
@@ -218,8 +237,11 @@ fn record_digit(
         attachments: Vec::new(),
     }
 }
-pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<DigitGuide>) {
+pub(crate) fn standing_body_and_digits(
+    character: &Character,
+) -> (Mesh, Vec<DigitGuide>, [[[f32; 3]; 9]; 10]) {
     let mut digits = Vec::with_capacity(10);
+    let mut toes = [[[0.; 3]; 9]; 10];
     let mut mesh = bust(character);
     let stride = SIDES + 1;
     let bottom = (mesh.positions.len() - 2) as u32;
@@ -309,8 +331,8 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
     left.extend(bridge.iter().copied());
     let mut right: Vec<_> = (front..=upper + SIDES as u32).rev().collect();
     right.extend(bridge.into_iter().rev());
-    leg(&mut mesh, &left, -1.0, character);
-    leg(&mut mesh, &right, 1.0, character);
+    leg(&mut mesh, &left, -1.0, character, &mut toes[..5]);
+    leg(&mut mesh, &right, 1.0, character, &mut toes[5..]);
     for (lo, sign) in [(18, -1.0), (66, 1.0)] {
         let boundary = shoulder_boundary(&rows, lo);
         arm(&mut mesh, &boundary, sign, character, &mut digits);
@@ -348,6 +370,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
                 .chain(std::iter::once(&mut d.middle))
                 .chain(d.points.iter_mut())
         }))
+        .chain(toes.iter_mut().flatten())
     {
         let y = p[1] / height;
         let weight = if y <= 0.91 {
@@ -358,7 +381,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
         p[1] = (y + delta * weight) * height;
     }
     recalculate_normals(&mut mesh, &seams);
-    (mesh, digits)
+    (mesh, digits, toes)
 }
 
 // Relax only the shoulder root between the rectangular torso socket and

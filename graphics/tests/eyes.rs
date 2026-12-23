@@ -993,3 +993,90 @@ fn ten_original_nail_plates_are_closed_and_rigidly_attached_to_distal_digits() {
         e.reset_pose();
     }
 }
+
+#[test]
+fn toe_nails_are_closed_on_authored_toes_and_follow_ankle_pose() {
+    use formwright_engine::Joint;
+    let mut e = Editor::default();
+    for extreme in [false, true] {
+        if extreme {
+            for (m, v) in [
+                (Morph::BodyMass, 1000),
+                (Morph::Height, -1000),
+                (Morph::LegLength, 1000),
+                (Morph::HipWidth, -1000),
+            ] {
+                e.apply(Command::SetMorph(m, v)).unwrap();
+            }
+        }
+        let scene = character_scene(e.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let nails = &part(&scene.parts, "Natural toenail plates").mesh;
+        assert_eq!(nails.positions.len(), 180);
+        assert_eq!(nails.indices.len(), 960);
+        let mut anchors = Vec::new();
+        for (toe, verts) in nails.positions.as_chunks::<18>().0.iter().enumerate() {
+            let mut edges = std::collections::BTreeMap::new();
+            let mut volume = 0.;
+            for &[a, b, c] in nails.indices[toe * 96..(toe + 1) * 96].as_chunks::<3>().0 {
+                assert!(
+                    [a, b, c]
+                        .iter()
+                        .all(|&i| (toe * 18..(toe + 1) * 18).contains(&(i as usize)))
+                );
+                for (a, b) in [(a, b), (b, c), (c, a)] {
+                    let count = edges.entry((a.min(b), a.max(b))).or_insert((0, 0));
+                    count.0 += 1;
+                    count.1 += if a < b { 1 } else { -1 };
+                }
+                let [a, b, c] = [a, b, c].map(|i| {
+                    std::array::from_fn::<_, 3, _>(|j| nails.positions[i as usize][j] - verts[0][j])
+                });
+                let cross = [
+                    b[1] * c[2] - b[2] * c[1],
+                    b[2] * c[0] - b[0] * c[2],
+                    b[0] * c[1] - b[1] * c[0],
+                ];
+                volume += a.iter().zip(cross).map(|(x, y)| x * y).sum::<f32>() / 6.;
+            }
+            assert!(volume > 1e-11, "toe {toe} volume {volume}");
+            assert!(edges.values().all(|v| *v == (2, 0)));
+            for (i, p) in verts[..9].iter().enumerate() {
+                assert!(nails.normals[toe * 18 + i][1] > 0.);
+                let source = skin
+                    .positions
+                    .iter()
+                    .position(|q| {
+                        (p[0] - q[0]).abs() < 1e-7
+                            && (p[2] - q[2]).abs() < 1e-7
+                            && (p[1] - q[1] - 0.00045).abs() < 1e-7
+                    })
+                    .expect("top of original toe");
+                assert!((skin.positions[source][1] - verts[i + 9][1] - 0.00010).abs() < 1e-7);
+                anchors.push((toe * 18 + i, source));
+            }
+        }
+        e.apply(Command::SetJoint(Joint::LeftAnkleFlex, 300))
+            .unwrap();
+        let posed = character_scene(e.character()).unwrap();
+        let p = &part(&posed.parts, "Natural toenail plates").mesh.positions;
+        let s = &part(&posed.parts, "Skin palette").mesh.positions;
+        assert_eq!(&p[90..], &nails.positions[90..]);
+        assert!(
+            p[..90]
+                .iter()
+                .zip(&nails.positions[..90])
+                .any(|(a, b)| (a[1] - b[1]).abs() > 0.02)
+        );
+        for (i, j) in anchors {
+            let d = p[i]
+                .iter()
+                .zip(s[j])
+                .map(|(a, b)| (a - b).powi(2))
+                .sum::<f32>()
+                .sqrt();
+            assert!((d - 0.00045).abs() < 1e-6, "toe anchor {i} distance {d}");
+        }
+        e.apply(Command::SetJoint(Joint::LeftAnkleFlex, 0)).unwrap();
+    }
+}

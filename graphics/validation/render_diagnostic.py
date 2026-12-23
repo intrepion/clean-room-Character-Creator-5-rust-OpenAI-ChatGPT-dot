@@ -116,6 +116,14 @@ if mode == '--legs':
             draw.text((c*368+12,r*398+8),f'{p} | lower leg {a} degrees',fill='white')
     out.save(base/'legs-preview.png')
     sys.exit(0)
+if mode == '--toe-nails':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38));draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['before','after']):
+        for c,(a,pitch) in enumerate([(0,55),(30,80),(70,30)]):
+            out.paste(render(base/(p+'.glb'),a,.035,1950,.102,.14,pitch),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p.title()} | {a}°, elevation {pitch}°',fill='white')
+    out.save(base/'toe-nails.png')
+    sys.exit(0)
 if mode == '--feet':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,(a,pitch) in enumerate([(0,50),(55,35),(90,0)]):

@@ -269,8 +269,20 @@ fn arm_length_morph_keeps_opposite_arm_and_legs_still_when_bending() {
             }
         }
         assert!(moved > 80, "arm did not bend");
-        let a = &neutral.parts.last().unwrap().mesh.positions;
-        let b = &posed.parts.last().unwrap().mesh.positions;
+        let a = &neutral
+            .parts
+            .iter()
+            .find(|p| p.material.name == "Natural fingernail plates")
+            .unwrap()
+            .mesh
+            .positions;
+        let b = &posed
+            .parts
+            .iter()
+            .find(|p| p.material.name == "Natural fingernail plates")
+            .unwrap()
+            .mesh
+            .positions;
         assert_eq!(&a[60..], &b[60..]);
         assert!(
             a[..60]
@@ -307,7 +319,13 @@ fn hand_inspection_is_mirrored_and_tracks_deformed_wrist_chain() {
     assert!((posed[2] - long[2]).abs() > 0.05);
     assert_eq!(hand_view_target(e.character(), false), long_right);
     let scene = character_scene(e.character()).unwrap();
-    let plates = &scene.parts.last().unwrap().mesh.positions;
+    let plates = &scene
+        .parts
+        .iter()
+        .find(|p| p.material.name == "Natural fingernail plates")
+        .unwrap()
+        .mesh
+        .positions;
     for (center, points) in [(posed, &plates[..60]), (long_right, &plates[60..])] {
         assert!(
             points.iter().all(|point| {
