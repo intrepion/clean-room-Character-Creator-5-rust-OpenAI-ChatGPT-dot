@@ -212,6 +212,20 @@ fun main(args: Array<String>) {
         check(twist.poseTool(0)==1 && twist.get(2,21)==-700 && twist.get(2,22)==700)
         check(twist.poseTool(1)==1 && twist.save().contentEquals(original) && twist.preview.data()==originalPreview)
     }
+    StudioSession().use { hip ->
+        val original=hip.save(); val originalPreview=hip.preview.data()
+        check(hip.set(2,23,450)==1 && hip.set(2,24,450)==1)
+        val saved=hip.save()
+        check(saved.size==121 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTJ" && hip.preview.data()!=originalPreview)
+        File(args[0],"kotlin-hip.formwright").writeBytes(saved)
+        File(args[0],"kotlin-hip.glb").writeBytes(hip.export(1)!!)
+        File(args[0],"kotlin-hip-rigged.glb").writeBytes(hip.export(2)!!)
+        val packet=hip.preview.data()
+        File(args[0],"kotlin-hip.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(hip.open(saved) && hip.get(2,23)==450 && hip.get(2,24)==450)
+        check(hip.set(2,23,-150)==1 && hip.poseTool(0)==1 && hip.get(2,23)==450 && hip.get(2,24)==-150)
+        check(hip.poseTool(1)==1 && hip.save().contentEquals(original) && hip.preview.data()==originalPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview

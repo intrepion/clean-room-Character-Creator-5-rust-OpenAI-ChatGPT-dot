@@ -174,6 +174,18 @@ import Foundation
         precondition(twist.open(twistSaved) && twist.get(2,21)==700 && twist.get(2,22)==(-700))
         precondition(twist.poseTool(0)==1 && twist.get(2,21)==(-700) && twist.get(2,22)==700)
         precondition(twist.poseTool(1)==1 && twist.save()==twistNeutral && twist.preview.data==twistNeutralPreview)
+        let hip=StudioSession()
+        let hipNeutral=hip.save(), hipNeutralPreview=hip.preview.data
+        precondition(hip.set(2,23,450)==1 && hip.set(2,24,450)==1)
+        let hipSaved=hip.save()
+        precondition(hipSaved.count==121 && hipSaved.prefix(8)==Data("FWRIGHTJ".utf8) && hip.preview.data != hipNeutralPreview)
+        try hipSaved.write(to:dir.appendingPathComponent("swift-hip.formwright"))
+        try hip.export(1)!.write(to:dir.appendingPathComponent("swift-hip.glb"))
+        try hip.export(2)!.write(to:dir.appendingPathComponent("swift-hip-rigged.glb"))
+        try hip.preview.data.write(to:dir.appendingPathComponent("swift-hip.preview"))
+        precondition(hip.open(hipSaved) && hip.get(2,23)==450 && hip.get(2,24)==450)
+        precondition(hip.set(2,23,-150)==1 && hip.poseTool(0)==1 && hip.get(2,23)==450 && hip.get(2,24)==(-150))
+        precondition(hip.poseTool(1)==1 && hip.save()==hipNeutral && hip.preview.data==hipNeutralPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
         let bodyIndices=(0..<24).filter { regions.morphRegion(UInt32($0))==0 }

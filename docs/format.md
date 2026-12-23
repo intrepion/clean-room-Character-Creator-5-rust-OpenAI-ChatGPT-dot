@@ -139,3 +139,14 @@ appropriate older V1–V17 representation, preserving prior fingerprints.
 Replay header `formwright-replay 18 default` permits
 `joint left-forearm-twist VALUE` and `joint right-forearm-twist VALUE`;
 older headers reject these commands.
+
+## V19 hip abduction
+
+Magic FWRIGHTJ, 121 bytes: eight header bytes, all 24 morphs
+(48 bytes), seven appearances, 25 signed joint values (50 bytes), and
+eight checksum bytes. Left/right hip abduction at offsets 109 and 111
+are signed tenths of a degree in [-150, 450]. V19 is canonical only
+when either value is nonzero; clearing both gives the exact appropriate
+V1–V18 snapshot. Replay header `formwright-replay 19 default` permits
+`joint left-hip-abduction VALUE` and `joint right-hip-abduction VALUE`;
+older versions reject these commands.

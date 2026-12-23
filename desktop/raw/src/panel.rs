@@ -117,6 +117,19 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
+pub const POSE_PAGE_COUNT: usize = 6;
+/// Every pose layout and keyboard shortcut uses one stable joint range.
+pub fn pose_range(page: usize) -> std::ops::Range<usize> {
+    if page < 4 {
+        (page * 5)..((page * 5 + 5).min(19))
+    } else if page == 4 {
+        19..23
+    } else if page == 5 {
+        23..Joint::ALL.len()
+    } else {
+        0..5
+    }
+}
 fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     let shape_step = if fine { 1 } else { 100 };
@@ -168,12 +181,11 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
     f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
-    let (start, end) = if pose_page == 4 {
-        (19, Joint::ALL.len())
-    } else {
-        (pose_page * 5, (pose_page * 5 + 5).min(19))
-    };
-    for (i, j) in Joint::ALL[start..end].iter().copied().enumerate() {
+    for (i, j) in Joint::ALL[pose_range(pose_page)]
+        .iter()
+        .copied()
+        .enumerate()
+    {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
         f(
@@ -231,7 +243,7 @@ impl Layout {
         self
     }
     pub fn with_pose_page(mut self, page: usize) -> Self {
-        self.pose_page = if page < 5 { page } else { 0 };
+        self.pose_page = if page < POSE_PAGE_COUNT { page } else { 0 };
         self
     }
     pub fn with_fine(mut self, fine: bool) -> Self {
@@ -487,7 +499,8 @@ pub fn build(
                         1 => "LOWER POSE / P",
                         2 => "DISTAL POSE / P",
                         3 => "HAND POSE / P",
-                        _ => "GAZE/TWIST / P",
+                        4 => "GAZE/TWIST / P",
+                        _ => "HIP SPREAD / P",
                     },
                     1.,
                     ACCENT,
@@ -518,6 +531,8 @@ pub fn build(
                         Joint::EyePitch => "EYE PITCH",
                         Joint::LeftForearmTwist => "L ARM TWIST",
                         Joint::RightForearmTwist => "R ARM TWIST",
+                        Joint::LeftHipAbduction => "L HIP SPREAD",
+                        Joint::RightHipAbduction => "R HIP SPREAD",
                     };
                     c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                     c.text(

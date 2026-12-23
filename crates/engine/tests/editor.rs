@@ -950,7 +950,7 @@ fn upper_arm_girth_v17_preserves_older_project_encodings() {
 
 #[test]
 fn forearm_twist_v18_preserves_prior_versions_and_mirrors_anatomical_axes() {
-    use formwright_engine::{PROJECT_BYTES, PROJECT_V17_BYTES};
+    use formwright_engine::{PROJECT_V17_BYTES, PROJECT_V18_BYTES};
     let mut editor = Editor::default();
     let neutral = editor.character().encode();
     for (joint, value) in [
@@ -981,7 +981,7 @@ fn forearm_twist_v18_preserves_prior_versions_and_mirrors_anatomical_axes() {
         .apply(Command::SetJoint(Joint::RightForearmTwist, -350))
         .unwrap();
     let twisted = editor.character().encode();
-    assert_eq!(twisted.len(), PROJECT_BYTES);
+    assert_eq!(twisted.len(), PROJECT_V18_BYTES);
     assert_eq!(twisted.len(), 117);
     assert_eq!(&twisted[..8], b"FWRIGHTI");
     let mut wrong_magic = twisted.clone();
@@ -1020,4 +1020,63 @@ fn forearm_twist_v18_preserves_prior_versions_and_mirrors_anatomical_axes() {
     assert_eq!(&only.character().encode()[..8], b"FWRIGHTI");
     assert!(only.reset_pose());
     assert_eq!(only.character().encode(), neutral);
+}
+
+#[test]
+fn hip_abduction_v19_preserves_v18_and_mirrors_anatomical_leg_angles() {
+    use formwright_engine::{PROJECT_BYTES, PROJECT_V18_BYTES};
+    let mut e = Editor::default();
+    let neutral = e.character().encode();
+    assert_eq!(
+        e.apply(Command::SetJoint(Joint::LeftHipAbduction, -151)),
+        Err(Error::OutOfRange)
+    );
+    assert_eq!(
+        e.apply(Command::SetJoint(Joint::RightHipAbduction, 451)),
+        Err(Error::OutOfRange)
+    );
+    e.apply(Command::SetJoint(Joint::LeftForearmTwist, 350))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftHipFlex, 300)).unwrap();
+    let prior = e.character().encode();
+    assert_eq!(&prior[..8], b"FWRIGHTI");
+    assert_eq!(prior.len(), PROJECT_V18_BYTES);
+    e.apply(Command::SetJoint(Joint::LeftHipAbduction, 450))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::RightHipAbduction, -150))
+        .unwrap();
+    let pose = e.character().encode();
+    assert_eq!(pose.len(), PROJECT_BYTES);
+    assert_eq!(pose.len(), 121);
+    assert_eq!(&pose[..8], b"FWRIGHTJ");
+    assert_eq!(Character::decode(&pose).unwrap().encode(), pose);
+    let mut wrong = pose.clone();
+    wrong[7] = b'I';
+    assert!(Character::decode(&wrong).is_err());
+    assert!(e.mirror_pose());
+    assert_eq!(e.character().joint(Joint::LeftHipAbduction), -150);
+    assert_eq!(e.character().joint(Joint::RightHipAbduction), 450);
+    assert_eq!(e.character().joint(Joint::RightHipFlex), 300);
+    assert!(e.undo());
+    assert_eq!(e.character().encode(), pose);
+    e.apply(Command::SetJoint(Joint::LeftHipAbduction, 0))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::RightHipAbduction, 0))
+        .unwrap();
+    assert_eq!(e.character().encode(), prior);
+    let mut noncanonical = pose.clone();
+    let end = noncanonical.len() - 8;
+    noncanonical[end - 4..end].fill(0);
+    let hash = noncanonical[..end]
+        .iter()
+        .fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+    noncanonical[end..].copy_from_slice(&hash.to_le_bytes());
+    assert!(Character::decode(&noncanonical).is_err());
+    assert!(e.reset_pose());
+    assert_eq!(e.character().encode(), neutral);
+    e.apply(Command::SetJoint(Joint::RightHipAbduction, 450))
+        .unwrap();
+    assert_eq!(&e.character().encode()[..8], b"FWRIGHTJ");
 }

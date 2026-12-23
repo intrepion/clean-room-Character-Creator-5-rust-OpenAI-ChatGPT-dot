@@ -74,7 +74,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         }
         assert_eq!(hands.command(hands.point(70., 656.)), None);
         let eyes = layout.with_pose_page(4);
-        for (i, j) in Joint::ALL.into_iter().skip(19).enumerate() {
+        for (i, j) in Joint::ALL.into_iter().skip(19).take(4).enumerate() {
             let y = 560. + i as f32 * 24.;
             assert_eq!(
                 eyes.command(eyes.point(70., y)),
@@ -90,6 +90,19 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         assert_eq!(eyes.command(eyes.point(70., 656.)), None);
+        let hips = layout.with_pose_page(5);
+        for (i, j) in Joint::ALL.into_iter().skip(23).enumerate() {
+            let y = 560. + i as f32 * 24.;
+            assert_eq!(
+                hips.command(hips.point(70., y)),
+                Some(Command::ResetJoint(j))
+            );
+            assert_eq!(
+                hips.command(hips.point(206., y)),
+                Some(Command::AdjustJoint(j, 150))
+            );
+        }
+        assert_eq!(hips.command(hips.point(70., 608.)), None);
 
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(150., 685.), Some(Command::ExportExpression));
@@ -258,7 +271,13 @@ fn fine_mode_changes_hit_values_and_overlay_without_replacing_character() {
             );
         }
         for (i, j) in Joint::ALL.into_iter().enumerate() {
-            let (page, row) = if i >= 19 { (4, i - 19) } else { (i / 5, i % 5) };
+            let (page, row) = if i >= 23 {
+                (5, i - 23)
+            } else if i >= 19 {
+                (4, i - 19)
+            } else {
+                (i / 5, i % 5)
+            };
             let f = fine.with_pose_page(page);
             let y = 560. + row as f32 * 24.;
             assert_eq!(
@@ -454,7 +473,7 @@ fn dirty_reference_and_long_status_fit_fixed_overlay_budget() {
     session.apply(Action::Adjust(Morph::Height, 100));
     session.apply(Action::ToggleComparison);
     let mut vertices = Vec::new();
-    for page in 0..5 {
+    for page in 0..6 {
         let layout = Layout::new([1280, 900]).unwrap().with_pose_page(page);
         for status in [
             "Unsaved changes: F5 to save, F10 to explicitly discard and close",
@@ -496,4 +515,9 @@ fn exact_view_control_is_visible_and_changes_with_free_orbit() {
     build(layout, &s, Morph::Height, "READY", &mut vertices);
     assert_eq!(vertices, front);
     assert!(vertices.len() <= 160_000);
+}
+
+#[test]
+fn invalid_pose_range_returns_the_first_page() {
+    assert_eq!(formwright_desktop::panel::pose_range(usize::MAX), 0..5);
 }

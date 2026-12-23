@@ -228,3 +228,61 @@ fn forearm_twist_rotates_each_hand_about_its_mirrored_bind_axis_without_moving_o
         );
     }
 }
+
+#[test]
+fn hip_abduction_widens_each_stance_lane_about_the_authored_hip_pivot() {
+    let neutral = character_scene(&Character::default()).unwrap();
+    let mut editor = Editor::default();
+    for (joint, sign) in [
+        (Joint::LeftHipAbduction, -1.),
+        (Joint::RightHipAbduction, 1.),
+    ] {
+        editor.apply(Command::SetJoint(joint, 450)).unwrap();
+        let posed = character_scene(editor.character()).unwrap();
+        let pivot = [sign * 0.086, 0.91, -0.007];
+        let (sin, cos) = (sign * 45f32.to_radians()).sin_cos();
+        let mut distal = 0;
+        let mut widened = 0;
+        for (a, b) in neutral.parts.iter().zip(&posed.parts) {
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            for (&p, &q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                if (p[0] * sign < -0.04 && p[1] < 0.85) || p[1] > 0.98 {
+                    assert_eq!(p, q, "unrelated lane changed: {p:?}");
+                }
+                if p[0] * sign > 0.015 && p[1] < 0.50 && a.material.name == "Skin palette" {
+                    let x = p[0] - pivot[0];
+                    let y = p[1] - pivot[1];
+                    let expected = [
+                        pivot[0] + x * cos - y * sin,
+                        pivot[1] + x * sin + y * cos,
+                        p[2],
+                    ];
+                    let error = q
+                        .iter()
+                        .zip(expected)
+                        .map(|(a, b)| (a - b).powi(2))
+                        .sum::<f32>()
+                        .sqrt();
+                    assert!(
+                        error < 0.00001,
+                        "distal leg does not follow hip pivot: {p:?} -> {q:?}, expected {expected:?}"
+                    );
+                    distal += 1;
+                    if (q[0] - p[0]) * sign > 0.20 {
+                        widened += 1;
+                    }
+                }
+            }
+        }
+        assert!(
+            distal > 300 && widened > 300,
+            "stance change {distal}, {widened}"
+        );
+        assert!(editor.reset_pose());
+        assert_eq!(
+            character_glb(editor.character()),
+            character_glb(&Character::default())
+        );
+    }
+}
