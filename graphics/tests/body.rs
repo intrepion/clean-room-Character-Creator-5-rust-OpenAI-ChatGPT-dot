@@ -260,3 +260,27 @@ fn neutral_torso_has_paired_chest_relief_and_a_lumbar_recess() {
         "lumbar recess {lumbar} upper {upper}"
     );
 }
+
+#[test]
+fn upper_sternum_flows_into_clavicles_without_a_transverse_valley() {
+    let mesh = standing_body(&Character::default());
+    let mut front: Vec<_> = mesh
+        .positions
+        .iter()
+        .zip(&mesh.normals)
+        .filter(|(p, _)| p[0].abs() < 0.0001 && (1.31..1.391).contains(&p[1]) && p[2] > 0.0)
+        .collect();
+    front.sort_by(|(a, _), (b, _)| a[1].total_cmp(&b[1]));
+    assert!(front.len() >= 5);
+    for pair in front.windows(2) {
+        let [(a, an), (b, bn)] = pair else {
+            unreachable!()
+        };
+        assert!(b[2] - a[2] < 0.001, "upper chest valley: {a:?} to {b:?}");
+        assert!(
+            (an[1] - bn[1]).abs() < 0.40,
+            "abrupt upper chest normal: {an:?} to {bn:?}"
+        );
+    }
+    validate(&mesh);
+}
