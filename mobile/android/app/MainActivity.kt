@@ -122,8 +122,21 @@ class MainActivity : Activity() {
             root.addView(line)
             return buttons
         }
-        row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
-            "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
+        val presets=row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
+            "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) },
+            "Face…" to {})
+        presets[4].contentDescription="Face starting shapes"
+        presets[4].setOnClickListener { anchor ->
+            PopupMenu(this,anchor).apply {
+                listOf("Neutral face","Soft","Angular","Narrow").forEachIndexed { i,title ->
+                    menu.add(0,i,i,title)
+                }
+                setOnMenuItemClickListener { item ->
+                    changed(session.facePreset(item.itemId)); true
+                }
+                show()
+            }
+        }
         val framing=row("Body" to { session.frameFace(false); surface.refresh() },
             "Face" to { session.frameFace(true); surface.refresh() },
             "L hand" to { session.frameHand(true); surface.refresh() },
