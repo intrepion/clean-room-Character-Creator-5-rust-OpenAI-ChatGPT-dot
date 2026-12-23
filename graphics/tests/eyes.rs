@@ -813,3 +813,81 @@ fn vermilion_pigment_has_soft_outer_boundary_and_pose_stability() {
         lips.material.color
     );
 }
+
+#[test]
+fn fingernail_pigment_is_local_to_ten_distal_dorsal_surfaces() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    for extreme in [false, true] {
+        if extreme {
+            for (m, v) in [
+                (Morph::BodyMass, 1000),
+                (Morph::ShoulderWidth, -1000),
+                (Morph::LegLength, 1000),
+            ] {
+                editor.apply(Command::SetMorph(m, v)).unwrap();
+            }
+        }
+        let skin_scene = character_scene(editor.character()).unwrap();
+        let skin = part(&skin_scene.parts, "Skin palette");
+        let body = formwright_geometry::standing_body(editor.character());
+        let colors: std::collections::BTreeMap<_, _> = skin
+            .mesh
+            .positions
+            .iter()
+            .zip(skin.tints.as_ref().unwrap())
+            .map(|(p, c)| (p.map(f32::to_bits), *c))
+            .collect();
+        let color = |p: [f32; 3]| colors[&p.map(f32::to_bits)];
+        let mut count = 0;
+        for (tip, p) in body.positions.iter().enumerate() {
+            if body.uvs[tip][1] != 0.42 || p[1] < 0.3 || p[0].abs() < 0.15 {
+                continue;
+            }
+            let start = (0..tip)
+                .rev()
+                .take_while(|&i| body.uvs[i][1] == 0.43)
+                .last()
+                .unwrap();
+            let n = (tip - start) / 5;
+            assert!(n >= 5 && start + 5 * n == tip);
+            for row in [0, 3, 4] {
+                let ring = &body.positions[start + row * n..start + (row + 1) * n];
+                let dorsal = *ring.iter().min_by(|a, b| a[2].total_cmp(&b[2])).unwrap();
+                let palm = *ring.iter().max_by(|a, b| a[2].total_cmp(&b[2])).unwrap();
+                let d = color(dorsal);
+                let v = color(palm);
+                if row == 0 {
+                    assert!(d[0] - d[1] < 20, "proximal ring tinted as nail");
+                } else {
+                    assert!(
+                        d[0] - d[1] >= v[0] - v[1] + 17,
+                        "digit {count} ring {row}: dorsal {d:?}, palm {v:?}"
+                    );
+                }
+                assert!(v[0] - v[1] < 20, "palm colored as nail");
+            }
+            count += 1;
+        }
+        assert_eq!(count, 10);
+        let tints = skin.tints.clone();
+        editor
+            .apply(Command::SetJoint(Joint::LeftFingerCurl, 400))
+            .unwrap();
+        editor
+            .apply(Command::SetJoint(Joint::RightThumbCurl, 300))
+            .unwrap();
+        editor
+            .apply(Command::SetAppearance(Appearance::Skin, 7))
+            .unwrap();
+        assert_eq!(
+            part(
+                &character_scene(editor.character()).unwrap().parts,
+                "Skin palette"
+            )
+            .tints,
+            tints
+        );
+        editor.reset_pose();
+    }
+}
