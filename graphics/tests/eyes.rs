@@ -709,3 +709,57 @@ fn eyebrows_use_original_individual_tapered_surface_strands() {
     assert_eq!(raised, recolored);
     assert_ne!(color, new_color);
 }
+
+#[test]
+fn lip_fullness_changes_upper_and_lower_volume_not_mouth_width() {
+    let mut e = Editor::default();
+    let neutral = character_scene(e.character()).unwrap();
+    let span = |scene: &formwright_geometry::Scene| {
+        let lips = part(&scene.parts, "Lips");
+        let centre = lips.mesh.positions.iter().filter(|p| p[0].abs() < 0.001);
+        let ymin = centre.clone().map(|p| p[1]).fold(f32::INFINITY, f32::min);
+        let ymax = centre.map(|p| p[1]).fold(f32::NEG_INFINITY, f32::max);
+        let x = lips
+            .mesh
+            .positions
+            .iter()
+            .map(|p| p[0].abs())
+            .fold(0., f32::max);
+        (ymin, ymax, x)
+    };
+    let n = span(&neutral);
+    for (amount, sign) in [(-1000, -1.), (1000, 1.)] {
+        e.apply(Command::SetMorph(Morph::LipFullness, amount))
+            .unwrap();
+        let current = character_scene(e.character()).unwrap();
+        let v = span(&current);
+        assert!(
+            (n.0 - v.0) * sign > 0.001 && (v.1 - n.1) * sign > 0.0008,
+            "{n:?} {v:?}"
+        );
+        assert_eq!(n.2, v.2);
+        assert_eq!(
+            part(&current.parts, "Eyebrows").mesh.positions,
+            part(&neutral.parts, "Eyebrows").mesh.positions
+        );
+        assert_eq!(
+            part(&current.parts, "Lip division")
+                .mesh
+                .positions
+                .iter()
+                .map(|p| [p[0], p[1]])
+                .collect::<Vec<_>>(),
+            part(&neutral.parts, "Lip division")
+                .mesh
+                .positions
+                .iter()
+                .map(|p| [p[0], p[1]])
+                .collect::<Vec<_>>()
+        );
+    }
+    e.apply(Command::SetMorph(Morph::LipFullness, 0)).unwrap();
+    assert_eq!(
+        character_glb(e.character()),
+        character_glb(&Character::default())
+    );
+}

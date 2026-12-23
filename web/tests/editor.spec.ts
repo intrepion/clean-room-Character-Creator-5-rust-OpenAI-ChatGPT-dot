@@ -414,3 +414,29 @@ test('independent hair color survives style change and v8 save while legacy rese
   await expect(page.locator('#hair')).toHaveValue('2');
   expect((await download(page,'#project')).equals(saved)).toBe(true);
 });
+
+test('lip fullness edits the closeup and v9 restores without changing legacy bytes',async({page},info)=>{
+  await load(page,'./');const canvas=page.locator('#viewport');
+  const original=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const ordinary=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#morph-17').press('End'));
+  const full=await canvas.screenshot({path:info.outputPath('full-lips.png')});
+  expect(full.equals(ordinary)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(95); expect(saved.subarray(0,8).toString()).toBe('FWRIGHT9'); expect(saved.readInt16LE(42)).toBe(1000);
+  await writeFile(info.outputPath('lips-v9.formwright'),saved);
+  await writeFile(info.outputPath('lips-v9.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('lips-v9-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>page.locator('#morph-17').press('Home'));
+  expect((await canvas.screenshot()).equals(full)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#morph-17')).toHaveValue('1000');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'legacy.formwright',mimeType:'application/octet-stream',buffer:original});
+  await expect(page.locator('#morph-17')).toHaveValue('0');
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+});

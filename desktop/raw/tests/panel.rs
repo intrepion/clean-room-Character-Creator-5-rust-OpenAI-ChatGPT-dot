@@ -23,7 +23,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         for (i, m) in Morph::ALL.into_iter().enumerate() {
-            let y = 67. + i as f32 * 17.;
+            let y = 67. + i as f32 * 16.;
             assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));
             assert_eq!(cmd(168., y + 10.), Some(Command::Adjust(m, -100)));
             assert_eq!(cmd(206., y + 10.), Some(Command::Adjust(m, 100)));

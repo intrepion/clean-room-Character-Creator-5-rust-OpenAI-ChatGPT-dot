@@ -73,3 +73,13 @@ All three core production components now achieve full measured line and
 branch coverage: engine 305/305 and 70/70; CLI 101/101 and 38/38; storage
 76/76 and 12/12. Regression floors only increased. The real CLI save/reopen
 checks and canonical replay fingerprints are unchanged.
+
+## V9 lip fullness
+
+Magic FWRIGHT9, 95 bytes: 8-byte header, 18 morphs (36 bytes),
+five appearances, all 19 joints (38 bytes), and eight checksum bytes.
+Signed lip fullness at offset 42 is bounded to -1000..1000. V9 is
+canonical only when that field is nonzero, even if hair color is default;
+clearing lip fullness returns the exact canonical v1–v8 spelling.
+Replay header `formwright-replay 9 default` permits
+`morph lip-fullness VALUE`; prior headers reject that command.
