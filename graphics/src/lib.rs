@@ -118,6 +118,8 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
+        +0.0058*g(x,0.,0.0045)*g(y,1.61975,0.0048)*projection // central columella
+        -0.0034*g(yaw,nose_w*1.33,0.0038)*g(y,1.627,0.008)*projection // outer alar fold
         -0.012*g(yaw,eye,0.020)*g(y,1.666,0.011) // orbital recesses
         +0.008*g(yaw,eye,0.026)*g(y,brow_y,0.008) // brow ridge
         +0.007*g(yaw,0.049,0.020)*g(y,1.634,0.020)+cheek_expression // cheek plane

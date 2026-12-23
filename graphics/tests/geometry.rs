@@ -254,3 +254,19 @@ fn lower_jaw_has_a_distinct_bilateral_angle_and_taper_under_it() {
         assert!(x(33) > x(29) + 0.008, "underjaw must taper into neck");
     }
 }
+
+#[test]
+fn nasal_base_has_distinct_columella_and_lateral_alar_fold() {
+    let mesh = bust(&Character::default());
+    for sign in [-1isize, 1] {
+        let z =
+            |ring: usize, side: isize| mesh.positions[ring * 97 + (48 + sign * side) as usize][2];
+        let columella = z(43, 0) - (z(42, 0) + z(44, 0)) * 0.5;
+        let crease = (z(44, 3) + z(44, 5)) * 0.5 - z(44, 4);
+        eprintln!("columella {columella} crease {crease}");
+        eprintln!("43 {:?}", (0..7).map(|k| z(43, k)).collect::<Vec<_>>());
+        eprintln!("44 {:?}", (0..7).map(|k| z(44, k)).collect::<Vec<_>>());
+        assert!(columella > 0.0012, "midline underside relief {columella}");
+        assert!(crease > 0.0012, "alar-to-cheek crease {crease}");
+    }
+}
