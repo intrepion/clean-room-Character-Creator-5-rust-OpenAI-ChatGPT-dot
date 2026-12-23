@@ -640,7 +640,7 @@ fn arm(
                 &socket,
                 direction,
                 unit(cross(direction, [0., 0., 1.])),
-                [0.013 * mass, 0.0115 * mass, 0.057 * mass],
+                [0.0115 * mass, 0.0115 * mass, 0.057 * mass],
                 FINGER_PROFILE,
                 false,
             );
@@ -700,7 +700,11 @@ fn arm(
             &root,
             direction,
             across,
-            [0.0095 * mass, 0.010 * mass, length * mass],
+            [
+                [0.0095, 0.0074, 0.0069, 0.0095][i] * mass,
+                0.010 * mass,
+                length * mass,
+            ],
             FINGER_PROFILE,
             false,
         );
