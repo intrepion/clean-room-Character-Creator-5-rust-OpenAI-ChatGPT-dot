@@ -376,3 +376,104 @@ fn swept_hair_has_a_shallow_mirrored_crown_part() {
         );
     }
 }
+
+#[test]
+fn sculpted_sweeps_have_mirrored_pigment_flow_and_close_crop_has_finer_matte_grain() {
+    use std::collections::BTreeMap;
+    let mut editor = Editor::default();
+    let neutral = character_scene(editor.character()).unwrap();
+    let default = hair(&neutral.parts);
+    let mut fields = Vec::new();
+    for style in 1..4 {
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, style))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let cap = hair(&scene.parts);
+        assert!(
+            cap.tints.is_some(),
+            "style {style} lacks authored directional pigment"
+        );
+        let mut atlas = BTreeMap::new();
+        for (i, &[u, v]) in cap.mesh.uvs.iter().enumerate() {
+            let tint = cap.vertex_tint(i);
+            assert!(tint[3] == 255 && tint[..3].iter().all(|&c| c >= 165));
+            let column = (u * 96.).round();
+            if (u * 96. - column).abs() < 0.00001 {
+                let key = ((column as u32) % 96, v.to_bits());
+                if let Some(prior) = atlas.insert(key, tint) {
+                    assert_eq!(prior, tint, "UV seam");
+                }
+            }
+        }
+        if style == 3 {
+            assert!(cap.material.roughness > default.material.roughness);
+        } else {
+            assert!(cap.material.roughness < default.material.roughness);
+        }
+        editor
+            .apply(Command::SetAppearance(Appearance::HairColor, 4))
+            .unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::HeadWidth, 800))
+            .unwrap();
+        let variant = character_scene(editor.character()).unwrap();
+        let changed = hair(&variant.parts);
+        assert_eq!(cap.tints, changed.tints);
+        assert_eq!(cap.mesh.indices, changed.mesh.indices);
+        editor
+            .apply(Command::SetAppearance(Appearance::HairColor, 0))
+            .unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::HeadWidth, 0))
+            .unwrap();
+        fields.push(atlas);
+    }
+    let (left, right) = (&fields[0], &fields[1]);
+    let mut mirrored = 0;
+    let mut different = 0;
+    for (&(u, v), tint) in left {
+        if let Some(other) = right.get(&((96 - u) % 96, v)) {
+            assert!(
+                tint[0].abs_diff(other[0]) <= 1,
+                "mirrored sweep differs at {u},{v}"
+            );
+            mirrored += 1;
+        }
+        if let Some(other) = right.get(&(u, v))
+            && tint[0].abs_diff(other[0]) > 10
+        {
+            different += 1;
+        }
+    }
+    assert!(
+        mirrored > 400 && different > 150,
+        "mirrored {mirrored}, distinct same-side {different}"
+    );
+    let fine = &fields[2];
+    let ring = left
+        .keys()
+        .find_map(|&(u, v)| {
+            (u == 0 && (0..96).all(|i| left.contains_key(&(i, v)) && fine.contains_key(&(i, v))))
+                .then_some(v)
+        })
+        .expect("full scalp ring");
+    let peaks = |atlas: &BTreeMap<(u32, u32), [u8; 4]>| {
+        (0..96)
+            .filter(|&i| {
+                let a = atlas[&((i + 95) % 96, ring)][0];
+                let b = atlas[&(i, ring)][0];
+                let c = atlas[&((i + 1) % 96, ring)][0];
+                b > a && b >= c
+            })
+            .count()
+    };
+    let (sweep_peaks, fine_peaks) = (peaks(left), peaks(fine));
+    eprintln!(
+        "mirrored={mirrored}, same-side different={different}, sweep peaks={sweep_peaks}, close crop peaks={fine_peaks}"
+    );
+    assert!(
+        fine_peaks >= sweep_peaks * 3 / 2,
+        "close crop grain not finer"
+    );
+}

@@ -963,3 +963,34 @@ test('exact inspection angles preserve framing, projection and working project',
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
   expect(await canvas.evaluate((e:HTMLCanvasElement)=>e.height)).toBeGreaterThan(100);
 });
+
+test('sculpted hair material finish follows style rather than override pigment',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  await changedFrame(page,()=>page.locator('#hair-color').selectOption('4'));
+  const expected=[.68,.58,.58,.8];
+  let color:number[]|undefined;
+  for(let style=0;style<4;style++){
+    if(style)await changedFrame(page,()=>page.locator('#hair').selectOption(String(style)));
+    const glb=await download(page,'#export');
+    const json=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString());
+    const index=json.materials.findIndex((m:{name:string})=>m.name==='Original sculpted hair');
+    expect(index).toBeGreaterThanOrEqual(0);
+    const material=json.materials[index].pbrMetallicRoughness;
+    expect(material.roughnessFactor).toBe(expected[style]);
+    color??=material.baseColorFactor;
+    expect(material.baseColorFactor).toEqual(color);
+    const hair=json.meshes[0].primitives.find((p:{material:number})=>p.material===index);
+    expect(json.accessors[hair.attributes.COLOR_0].normalized).toBe(true);
+    await canvas.screenshot({path:info.outputPath(`blond-style-${style}.png`)});
+  }
+  const project=await download(page,'#project');
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#hair')).toHaveValue('3');
+  await expect(page.locator('#hair-color')).toHaveValue('4');
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+});
