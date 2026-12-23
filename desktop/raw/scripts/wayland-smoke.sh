@@ -138,6 +138,23 @@ python3 - "$d/test.formwright" <<'PYCODE'
 import sys
 b=open(sys.argv[1],'rb').read();assert b[:8]==b'FWRIGHT1' and len(b)==44
 PYCODE
+for _ in 1 2 3 4; do if [[ "$panel_mode" == panel ]]; then click 85 369; else key t; fi; done
+grim "$d/top-color.png"
+for _ in 1 2; do if [[ "$panel_mode" == panel ]]; then click 192 369; else key l; fi; done
+grim "$d/garment-colors.png"
+key F5
+cp "$d/test.formwright" "$d/colors-v12.formwright"
+python3 - "$d/test.formwright" <<'COLOR'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==101 and b[:8]==b'FWRIGHTC' and b[53:55]==bytes([4,2])
+COLOR
+for _ in 1 2 3 4 5 6; do if [[ "$panel_mode" == panel ]]; then click 40 407; else key z; fi; done
+grim "$d/garment-colors-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'COLOR'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+COLOR
 key Right
 grim "$d/orbit.png"
 if [[ "$panel_mode" == panel ]]; then
@@ -213,8 +230,14 @@ if [[ "$panel_mode" == panel ]]; then click 70 540; click 206 558; else key p; k
 grim "$d/distal-pose.png"
 if [[ "$panel_mode" == panel ]]; then click 70 540; click 206 558; else key p; key 5; fi
 grim "$d/finger-pose.png"
+window >"$d/before-unsaved-close-title.txt"
 key Escape
-window | grep 'Unsaved changes'
+for _ in $(seq 1 20); do
+    window >"$d/unsaved-close-title.txt"
+    if grep -q 'Unsaved changes' "$d/unsaved-close-title.txt"; then break; fi
+    sleep .1
+done
+grep 'Unsaved changes' "$d/unsaved-close-title.txt"
 # Resize precisely the isolated, verified app window.
 window >/dev/null
 swaymsg "[pid=$app]" floating enable
@@ -441,6 +464,10 @@ for name,pixels in feet.items():
     assert sum(n for (r,g,b),n in Counter(pixels.crop((300,240,600,560)).getdata()).items() if r>100 and r>g>b)>4000,name
 assert feet['left-foot'].tobytes()!=feet['right-foot'].tobytes()
 
+garment={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('top-color','garment-colors','garment-colors-undo')}
+assert garment['top-color']!=frame['front'].tobytes()
+assert garment['top-color']!=garment['garment-colors']!=frame['front'].tobytes()
+assert garment['garment-colors-undo']==frame['front'].tobytes()
 colored=Image.open(d/'hair-color.png').convert('RGB').crop((0,0,900,h))
 assert sum(p!=(0,0,0) for p in ImageChops.difference(frame['front'],colored).getdata())>100
 # The cached graphical panel must also update its selected frame indicator.

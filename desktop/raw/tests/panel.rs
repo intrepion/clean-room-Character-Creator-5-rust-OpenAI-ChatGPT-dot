@@ -75,6 +75,11 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(hands.command(hands.point(70., 656.)), None);
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
+        assert_eq!(cmd(85., 369.), Some(Command::Cycle(Appearance::TopColor)));
+        assert_eq!(
+            cmd(192., 369.),
+            Some(Command::Cycle(Appearance::BottomColor))
+        );
         assert_eq!(cmd(150., 369.), Some(Command::Cycle(Appearance::Eyes)));
         assert_eq!(cmd(40., 407.), Some(Command::Undo));
         assert_eq!(cmd(150., 407.), Some(Command::Redo));
@@ -409,4 +414,31 @@ fn projection_toggle_updates_panel_only() {
     s.apply(Action::ToggleProjection);
     build(layout, &s, Morph::Height, "READY", &mut vertices);
     assert_eq!(vertices, perspective);
+}
+
+#[test]
+fn dirty_reference_and_long_status_fit_fixed_overlay_budget() {
+    use formwright_desktop::Action;
+    let mut session = Session::new();
+    session.apply(Action::Adjust(Morph::Height, 100));
+    session.apply(Action::Cycle(Appearance::TopColor));
+    session.apply(Action::Cycle(Appearance::BottomColor));
+    session.apply(Action::MarkReference);
+    session.apply(Action::Adjust(Morph::Height, 100));
+    session.apply(Action::ToggleComparison);
+    let mut vertices = Vec::new();
+    for page in 0..4 {
+        let layout = Layout::new([1280, 900]).unwrap().with_pose_page(page);
+        for status in [
+            "Unsaved changes: F5 to save, F10 to explicitly discard and close",
+            "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+        ] {
+            build(layout, &session, Morph::Height, status, &mut vertices);
+            assert!(
+                vertices.len() <= 160_000,
+                "page {page}, status {status}: {}",
+                vertices.len()
+            );
+        }
+    }
 }

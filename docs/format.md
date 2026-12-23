@@ -104,3 +104,15 @@ canonical only for a nonzero chest depth; clearing it chooses the
 appropriate exact v1–v10 snapshot. Replay header
 `formwright-replay 11 default` permits `morph chest-depth VALUE`; older
 headers reject it.
+
+## V12 independent garment colors
+
+Magic FWRIGHTC, 101 bytes: eight header bytes, 20 signed i16 morphs,
+seven appearances, 19 joint values, and eight checksum bytes.
+Top color and trouser color at offsets 53 and 54 use palette indices
+0..6 (style default, charcoal, ivory, moss, rust, cobalt, sand).
+V12 is canonical only if at least one override is nonzero. Clearing
+both restores the exact applicable v1–v11 encoding. Older versions
+implicitly use both style defaults. Replay header
+`formwright-replay 12 default` permits `appearance top-color VALUE`
+and `appearance bottom-color VALUE`; older headers reject them.

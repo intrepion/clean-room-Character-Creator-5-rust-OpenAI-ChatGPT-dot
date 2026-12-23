@@ -40,6 +40,8 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <label for="hair">Hair style</label><select id="hair"><option value="0">Short crop (dark default)</option><option value="1">Side sweep (brown default)</option><option value="2">Full sweep (auburn default)</option><option value="3">Close crop (silver default)</option></select>
         <label for="hair-color">Hair color</label><select id="hair-color"><option value="0">Style default</option><option value="1">Dark</option><option value="2">Brown</option><option value="3">Auburn</option><option value="4">Blond</option><option value="5">Silver</option></select>
         <label for="outfit">Outfit</label><select id="outfit"><option value="0">Studio jersey and trousers</option><option value="1">Long sleeve and trousers</option><option value="2">Sleeveless top and shorts</option></select>
+        <label for="top-color">Top color</label><select id="top-color">{['Style default','Charcoal','Ivory','Moss','Rust','Cobalt','Sand'].map((label,i)=><option value={i}>{label}</option>)}</select>
+        <label for="bottom-color">Bottom color</label><select id="bottom-color">{['Style default','Charcoal','Ivory','Moss','Rust','Cobalt','Sand'].map((label,i)=><option value={i}>{label}</option>)}</select>
       </fieldset>
       <fieldset><legend>Pose</legend>
         <div class="actions"><button type="button" id="mirror-pose">Mirror pose</button><button type="button" id="reset-pose">Reset pose</button></div>

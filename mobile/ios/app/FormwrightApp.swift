@@ -54,7 +54,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
          "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
          "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness","Arm length","Chest depth"].enumerated()
         .map { Field(name:$0.element,kind:0,index:UInt32($0.offset)) }
-       + ["Skin","Eyes","Hair style","Outfit","Hair color"].enumerated()
+       + ["Skin","Eyes","Hair style","Outfit","Hair color","Top color","Bottom color"].enumerated()
         .map { Field(name:$0.element,kind:1,index:UInt32($0.offset)) }
       + ["Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
          "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",

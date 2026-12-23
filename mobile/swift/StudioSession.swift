@@ -50,6 +50,7 @@ final class StudioSession {
     func text(_ kind:UInt32,_ index:UInt32)->String {
         let value=get(kind,index)
         guard value != Int32.min else { return "—" }
+        if kind==1 && (index==5 || index==6) { return ["Auto","Coal","Ivory","Moss","Rust","Cobalt","Sand"][Int(value)] }
         return kind==2 ? String(format:"%.1f°",Double(value)/10) : String(value)
     }
     @discardableResult func adjust(_ kind:UInt32,_ index:UInt32,_ direction:Int32)->Int32 {

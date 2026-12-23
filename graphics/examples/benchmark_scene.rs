@@ -80,6 +80,19 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--colors"] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetAppearance(Appearance::TopColor, 4))
+            .unwrap();
+        editor
+            .apply(Command::SetAppearance(Appearance::BottomColor, 2))
+            .unwrap();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        run("neutral", &Character::default());
+        run("colors", editor.character());
+        return;
+    }
     if args.as_slice() == ["--tank"] {
         let mut editor = Editor::default();
         editor
@@ -93,7 +106,7 @@ fn main() {
         [] => false,
         [flag] if flag == "--common" => true,
         _ => {
-            eprintln!("usage: benchmark_scene [--common|--tank]");
+            eprintln!("usage: benchmark_scene [--common|--tank|--colors]");
             std::process::exit(2);
         }
     };

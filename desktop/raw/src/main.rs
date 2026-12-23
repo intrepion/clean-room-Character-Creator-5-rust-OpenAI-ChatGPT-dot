@@ -492,6 +492,10 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("u") => Action::FrameFoot(true),
             Key::Character(c) if c.eq_ignore_ascii_case("i") => Action::FrameFoot(false),
             Key::Character(c) if c.eq_ignore_ascii_case("o") => Action::ToggleProjection,
+            Key::Character(c) if c.eq_ignore_ascii_case("t") => Action::Cycle(Appearance::TopColor),
+            Key::Character(c) if c.eq_ignore_ascii_case("l") => {
+                Action::Cycle(Appearance::BottomColor)
+            }
             Key::Character(c) if c.eq_ignore_ascii_case("m") => Action::MirrorPose,
             Key::Character(c) if c.eq_ignore_ascii_case("n") => Action::ResetPose,
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
