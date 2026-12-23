@@ -1236,6 +1236,7 @@ pub fn character_glb(character: &Character) -> Option<Vec<u8>> {
             .collect(),
         None,
         None,
+        None,
     ))
 }
 /// Export a thirty-seven-joint skinned character using the neutral bind geometry
@@ -1257,6 +1258,7 @@ pub fn rigged_character_glb(character: &Character) -> Option<Vec<u8>> {
                 .map(|p| (&p.mesh, &p.material, p.tints.as_deref()))
                 .collect(),
             Some(&rig),
+            None,
             None,
         )
     })
@@ -1295,6 +1297,7 @@ fn encode_expression_rig(
             .collect(),
         Some(rig),
         Some(targets),
+        None,
     ))
 }
 fn mesh_topology(a: &Mesh, b: &Mesh) -> bool {
@@ -1368,9 +1371,32 @@ pub(crate) fn encode_parts<'a>(
         parts.into_iter().map(|(m, mat)| (m, mat, None)).collect(),
         None,
         None,
+        None,
     )
 }
 type MeshPartRef<'a> = (&'a Mesh, &'a Material, Option<&'a [[u8; 4]]>);
+
+// The cage export is deliberately one authored, stable-topology primitive;
+// unlike the render mesh, its eyes/mouth have not been clipped.
+pub(crate) fn encode_cage_morph(
+    base: &Mesh,
+    material: &Material,
+    field: Morph,
+    targets: &[Mesh; 2],
+) -> Option<Vec<u8>> {
+    if !targets.iter().all(|target| mesh_topology(base, target)) {
+        return None;
+    }
+    Some(encode_parts_inner(
+        "Formwright editable shape cage",
+        "Original editable rest cage",
+        vec![(base, material, None)],
+        None,
+        None,
+        Some((field, targets)),
+    ))
+}
+type CageTargets<'a> = (Morph, &'a [Mesh; 2]);
 
 fn encode_parts_inner(
     generator: &str,
@@ -1378,6 +1404,7 @@ fn encode_parts_inner(
     parts: Vec<MeshPartRef<'_>>,
     rig: Option<&crate::pose::Rig>,
     expression_targets: Option<&[LidTarget]>,
+    cage_targets: Option<CageTargets<'_>>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
     let mut views = Vec::new();
@@ -1566,7 +1593,42 @@ fn encode_parts_inner(
             .join(",");
         write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{{"mesh":0,"skin":0,"name":"{name}"}},{nodes}],"skins":[{{"inverseBindMatrices":{inverse},"skeleton":1,"joints":[{joint_nodes}]}}],"meshes":[{{"primitives":[{}]{expression_metadata}}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     } else {
-        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
+        let cage_metadata = if let Some((field, targets)) = cage_targets {
+            let base = parts[0].0;
+            let mut attributes = Vec::new();
+            for target in targets {
+                let p = expression_accessor(
+                    &base.positions,
+                    &target.positions,
+                    true,
+                    &mut data,
+                    &mut views,
+                    &mut accessors,
+                );
+                let n = expression_accessor(
+                    &base.normals,
+                    &target.normals,
+                    false,
+                    &mut data,
+                    &mut views,
+                    &mut accessors,
+                );
+                attributes.push(format!(r#"{{"POSITION":{p},"NORMAL":{n}}}"#));
+            }
+            primitives[0].pop();
+            write!(
+                &mut primitives[0],
+                r#","targets":[{}]}}"#,
+                attributes.join(",")
+            )
+            .expect("writing to string cannot fail");
+            format!(
+                r#","weights":[0,0],"extras":{{"targetNames":["{field:?} Minimum","{field:?} Maximum"]}}"#
+            )
+        } else {
+            String::new()
+        };
+        write!(&mut json,r#"{{"asset":{{"version":"2.0","generator":"{generator}"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0,"name":"{name}"}}],"meshes":[{{"primitives":[{}]{cage_metadata}}}],"materials":[{}],"buffers":[{{"byteLength":{}}}],"bufferViews":[{}],"accessors":[{}]}}"#,primitives.join(","),materials.join(","),data.len(),views.join(","),accessors.join(",")).expect("writing to string cannot fail");
     }
     let mut json = json.into_bytes();
     while !json.len().is_multiple_of(4) {
@@ -1587,6 +1649,27 @@ fn encode_parts_inner(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cage_export_rejects_mismatched_topology() {
+        use super::*;
+        let c = Character::default();
+        let base = crate::standing_body(&c);
+        let mat = Material {
+            name: "Skin palette",
+            color: [0.5, 0.4, 0.3],
+            roughness: 0.66,
+        };
+        let mut incompatible = base.clone();
+        incompatible.indices.swap(0, 1);
+        assert!(
+            encode_cage_morph(&base, &mat, Morph::Height, &[base.clone(), incompatible]).is_none()
+        );
+        let valid =
+            encode_cage_morph(&base, &mat, Morph::Height, &[base.clone(), base.clone()]).unwrap();
+        assert!(valid.starts_with(b"glTF"));
+        assert!(crate::body_glb(&c).starts_with(b"glTF"));
+    }
+
     #[test]
     fn expression_export_refuses_any_topology_mismatch() {
         use super::*;

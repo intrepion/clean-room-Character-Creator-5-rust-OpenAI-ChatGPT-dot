@@ -370,6 +370,25 @@ pub fn body_glb(character: &Character) -> Vec<u8> {
     )
 }
 
+/// Editable unposed, unclothed rest cage with two independently evaluated
+/// shape endpoints. Existing rendered and skinned exports remain separate.
+pub fn body_morph_glb(character: &Character, field: Morph) -> Option<Vec<u8>> {
+    let base = standing_body(character);
+    let mut editor = formwright_engine::Editor::new(character.clone());
+    let endpoints = [-1000, 1000].map(|value| {
+        editor
+            .apply(formwright_engine::Command::SetMorph(field, value))
+            .expect("bounded morph endpoint");
+        standing_body(editor.character())
+    });
+    let material = Material {
+        name: "Skin palette",
+        color: skin_color(character),
+        roughness: 0.66,
+    };
+    scene::encode_cage_morph(&base, &material, field, &endpoints)
+}
+
 fn encode_glb(character: &Character, mesh: &Mesh, label: &str, name: &str) -> Vec<u8> {
     let material = Material {
         name: "Skin palette",
