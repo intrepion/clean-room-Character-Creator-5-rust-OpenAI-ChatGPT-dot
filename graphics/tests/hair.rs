@@ -325,3 +325,54 @@ fn clipped_hairline_has_close_clearance_to_the_actual_scalp() {
         );
     }
 }
+
+#[test]
+fn swept_hair_has_a_shallow_mirrored_crown_part() {
+    use std::collections::BTreeMap;
+    let mut editor = Editor::default();
+    for (style, sign) in [(1, -1.), (2, 1.)] {
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, style))
+            .unwrap();
+        let scalp = formwright_geometry::standing_body(editor.character());
+        let scene = character_scene(editor.character()).unwrap();
+        let cap = &hair(&scene.parts).mesh;
+        let atlas = scalp
+            .uvs
+            .iter()
+            .zip(&scalp.positions)
+            .filter(|(_, p)| (1.74..1.78).contains(&p[1]))
+            .map(|(uv, p)| (uv.map(f32::to_bits), *p))
+            .collect::<BTreeMap<_, _>>();
+        let mut part = Vec::new();
+        let mut adjacent = Vec::new();
+        for (uv, p) in cap.uvs.iter().zip(&cap.positions) {
+            if let Some(q) = atlas.get(&uv.map(f32::to_bits)) {
+                if !(-0.045..0.055).contains(&q[2]) {
+                    continue;
+                }
+                let line = sign * (0.026 + 0.12 * (q[2] - 0.02));
+                let distance = (q[0] - line).abs();
+                let gap = p
+                    .iter()
+                    .zip(q)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                if distance < 0.0055 {
+                    part.push(gap);
+                } else if (0.012..0.020).contains(&distance) {
+                    adjacent.push(gap);
+                }
+            }
+        }
+        assert!(part.len() > 10 && adjacent.len() > 10);
+        let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
+        let (center, side) = (mean(&part), mean(&adjacent));
+        println!("style {style}: center {center:.5}, adjacent {side:.5}");
+        assert!(
+            center > 0.002 && center < side * 0.72,
+            "part groove is absent or cuts through the scalp"
+        );
+    }
+}
