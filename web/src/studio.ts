@@ -45,6 +45,7 @@ function update(text?:string){
   field<HTMLSelectElement>('eyes').value=String(model.appearance(1));
   field<HTMLSelectElement>('hair').value=String(model.appearance(2));
   field<HTMLSelectElement>('outfit').value=String(model.appearance(3));
+  field<HTMLSelectElement>('hair-color').value=String(model.appearance(4));
   if(dirty())window.addEventListener('beforeunload',preventLoss);
   else window.removeEventListener('beforeunload',preventLoss);
   const comparing=model.is_comparing();
@@ -192,7 +193,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90- or 92-byte Formwright project');
+    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92- or 93-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -231,7 +232,7 @@ async function main(){
     range.addEventListener('input',()=>{field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';});
     range.addEventListener('change',()=>{model.set_joint(index,Number(range.value));update();});
   }
-  for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3]] as const){
+  for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3],['hair-color',4]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});
   }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){

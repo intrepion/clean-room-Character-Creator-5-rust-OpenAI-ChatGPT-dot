@@ -204,3 +204,47 @@ fn short_hair_reveals_forehead_and_has_receding_temples() {
         );
     }
 }
+
+#[test]
+fn override_color_preserves_all_sculpted_geometry_and_follows_style_independently() {
+    let mut editor = Editor::default();
+    let original = character_scene(editor.character()).unwrap();
+    let old_hair = hair(&original.parts);
+    for color in 1..Appearance::HairColor.count() {
+        editor
+            .apply(Command::SetAppearance(Appearance::HairColor, color))
+            .unwrap();
+        let recolored = character_scene(editor.character()).unwrap();
+        let new_hair = hair(&recolored.parts);
+        assert_eq!(old_hair.mesh.positions, new_hair.mesh.positions);
+        assert_eq!(old_hair.mesh.normals, new_hair.mesh.normals);
+        assert_eq!(old_hair.mesh.indices, new_hair.mesh.indices);
+        assert_eq!(old_hair.mesh.uvs, new_hair.mesh.uvs);
+        let brow = recolored
+            .parts
+            .iter()
+            .find(|p| p.material.name == "Eyebrows")
+            .unwrap();
+        assert_eq!(
+            brow.material.color,
+            new_hair.material.color.map(|v| v * 0.68)
+        );
+        if color == 4 {
+            assert!(new_hair.material.color[0] > 0.5);
+        }
+    }
+    let silver = hair(&character_scene(editor.character()).unwrap().parts)
+        .material
+        .color;
+    editor
+        .apply(Command::SetAppearance(Appearance::Hair, 1))
+        .unwrap();
+    let swept = character_scene(editor.character()).unwrap();
+    assert_eq!(hair(&swept.parts).material.color, silver);
+    assert_ne!(hair(&swept.parts).mesh.positions, old_hair.mesh.positions);
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 0))
+        .unwrap();
+    let automatic = character_scene(editor.character()).unwrap();
+    assert_ne!(hair(&automatic.parts).material.color, silver);
+}

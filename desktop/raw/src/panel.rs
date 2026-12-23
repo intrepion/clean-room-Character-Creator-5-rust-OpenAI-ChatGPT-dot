@@ -77,8 +77,12 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
         Command::Cycle(Appearance::Outfit),
     );
     f(
-        Rect::new(114., 498., 102., 30.),
+        Rect::new(114., 498., 54., 30.),
         Command::Cycle(Appearance::Hair),
+    );
+    f(
+        Rect::new(172., 498., 44., 30.),
+        Command::Cycle(Appearance::HairColor),
     );
     f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
@@ -372,6 +376,18 @@ pub fn build(
                     6,
                 );
             }
+            Command::Cycle(Appearance::HairColor) => {
+                let color = session.character().appearance(Appearance::HairColor) as usize;
+                c.text(r.x + 3., r.y + 5., "COLOR", 1., TEXT, 6);
+                c.text(
+                    r.x + 3.,
+                    r.y + 17.,
+                    ["AUTO", "DARK", "BROWN", "AUBURN", "BLOND", "SILVER"][color],
+                    1.,
+                    TEXT,
+                    6,
+                );
+            }
             Command::Cycle(kind) => {
                 let label = if kind == Appearance::Skin {
                     "SKIN"
@@ -383,14 +399,26 @@ pub fn build(
                     "HAIR"
                 };
                 let value = session.character().appearance(kind) + 1;
-                c.text(
-                    r.x + 6.,
-                    r.y + 11.,
-                    &format!("{label} {value} / {}", kind.count()),
-                    1.,
-                    TEXT,
-                    15,
-                );
+                if kind == Appearance::Hair {
+                    c.text(r.x + 3., r.y + 5., label, 1., TEXT, 6);
+                    c.text(
+                        r.x + 3.,
+                        r.y + 17.,
+                        &format!("{value} / {}", kind.count()),
+                        1.,
+                        TEXT,
+                        8,
+                    );
+                } else {
+                    c.text(
+                        r.x + 6.,
+                        r.y + 11.,
+                        &format!("{label} {value} / {}", kind.count()),
+                        1.,
+                        TEXT,
+                        15,
+                    );
+                }
             }
             Command::Preset(preset) => c.text(
                 r.x + 3.,

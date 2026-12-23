@@ -350,3 +350,59 @@ fn smile_v7_is_canonical_and_zero_returns_exact_v6_or_legacy() {
     e.apply(Command::SetMorph(Morph::EyeOpening, 0)).unwrap();
     assert_eq!(e.character().encode(), initial);
 }
+
+#[test]
+fn independent_hair_color_v8_roundtrips_and_resets_to_exact_previous_version() {
+    let mut editor = Editor::default();
+    let legacy = editor.character().encode();
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    let color = editor.character().encode();
+    assert_eq!(color.len(), 93);
+    assert_eq!(&color[..8], b"FWRIGHT8");
+    assert_eq!(color[46], 4);
+    assert_eq!(Character::decode(&color), Ok(editor.character().clone()));
+    assert_eq!(editor.character().appearance(Appearance::Hair), 0);
+    editor
+        .apply(Command::SetAppearance(Appearance::Hair, 2))
+        .unwrap();
+    assert_eq!(editor.character().appearance(Appearance::HairColor), 4);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), color);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), legacy);
+    assert!(editor.redo());
+    assert_eq!(editor.character().encode(), color);
+    let rehash = |mut b: Vec<u8>| {
+        let n = b.len() - 8;
+        let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, &v| {
+            (h ^ u64::from(v)).wrapping_mul(0x100000001b3)
+        });
+        b[n..].copy_from_slice(&hash.to_le_bytes());
+        b
+    };
+    for invalid in [0, 6, 255] {
+        let mut bad = color.clone();
+        bad[46] = invalid;
+        assert_eq!(Character::decode(&rehash(bad)), Err(Error::InvalidFile));
+    }
+    let mut bad = color.clone();
+    bad[7] = b'7';
+    assert_eq!(Character::decode(&rehash(bad)), Err(Error::InvalidFile));
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 0))
+        .unwrap();
+    assert_eq!(editor.character().encode(), legacy);
+    editor.apply(Command::SetMorph(Morph::Smile, 100)).unwrap();
+    let v7 = editor.character().encode();
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 3))
+        .unwrap();
+    let v8 = editor.character().encode();
+    assert_eq!(Character::decode(&v8), Ok(editor.character().clone()));
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 0))
+        .unwrap();
+    assert_eq!(editor.character().encode(), v7);
+}

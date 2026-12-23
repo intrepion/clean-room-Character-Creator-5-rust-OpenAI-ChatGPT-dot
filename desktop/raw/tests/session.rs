@@ -251,3 +251,19 @@ fn face_and_body_framing_only_move_camera_and_follow_display_character() {
     assert_eq!(s.camera(), initial);
     assert!(s.is_comparing() && s.dirty());
 }
+
+#[test]
+fn hair_color_is_independent_and_undoable() {
+    let mut s = Session::new();
+    let before = s.character().encode();
+    assert!(s.apply(Action::Cycle(Appearance::HairColor)).geometry);
+    let color = s.character().encode();
+    assert_eq!(color.len(), 93);
+    assert_eq!(s.character().appearance(Appearance::Hair), 0);
+    assert!(s.apply(Action::Cycle(Appearance::Hair)).geometry);
+    assert_eq!(s.character().appearance(Appearance::HairColor), 1);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character().encode(), color);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character().encode(), before);
+}

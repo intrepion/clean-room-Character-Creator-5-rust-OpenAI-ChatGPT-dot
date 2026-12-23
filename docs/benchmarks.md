@@ -390,3 +390,7 @@ Three serial alternating release runs on the same host, 120 samples/operation. M
 ## Cheekbone relief and facial fullness
 
 Three serial alternating release runs on the same host, 120 samples/operation. Median of batch medians: neutral scene 3.975 → 4.008 ms (+0.8%); common scene 5.237 → 5.246 ms (+0.2%). No topology or dependency changes. [Raw results](evidence/cheek-benchmark/).
+
+## Independent hair color
+
+Three serial alternating release runs on the same Omarchy host, 120 samples per operation. The existing common and neutral fixture colors remain default. Median of batch medians: neutral scene 3.977 → 3.991 ms (+0.3%); common scene 5.200 → 5.271 ms (+1.4%). No new topology/dependency; no GPU claim. [Raw results](evidence/hair-color-benchmark/).

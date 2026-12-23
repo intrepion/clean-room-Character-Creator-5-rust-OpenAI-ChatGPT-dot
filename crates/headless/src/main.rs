@@ -48,7 +48,7 @@ const JOINTS: [&str; 19] = [
     "left-thumb-curl",
     "right-thumb-curl",
 ];
-const APPEARANCES: [&str; 4] = ["skin", "eyes", "hair", "outfit"];
+const APPEARANCES: [&str; 5] = ["skin", "eyes", "hair", "outfit", "hair-color"];
 fn command(kind: &str, name: &str, value: &str) -> Result<Command, Box<dyn Error>> {
     match kind {
         "morph" => Ok(Command::SetMorph(
@@ -105,6 +105,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 5 default") => 5,
         Some("formwright-replay 6 default") => 6,
         Some("formwright-replay 7 default") => 7,
+        Some("formwright-replay 8 default") => 8,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -130,6 +131,9 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd,Command::SetMorph(Morph::Smile,_) if version<7) {
                     return Err("smile expression requires replay version 7".into());
+                }
+                if matches!(cmd,Command::SetAppearance(Appearance::HairColor,_) if version<8) {
+                    return Err("hair color override requires replay version 8".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

@@ -43,10 +43,25 @@ const STYLES: [Style; 4] = [
         color: [0.47, 0.43, 0.37],
     },
 ];
+// Style-default preserves every prior fixture exactly; overrides select
+// original linear RGB pigments independently of sculpted geometry.
+fn hair_color(character: &Character) -> [f32; 3] {
+    const COLORS: [[f32; 3]; 5] = [
+        [0.025, 0.019, 0.015],
+        [0.16, 0.073, 0.035],
+        [0.28, 0.083, 0.033],
+        [0.59, 0.35, 0.13],
+        [0.47, 0.43, 0.37],
+    ];
+    let color = character.appearance(Appearance::HairColor);
+    if color == 0 {
+        STYLES[character.appearance(Appearance::Hair) as usize].color
+    } else {
+        COLORS[(color - 1) as usize]
+    }
+}
 pub(crate) fn brow_color(character: &Character) -> [f32; 3] {
-    STYLES[character.appearance(Appearance::Hair) as usize]
-        .color
-        .map(|v| v * 0.68)
+    hair_color(character).map(|v| v * 0.68)
 }
 fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let front = (z / (x.abs() + z.abs() + 0.01)).clamp(-1., 1.);
@@ -170,7 +185,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
         mesh,
         material: Material {
             name: "Original sculpted hair",
-            color: style.color,
+            color: hair_color(character),
             roughness: 0.68,
         },
     }
