@@ -36,6 +36,14 @@ for view in orthographic-body orthographic-left-foot; do
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$view-front.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --orthographic | tee "$out/$view.log"
 done
+for mode in soft raking; do
+  EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/kotlin-neutral.preview" \
+    mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
+    "$out/light-$mode-body.ppm" "$out/light-$mode-orbit.ppm" "$evidence/kotlin-light-$mode.camera" "$out/light-$mode.ppm" --lighting | tee "$out/light-$mode.log"
+done
+if cmp -s "$out/light-soft.ppm" "$out/light-raking.ppm"; then
+  echo "Distinct studio lights produced identical pixels" >&2; exit 1
+fi
 for angle in front left back right; do
   view=angle-$angle
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/kotlin-neutral.preview" \

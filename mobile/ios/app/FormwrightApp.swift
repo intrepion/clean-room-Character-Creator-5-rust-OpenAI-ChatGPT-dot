@@ -43,6 +43,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         projection.accessibilityValue=session.orthographic ? "Orthographic" : "Perspective"
         surface.setNeedsDisplay()
     }
+    private lazy var lighting: UIButton=button("Studio","studio-light") { [weak self] in
+        guard let self else { return }
+        session.cycleLight()
+        let name=["Studio","Soft","Rake"][session.studioLight]
+        var config=lighting.configuration
+        config?.title=name
+        lighting.configuration=config
+        lighting.accessibilityValue=["Studio","Soft","Raking"][session.studioLight]
+        surface.setNeedsDisplay()
+    }
     private var selected = 0
     private lazy var storage = ProjectStorage(url:projectURL)
     private var exportFolder: URL?
@@ -117,12 +127,15 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         (framing.arrangedSubviews[4] as? UIButton)?.accessibilityLabel="Left foot"
         (framing.arrangedSubviews[5] as? UIButton)?.accessibilityLabel="Right foot"
         (framing.arrangedSubviews[6] as? UIButton)?.accessibilityLabel="Lower body"
-        let valueRow=UIStackView(arrangedSubviews:[value,precision,projection])
+        let valueRow=UIStackView(arrangedSubviews:[value,precision,projection,lighting])
         valueRow.distribution = .fill
         precision.widthAnchor.constraint(equalTo:projection.widthAnchor).isActive=true
         value.widthAnchor.constraint(equalTo:projection.widthAnchor,multiplier:2).isActive=true
         projection.accessibilityLabel="Camera projection"
         projection.accessibilityValue="Perspective"
+        lighting.widthAnchor.constraint(equalTo:projection.widthAnchor).isActive=true
+        lighting.accessibilityLabel="Studio lighting"
+        lighting.accessibilityValue="Studio"
         precision.accessibilityLabel="Adjustment precision"
         precision.accessibilityValue="Coarse, fifty units"
         let posePresets=button("Pose…","pose-presets") {}

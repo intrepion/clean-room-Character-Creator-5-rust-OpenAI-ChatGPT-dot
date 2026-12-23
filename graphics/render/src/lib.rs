@@ -5,6 +5,27 @@ use formwright_geometry::Scene;
 mod gpu;
 pub use gpu::{Frame, Renderer, Uploaded};
 
+/// Session-only lighting choices; no changes to character or mesh buffers.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StudioLight {
+    #[default]
+    Studio,
+    Soft,
+    Raking,
+}
+impl StudioLight {
+    pub const ALL: [Self; 3] = [Self::Studio, Self::Soft, Self::Raking];
+
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Studio => Self::Soft,
+            Self::Soft => Self::Raking,
+            Self::Raking => Self::Studio,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Camera {
     pub yaw: f32,
@@ -14,6 +35,7 @@ pub struct Camera {
     pub target_x: f32,
     pub target_z: f32,
     pub orthographic: bool,
+    pub light: StudioLight,
 }
 impl Default for Camera {
     fn default() -> Self {
@@ -25,6 +47,7 @@ impl Default for Camera {
             target_x: 0.,
             target_z: 0.,
             orthographic: false,
+            light: StudioLight::Studio,
         }
     }
 }
@@ -112,7 +135,7 @@ impl Camera {
             self.target_x.clamp(-2.2, 2.2),
             self.target_z.clamp(-2.2, 2.2),
             f32::from(u8::from(self.orthographic)),
-            0.,
+            f32::from(self.light as u8),
         ])
     }
 }

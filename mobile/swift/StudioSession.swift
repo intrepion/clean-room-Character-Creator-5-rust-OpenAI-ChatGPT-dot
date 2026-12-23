@@ -24,6 +24,9 @@ final class StudioSession {
     private(set) var pitch: Float = 0
     private(set) var distance: Float = 3.4
     private(set) var orthographic=false
+    private(set) var studioLight=0
+    func cycleLight() { studioLight=(studioLight+1)%3 }
+
     func toggleProjection() { orthographic.toggle() }
     private enum Framing { case body,face,leftHand,rightHand,leftFoot,rightFoot,lowerBody }
     private var framing=Framing.body
@@ -73,7 +76,7 @@ final class StudioSession {
             (x,y,z)=(p.x,p.y,p.z)
         }
         let rotation=exactAngle?.rotation ?? (sin(yaw),cos(yaw))
-        return [rotation.0,rotation.1,sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,orthographic ? 1 : 0,0]
+        return [rotation.0,rotation.1,sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,orthographic ? 1 : 0,Float(studioLight)]
     }
 
     private(set) var fineMode=false

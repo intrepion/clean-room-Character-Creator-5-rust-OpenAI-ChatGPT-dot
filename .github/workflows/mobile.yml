@@ -52,6 +52,9 @@ jobs:
           out=$(sed -n 's/^Evidence: //p' mobile-host.log)
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
+          for light in soft raking; do
+            cargo run --manifest-path graphics/render/Cargo.toml --locked --example compare_mobile_camera -- neutral "light-$light" "$out/${{ matrix.mode }}-light-$light.camera"
+          done
           for i in 1 2 3; do
             node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-pose-preset-$i.glb" "$out/${{ matrix.mode }}-pose-preset-$i-rigged.glb"
             node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-pose-preset-$i.glb" "$out/${{ matrix.mode }}-pose-preset-$i-rigged.glb"

@@ -22,6 +22,7 @@ pub struct BrowserStudio {
     displayed: Option<Character>,
     backend: String,
     lost: Arc<Mutex<Option<String>>>,
+    light: formwright_render::StudioLight,
 }
 
 fn error(message: impl std::fmt::Display) -> JsValue {
@@ -203,10 +204,19 @@ impl BrowserStudio {
             displayed: None,
             backend,
             lost,
+            light: formwright_render::StudioLight::Studio,
         })
     }
     pub fn backend(&self) -> String {
         self.backend.clone()
+    }
+    pub fn set_light(&mut self, index: u8) -> bool {
+        let Some(&light) = formwright_render::StudioLight::ALL.get(index as usize) else {
+            return false;
+        };
+        let changed = self.light != light;
+        self.light = light;
+        changed
     }
     pub fn draw(
         &mut self,
@@ -240,6 +250,7 @@ impl BrowserStudio {
             pitch,
             distance,
             orthographic,
+            light: self.light,
             ..Camera::default()
         }
         .aim(view, model.editor.display_character());

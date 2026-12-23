@@ -291,3 +291,27 @@ fn camera_packets_match_real_swift_and_kotlin_cardinal_fixtures() {
         assert_eq!(bytes.as_slice(), packet);
     }
 }
+
+#[test]
+fn studio_light_uses_only_the_last_camera_uniform_slot() {
+    use formwright_render::StudioLight;
+    let studio = Camera::default();
+    let default = studio.uniform(640, 480).unwrap();
+    assert_eq!(studio.light, StudioLight::Studio);
+    assert_eq!(default[11], 0.);
+    for (i, light) in StudioLight::ALL.into_iter().enumerate() {
+        let camera = Camera { light, ..studio };
+        let uniform = camera.uniform(640, 480).unwrap();
+        assert_eq!(&uniform[..11], &default[..11]);
+        assert_eq!(uniform[11], i as f32);
+        assert_eq!(
+            camera
+                .aim(formwright_render::Inspection::Face, &Character::default())
+                .light,
+            light
+        );
+    }
+    assert_eq!(StudioLight::Studio.next(), StudioLight::Soft);
+    assert_eq!(StudioLight::Soft.next(), StudioLight::Raking);
+    assert_eq!(StudioLight::Raking.next(), StudioLight::Studio);
+}

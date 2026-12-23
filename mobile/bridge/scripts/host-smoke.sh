@@ -34,6 +34,7 @@ if [[ "$mode" == kotlin || "$mode" == both ]]; then
     -jar "$out/kotlin-smoke.jar" "$out"
 fi
 if [[ "$mode" == both ]]; then
+  for light in soft raking; do cmp "$out/swift-light-$light.camera" "$out/kotlin-light-$light.camera"; done
   for index in 1 2 3; do for ext in formwright glb; do cmp "$out/swift-face-preset-$index.$ext" "$out/kotlin-face-preset-$index.$ext"; done; done
   for index in 1 2 3; do
     for ext in formwright glb; do cmp "$out/swift-pose-preset-$index.$ext" "$out/kotlin-pose-preset-$index.$ext"; done

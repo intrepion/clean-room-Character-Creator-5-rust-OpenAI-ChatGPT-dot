@@ -41,14 +41,26 @@ fn rotate(p: vec3<f32>) -> vec3<f32> {
 }
 @fragment fn fs_main(v: VertexOutput) -> @location(0) vec4<f32> {
     let n = normalize(v.normal);
-    let key = normalize(vec3<f32>(-0.38,0.57,0.73));
+    var key = normalize(vec3<f32>(-0.38,0.57,0.73));
     let rim = normalize(vec3<f32>(0.65,0.40,-0.59));
-    let diffuse = 0.25 + 0.68*max(dot(n,key),0.)+0.12*max(dot(n,rim),0.);
+    var ambient = 0.25;
+    var keyStrength = 0.68;
+    var rimStrength = 0.12;
+    var specStrength = 0.20;
+    // The last existing camera uniform lane is session-only presentation.
+    if camera.center.w > 1.5 {
+        key = normalize(vec3<f32>(0.83,0.38,0.40));
+        ambient = 0.18; keyStrength = 0.75; rimStrength = 0.15; specStrength = 0.16;
+    } else if camera.center.w > 0.5 {
+        key = normalize(vec3<f32>(0.,0.25,1.));
+        ambient = 0.50; keyStrength = 0.43; rimStrength = 0.07; specStrength = 0.06;
+    }
+    let diffuse = ambient + keyStrength*max(dot(n,key),0.)+rimStrength*max(dot(n,rim),0.);
     // The key-light half vector is in presentation space. Use roughness
     // to control both highlight width and strength, not emissive color.
     let gloss = 1.0-v.color.w;
     let h = normalize(key+vec3<f32>(0.,0.,1.));
-    let spec = 0.20*gloss*gloss*pow(max(dot(n,h),0.),mix(8.,48.,gloss));
+    let spec = specStrength*gloss*gloss*pow(max(dot(n,h),0.),mix(8.,48.,gloss));
     let rgb = clamp(v.color.rgb*diffuse+vec3<f32>(spec),vec3<f32>(0.),vec3<f32>(1.));
     return vec4<f32>(rgb,1.);
 }

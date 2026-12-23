@@ -610,3 +610,30 @@ fn pose_preset_page_has_four_selectable_controls_and_fits_overlay() {
         assert!(!vertices.is_empty() && vertices.len() <= 160_000);
     }
 }
+
+#[test]
+fn lighting_button_cycles_label_without_exceeding_panel_budget() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    for size in [[1280, 900], [640, 480]] {
+        let layout = Layout::new(size).unwrap();
+        assert_eq!(
+            layout.command(layout.point(108., 714.)),
+            Some(Command::CycleLight)
+        );
+        let mut vertices = Vec::new();
+        build(layout, &s, Morph::Height, "READY", &mut vertices);
+        let first = vertices.clone();
+        for _ in 0..2 {
+            let before = vertices.clone();
+            s.apply(Action::CycleLight);
+            build(layout, &s, Morph::Height, "READY", &mut vertices);
+            assert_ne!(vertices, before);
+            assert_ne!(vertices, first);
+        }
+        s.apply(Action::CycleLight);
+        build(layout, &s, Morph::Height, "READY", &mut vertices);
+        assert_eq!(vertices, first);
+        assert!(vertices.len() <= 160_000);
+    }
+}

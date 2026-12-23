@@ -15,7 +15,7 @@ const poseRanges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-j
 let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
 let studio: BrowserStudio | undefined;
-let yaw=0,pitch=0,distance=3.4,inspection=0,orthographic=false;
+let yaw=0,pitch=0,distance=3.4,inspection=0,orthographic=false,light=0;
 let scheduled=false, pending=false, retry=0, recovering=false;
 let resizeObserver:ResizeObserver|undefined;
 let previous:string|null=null;
@@ -76,6 +76,7 @@ function schedule(){
     size();
     pending=false;
     try{
+      studio?.set_light(light);
       if(studio?.draw(model,yaw,pitch,distance,inspection,orthographic)){
         canvas.dataset.rendered='true';
         canvas.dataset.frame=String(Number(canvas.dataset.frame??0)+1);
@@ -323,6 +324,11 @@ async function main(){
   field('zoom-in').addEventListener('click',()=>zoom(-.25));
   field('zoom-out').addEventListener('click',()=>zoom(.25));
   const views=['reset-view','face-view','left-hand-view','right-hand-view','left-foot-view','right-foot-view','lower-body-view'];
+  field<HTMLSelectElement>('studio-light').addEventListener('change',e=>{
+    const next=Number((e.target as HTMLSelectElement).value);
+    if(next===light)return;
+    light=next;schedule();
+  });
   const angle=field<HTMLSelectElement>('view-angle');
   angle.addEventListener('change',()=>orient(angle.value));
   const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;angle.value='front';distance=[3.4,.95,.60,.60,.60,.60,1.9][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
