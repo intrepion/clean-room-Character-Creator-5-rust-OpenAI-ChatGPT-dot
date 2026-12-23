@@ -38,6 +38,7 @@ test('installed scope reloads offline, edits and exports without a network',asyn
   await devtools.detach();
   await page.locator('#morph-0').press('ArrowRight');
   await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
   const before=await downloaded(page,'#project');
   await context.setOffline(true);
   await page.reload();
@@ -62,6 +63,7 @@ test('valid project import is explicit and corrupt data never replaces the model
   await load(page);
   await page.locator('#morph-0').press('ArrowRight');
   await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
   const saved=await downloaded(page,'#project');
   await page.locator('#morph-0').press('ArrowRight');
   const dirty=await downloaded(page,'#project');
@@ -101,6 +103,7 @@ test('coherent worker update waits for old tabs and preserves unrelated caches a
   },{siblingCache});
   await page.locator('#morph-0').press('ArrowRight');
   await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
   const previous=await page.evaluate(()=>localStorage.getItem('formwright.project.v1'));
   const oldCache=await page.evaluate(async root=>(await caches.keys()).find(k=>k.startsWith('formwright-shell-v1:'+encodeURIComponent(root)+':')),root);
   expect(oldCache).toBeTruthy();
