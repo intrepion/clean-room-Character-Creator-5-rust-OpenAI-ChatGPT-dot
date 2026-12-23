@@ -28,6 +28,7 @@ int32_t fw_get(const FwModel *model, uint32_t kind, uint32_t index);
 int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
 /* Shape-only presets: 0 balanced, 1 longline, 2 broad, 3 compact. */
 int32_t fw_preset(FwModel *model, uint32_t index);
+int32_t fw_face_preset(FwModel *model, uint32_t index);
 /* Reference: 0 mark working model, 1 toggle preview, 2 query. Only kind 3 reflects reference. */
 int32_t fw_reference(FwModel *model, uint32_t operation);
 /* Face inspection target Y for displayed character (NaN for null). */

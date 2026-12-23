@@ -430,3 +430,27 @@ fn cage_export_with_selected_index_validates_handles_and_preserves_state() {
         fw_free(m);
     }
 }
+
+#[test]
+fn face_presets_validate_index_and_preserve_body_and_expression() {
+    use formwright_engine::FacePreset;
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_set(m, 0, 0, 500), 1);
+        assert_eq!(fw_set(m, 0, 16, 300), 1);
+        let before = bytes(fw_export(m, 0));
+        let working = Character::decode(&before).unwrap();
+        assert_eq!(fw_face_preset(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_face_preset(m, u32::MAX), -1);
+        for (index, preset) in FacePreset::ALL.into_iter().enumerate().skip(1) {
+            let mut expected = Editor::new(working.clone());
+            assert!(expected.apply_face_preset(preset));
+            assert_eq!(fw_face_preset(m, index as u32), 1);
+            assert_eq!(bytes(fw_export(m, 0)), expected.character().encode());
+            assert_eq!(fw_face_preset(m, index as u32), 0);
+            assert_eq!(fw_undo(m), 1);
+            assert_eq!(bytes(fw_export(m, 0)), before);
+        }
+        fw_free(m);
+    }
+}

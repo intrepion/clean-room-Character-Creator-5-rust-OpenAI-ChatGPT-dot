@@ -66,3 +66,13 @@ match across the panel and keyboard workflows. Renderer and desktop tests
 and desktop Clippy passed. No physical GPU or mobile app check is claimed.
 
 ![Native Face presets](evidence/native-face-presets.png)
+
+The mobile bridge exposes a bounded face-preset index through C ABI,
+Swift and Kotlin/JNI, independent of the original body preset index.
+All 15 Rust mobile tests and both host workflows passed, including
+invalid indices, preserved height and expression, and exact undo.
+Three new project and GLB pairs match byte-for-byte between Swift and
+Kotlin. All six GLBs independently validate; all 207 previous host
+artifacts remain byte-identical. ABI coverage is 163/163 lines and
+40/40 branches, preview 57/57 and 30/30. Native mobile menu integration
+and actual device runtime verification remain pending.
