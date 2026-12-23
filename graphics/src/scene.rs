@@ -218,17 +218,23 @@ fn vertex(mesh: &mut Mesh, p: [f32; 3], n: [f32; 3], uv: [f32; 2]) -> u32 {
     i
 }
 fn angle(side: usize) -> (f32, f32) {
-    if side == 0 || side == SIDES {
+    angle_with_sides(side, SIDES)
+}
+fn angle_with_sides(side: usize, sides: usize) -> (f32, f32) {
+    if side == 0 || side == sides {
         (0.0, 1.0)
     } else {
-        (TAU * side as f32 / SIDES as f32).sin_cos()
+        (TAU * side as f32 / sides as f32).sin_cos()
     }
 }
 // A band on the globe. Adjacent material regions meet at exact positions;
 // polar caps are triangle fans, not degenerate latitude rings.
 fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
+    globe_band_sides(center, first, last, steps, SIDES)
+}
+fn globe_band_sides(center: [f32; 3], first: f32, last: f32, steps: usize, sides: usize) -> Mesh {
     let mut mesh = empty();
-    let stride = SIDES + 1;
+    let stride = sides + 1;
     let start = usize::from(first == 0.0);
     let end = steps - usize::from(last == PI);
     let north = if first == 0.0 {
@@ -251,21 +257,21 @@ fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
             first + (last - first) * i as f32 / steps as f32
         };
         let (s, c) = t.sin_cos();
-        for j in 0..=SIDES {
-            let (v, u) = angle(j);
+        for j in 0..=sides {
+            let (v, u) = angle_with_sides(j, sides);
             let n = [s * u, s * v, c];
             let p = add(center, n.map(|a| a * RADIUS));
-            vertex(&mut mesh, p, n, [j as f32 / SIDES as f32, t / PI]);
+            vertex(&mut mesh, p, n, [j as f32 / sides as f32, t / PI]);
         }
     }
     if let Some(pole) = north {
-        for j in 0..SIDES as u32 {
+        for j in 0..sides as u32 {
             mesh.indices
                 .extend([pole, ring_start + j, ring_start + j + 1]);
         }
     }
     for i in 0..end - start {
-        for j in 0..SIDES {
+        for j in 0..sides {
             let a = ring_start + (i * stride + j) as u32;
             let b = a + 1;
             let c = a + stride as u32;
@@ -281,7 +287,7 @@ fn globe_band(center: [f32; 3], first: f32, last: f32, steps: usize) -> Mesh {
             [0.5, 1.],
         );
         let base = ring_start + ((end - start) * stride) as u32;
-        for j in 0..SIDES as u32 {
+        for j in 0..sides as u32 {
             mesh.indices.extend([base + j, pole, base + j + 1]);
         }
     }
@@ -598,6 +604,87 @@ fn mouth_opening(skin: Mesh, character: &Character) -> Mesh {
         .collect();
     clip_front_openings(&skin, &signed)
 }
+// A compact authored rounded crown: scale a closed original UV globe and
+// square the incisor silhouette gently. The transformed implicit gradient
+// supplies unit normals, including at the pole and zero coordinates.
+fn oral_shape(center: [f32; 3], radii: [f32; 3], exponent: f32) -> Mesh {
+    let mut mesh = globe_band_sides([0.; 3], 0., PI, 6, 16);
+    for (p, n) in mesh.positions.iter_mut().zip(&mut mesh.normals) {
+        let q = p.map(|v| (v / RADIUS).clamp(-1., 1.));
+        let exponents = [exponent, exponent, 1.];
+        *p = std::array::from_fn(|i| {
+            center[i] + radii[i] * q[i].signum() * q[i].abs().powf(exponents[i])
+        });
+        *n = unit(std::array::from_fn(|i| {
+            q[i].signum() * q[i].abs().powf(2. - exponents[i]) / (exponents[i] * radii[i])
+        }));
+    }
+    mesh
+}
+fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
+    let height = 1. + 0.10 * morph(character, Morph::Height);
+    let y = body_y(character, vertical_position(character, 1.596));
+    let width = mouth_width(character);
+    let gap = mouth_gap(character, height, 0.);
+    let patch = face_patch(skin, 0., y, width + 0.003, 0.014 + gap);
+    let mut upper = part("Upper teeth", [0.79, 0.73, 0.61], 0.36);
+    let mut lower = part("Lower teeth", [0.75, 0.69, 0.58], 0.41);
+    let mut tongue = part("Tongue", [0.31, 0.075, 0.10], 0.58);
+    // Six anterior crowns on each jaw. The root is deliberately inside
+    // the uncut head surface; only the skin aperture reveals them.
+    for sign in [-1., 1.] {
+        for (index, (u, crown_width, crown_height)) in [
+            (0.125, 0.120, 0.0037),
+            (0.375, 0.116, 0.0032),
+            (0.625, 0.105, 0.0036),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let u = sign * u;
+            let x = u * width;
+            let top = mouth_line(character, y, height, u);
+            let open = mouth_gap(character, height, u);
+            let upper_y = top - 0.0024 * height;
+            let lower_y = top - open + 0.0028 * height;
+            let upper_z = front_sample(&patch, x, upper_y)?.0 - 0.0030;
+            let lower_z = front_sample(&patch, x, lower_y)?.0 - 0.0037;
+            let crown_exponent = if index == 2 { 0.9 } else { 0.58 };
+            append(
+                &mut upper.mesh,
+                oral_shape(
+                    [x, upper_y, upper_z],
+                    [width * crown_width, height * crown_height, 0.0015],
+                    crown_exponent,
+                ),
+            );
+            append(
+                &mut lower.mesh,
+                oral_shape(
+                    [x, lower_y, lower_z],
+                    [
+                        width * crown_width * 0.90,
+                        height * crown_height * 0.75,
+                        0.00135,
+                    ],
+                    crown_exponent,
+                ),
+            );
+        }
+    }
+    let ty = y - gap + (gap * 0.44).min(0.007) * height;
+    let tz = front_sample(&patch, 0., ty)?.0 - 0.0048;
+    append(
+        &mut tongue.mesh,
+        oral_shape(
+            [0., ty, tz],
+            [width * 0.55, (gap * 0.23).clamp(0.0001, 0.0038), 0.0012],
+            1.,
+        ),
+    );
+    Some([upper, lower, tongue])
+}
+
 fn face_landmarks(
     skin: &Mesh,
     character: &Character,
@@ -975,6 +1062,11 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         append(&mut lids.mesh, lid);
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
+    let oral = if morph(character, Morph::JawOpening) > 0. {
+        Some(oral_anatomy(&skin, character)?)
+    } else {
+        None
+    };
     let hair = crate::hair::hair_part(&skin, character);
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
     let skin = mouth_opening(eye_openings(&skin, distance, y, opening), character);
@@ -1002,6 +1094,9 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     parts.push(lashes);
     parts.push(plates);
     parts.push(toe_plates);
+    if let Some(oral) = oral {
+        parts.extend(oral);
+    }
     Some((Scene { parts }, guides))
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
@@ -1273,7 +1368,7 @@ mod tests {
                 ))
                 .unwrap();
             let scene = character_scene(editor.character()).unwrap();
-            assert_eq!(scene.parts.len(), 14);
+            assert_eq!(scene.parts.len(), if value > 0 { 17 } else { 14 });
             assert_eq!(
                 scene.parts[7].material.name,
                 if value > 0 {

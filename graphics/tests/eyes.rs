@@ -1288,3 +1288,127 @@ fn open_mouth_lips_cover_the_clipped_aperture_rim() {
         }
     }
 }
+
+#[test]
+fn opened_mouth_has_recessed_individual_dental_rows_and_tongue() {
+    let mut editor = Editor::default();
+    for opening in [0, -1000, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::JawOpening, opening))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let names = ["Upper teeth", "Lower teeth", "Tongue"];
+        if opening <= 0 {
+            assert!(
+                scene
+                    .parts
+                    .iter()
+                    .all(|p| !names.contains(&p.material.name))
+            );
+            continue;
+        }
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let original_skin = formwright_geometry::standing_body(editor.character());
+        let lining = &part(&scene.parts, "Mouth interior").mesh;
+        for (name, x, y) in [
+            ("Upper teeth", -0.0035, 1.593),
+            ("Upper teeth", 0.0035, 1.593),
+            ("Lower teeth", -0.0035, 1.582),
+            ("Lower teeth", 0.0035, 1.582),
+            ("Tongue", 0., 1.586),
+        ] {
+            let mesh = &part(&scene.parts, name).mesh;
+            let z = front_z(mesh, x, y);
+            let back = front_z(lining, x, y);
+            let exterior = front_z(&original_skin, x, y);
+            assert!(front_z(skin, x, y) < 0., "test ray not in aperture");
+            assert!(
+                z > back + 0.0002 && z < exterior - 0.0002,
+                "{name}: oral surface depth {z} not inside {back}..{exterior}"
+            );
+            assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
+            assert!(
+                mesh.indices
+                    .iter()
+                    .all(|&i| (i as usize) < mesh.positions.len())
+            );
+        }
+        // The incisors on either side are distinct shapes: the center
+        // separation must show the darker interior, not a white slab.
+        for (name, y) in [("Upper teeth", 1.593), ("Lower teeth", 1.582)] {
+            let mesh = &part(&scene.parts, name).mesh;
+            assert!(front_z(mesh, 0., y).is_infinite());
+        }
+    }
+}
+
+#[test]
+fn dental_crowns_and_tongue_are_closed_and_follow_head_pose() {
+    use formwright_engine::Joint;
+    use std::collections::BTreeMap;
+    for amount in [1, 500, 1000] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetMorph(Morph::JawOpening, amount))
+            .unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::MouthWidth, -1000))
+            .unwrap();
+        editor.apply(Command::SetMorph(Morph::Smile, 1000)).unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::Height, -1000))
+            .unwrap();
+        let bind = character_scene(editor.character()).unwrap();
+        editor
+            .apply(Command::SetJoint(Joint::HeadYaw, 300))
+            .unwrap();
+        let posed = character_scene(editor.character()).unwrap();
+        for (name, count) in [("Upper teeth", 6), ("Lower teeth", 6), ("Tongue", 1)] {
+            let mesh = &part(&bind.parts, name).mesh;
+            let other = &part(&posed.parts, name).mesh;
+            assert_eq!(mesh.indices, other.indices);
+            assert_ne!(mesh.positions, other.positions);
+            assert_eq!(mesh.positions.len(), count * 87);
+            assert_eq!(mesh.indices.len(), count * 480);
+            assert_eq!(mesh.positions.len(), mesh.normals.len());
+            assert_eq!(mesh.positions.len(), mesh.uvs.len());
+            assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
+            assert!(other.positions.iter().flatten().all(|v| v.is_finite()));
+            assert!(
+                mesh.normals.iter().chain(&other.normals).all(|n| (n
+                    .iter()
+                    .map(|v| v * v)
+                    .sum::<f32>()
+                    - 1.)
+                    .abs()
+                    < 1e-3)
+            );
+            // Weld the intentional UV seam and count the independent
+            // sphere-topology crowns, with paired directed edges.
+            let mut positions = BTreeMap::new();
+            let mut edges = BTreeMap::<(usize, usize), (usize, i32)>::new();
+            let ids: Vec<_> = mesh
+                .positions
+                .iter()
+                .map(|p| {
+                    let n = positions.len();
+                    *positions.entry(p.map(f32::to_bits)).or_insert(n)
+                })
+                .collect();
+            for tri in mesh.indices.as_chunks::<3>().0 {
+                let [a, b, c] = tri.map(|i| ids[i as usize]);
+                assert!(a != b && b != c && c != a);
+                for (a, b) in [(a, b), (b, c), (c, a)] {
+                    let e = edges.entry((a.min(b), a.max(b))).or_default();
+                    e.0 += 1;
+                    e.1 += if a < b { 1 } else { -1 };
+                }
+            }
+            assert!(edges.values().all(|v| *v == (2, 0)));
+            assert_eq!(
+                positions.len() as i64 - edges.len() as i64 + (mesh.indices.len() / 3) as i64,
+                2 * count as i64
+            );
+        }
+    }
+}
