@@ -139,7 +139,15 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
-    let features = philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
+    // A softly recessed nasion separates the forehead from the nasal
+    // bridge. Limit to the central root so the paired orbital rims,
+    // nasal tip and expression attachments retain their authored shape.
+    let nasion = if (1.666..=1.697).contains(&y) {
+        -0.0048 * g(x, 0., 0.011) * g(y, 1.6815, 0.0075)
+    } else {
+        0.
+    };
+    let features = nasion+philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
