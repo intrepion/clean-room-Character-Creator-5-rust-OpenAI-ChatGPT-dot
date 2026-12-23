@@ -26,7 +26,26 @@ pub enum Action {
     FrameHand(bool),
     FrameFoot(bool),
     ToggleProjection,
+    CycleAngle,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ViewAngle {
+    Front,
+    Left,
+    Back,
+    Right,
+}
+impl ViewAngle {
+    fn yaw(self) -> f32 {
+        match self {
+            Self::Front => 0.,
+            Self::Left => std::f32::consts::FRAC_PI_2,
+            Self::Back => std::f32::consts::PI,
+            Self::Right => 3. * std::f32::consts::FRAC_PI_2,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Change {
     pub redraw: bool,
@@ -65,6 +84,19 @@ impl Session {
     }
     pub fn camera(&self) -> Camera {
         self.camera.aim(self.inspection, self.display_character())
+    }
+    pub fn view_angle(&self) -> Option<ViewAngle> {
+        if self.camera.pitch != 0. {
+            return None;
+        }
+        [
+            ViewAngle::Front,
+            ViewAngle::Left,
+            ViewAngle::Back,
+            ViewAngle::Right,
+        ]
+        .into_iter()
+        .find(|angle| self.camera.yaw == angle.yaw())
     }
     pub fn orthographic(&self) -> bool {
         self.camera.orthographic
@@ -158,6 +190,20 @@ impl Session {
                 } else {
                     Inspection::RightFoot
                 });
+            }
+            Action::CycleAngle => {
+                let angle = match self.view_angle() {
+                    Some(ViewAngle::Front) => ViewAngle::Left,
+                    Some(ViewAngle::Left) => ViewAngle::Back,
+                    Some(ViewAngle::Back) => ViewAngle::Right,
+                    Some(ViewAngle::Right) | None => ViewAngle::Front,
+                };
+                self.camera.yaw = angle.yaw();
+                self.camera.pitch = 0.;
+                return Change {
+                    redraw: true,
+                    geometry: false,
+                };
             }
             Action::ToggleProjection => {
                 self.camera.orthographic = !self.camera.orthographic;
