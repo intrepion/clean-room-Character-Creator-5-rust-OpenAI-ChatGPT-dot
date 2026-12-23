@@ -3,7 +3,7 @@ use formwright_desktop::{
     Action, Session, ViewAngle,
     panel::{self, Command as PanelCommand, Layout},
 };
-use formwright_engine::{Appearance, Joint, Morph};
+use formwright_engine::{Appearance, FacePreset, Joint, Morph};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
 use std::{path::PathBuf, sync::Arc};
@@ -418,6 +418,7 @@ impl App {
             PanelCommand::AdjustJoint(j, n) => self.action(Action::AdjustJoint(j, n)),
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
             PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
+            PanelCommand::FacePreset(preset) => self.action(Action::FacePreset(preset)),
             PanelCommand::MarkReference => self.action(Action::MarkReference),
             PanelCommand::ToggleComparison => self.action(Action::ToggleComparison),
             PanelCommand::Undo => self.action(Action::Undo),
@@ -489,6 +490,17 @@ impl App {
                         150
                     },
                 )
+            }
+            Key::Character(c)
+                if self.shape_group == panel::ShapeGroup::Face
+                    && matches!(c.to_ascii_lowercase().as_str(), "q" | "w" | "e" | "r") =>
+            {
+                Action::FacePreset(match c.to_ascii_lowercase().as_str() {
+                    "q" => FacePreset::Neutral,
+                    "w" => FacePreset::Soft,
+                    "e" => FacePreset::Angular,
+                    _ => FacePreset::Narrow,
+                })
             }
             Key::Character(c) if c.eq_ignore_ascii_case("g") => {
                 self.cycle_shape_group();

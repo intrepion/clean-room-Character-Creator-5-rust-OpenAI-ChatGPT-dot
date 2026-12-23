@@ -1,7 +1,7 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::{Session, ViewAngle};
-use formwright_engine::{Appearance, Joint, Morph, ProportionPreset, ShapeRegion};
+use formwright_engine::{Appearance, FacePreset, Joint, Morph, ProportionPreset, ShapeRegion};
 
 const W: f32 = 224.;
 const H: f32 = 760.;
@@ -74,6 +74,7 @@ pub enum Command {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    FacePreset(FacePreset),
     MarkReference,
     ToggleComparison,
     Undo,
@@ -150,11 +151,13 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(8., 742., 64., 16.), Command::MarkReference);
     f(Rect::new(76., 742., 64., 16.), Command::CycleAngle);
     f(Rect::new(144., 742., 72., 16.), Command::ToggleComparison);
-    for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
-        f(
-            Rect::new(8. + 53. * i as f32, 36., 49., 16.),
-            Command::Preset(preset),
-        );
+    for i in 0..4 {
+        let command = if shape_group == ShapeGroup::Face {
+            Command::FacePreset(FacePreset::ALL[i])
+        } else {
+            Command::Preset(ProportionPreset::ALL[i])
+        };
+        f(Rect::new(8. + 53. * i as f32, 36., 49., 16.), command);
     }
     let pitch = shape_row_pitch(shape_group.visible().count());
     for (i, m) in shape_group.visible().enumerate() {
@@ -619,6 +622,19 @@ pub fn build(
                         ProportionPreset::Longline => "TALL",
                         ProportionPreset::Broad => "BROAD",
                         ProportionPreset::Compact => "COMPACT",
+                    },
+                    1.,
+                    TEXT,
+                    7,
+                ),
+                Command::FacePreset(preset) => c.text(
+                    r.x + 3.,
+                    r.y + 4.,
+                    match preset {
+                        FacePreset::Neutral => "NEUT/Q",
+                        FacePreset::Soft => "SOFT/W",
+                        FacePreset::Angular => "ANG/E",
+                        FacePreset::Narrow => "NAR/R",
                     },
                     1.,
                     TEXT,

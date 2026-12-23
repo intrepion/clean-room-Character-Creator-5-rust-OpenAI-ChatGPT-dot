@@ -564,3 +564,25 @@ fn lower_body_header_is_disjoint_and_highlights_only_when_selected() {
     build(layout, &s, Morph::Height, "READY", &mut vertices);
     assert_eq!(body, vertices);
 }
+
+#[test]
+fn face_group_header_selects_face_presets_without_moving_body_buttons() {
+    use formwright_desktop::panel::ShapeGroup;
+    use formwright_engine::FacePreset;
+    for size in [[1280, 900], [700, 600], [300, 250]] {
+        for group in [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face] {
+            let layout = Layout::new(size).unwrap().with_shape_group(group);
+            for i in 0..4 {
+                let expected = if group == ShapeGroup::Face {
+                    Command::FacePreset(FacePreset::ALL[i])
+                } else {
+                    Command::Preset(ProportionPreset::ALL[i])
+                };
+                assert_eq!(
+                    layout.command(layout.point(30. + 53. * i as f32, 44.)),
+                    Some(expected)
+                );
+            }
+        }
+    }
+}
