@@ -114,6 +114,17 @@ pub unsafe extern "C" fn fw_reference(model: *mut Model, operation: u32) -> i32 
 }
 
 /// # Safety
+/// Null or a live model, with no concurrent access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_face_view_target(model: *const Model) -> f32 {
+    // SAFETY: serialized caller keeps the live model owned throughout.
+    let Some(model) = (unsafe { model.as_ref() }) else {
+        return f32::NAN;
+    };
+    formwright_geometry::face_view_target(model.0.display_character())
+}
+
+/// # Safety
 /// Null or a live model with exclusive access. 0 mirrors, 1 resets.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_pose_tool(model: *mut Model, operation: u32) -> i32 {

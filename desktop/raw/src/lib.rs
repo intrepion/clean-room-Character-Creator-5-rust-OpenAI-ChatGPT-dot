@@ -21,6 +21,7 @@ pub enum Action {
     Redo,
     Orbit(f32, f32),
     Zoom(f32),
+    FrameFace(bool),
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Change {
@@ -32,6 +33,7 @@ pub struct Session {
     saved: Character,
     source: Option<PathBuf>,
     camera: Camera,
+    face_view: bool,
 }
 impl Default for Session {
     fn default() -> Self {
@@ -45,6 +47,7 @@ impl Session {
             saved: Character::default(),
             source: None,
             camera: Camera::default(),
+            face_view: false,
         }
     }
     pub fn character(&self) -> &Character {
@@ -57,7 +60,17 @@ impl Session {
         self.editor.is_comparing()
     }
     pub fn camera(&self) -> Camera {
-        self.camera
+        Camera {
+            target_y: if self.face_view {
+                formwright_geometry::face_view_target(self.display_character())
+            } else {
+                0.90
+            },
+            ..self.camera
+        }
+    }
+    pub fn face_view(&self) -> bool {
+        self.face_view
     }
     pub fn dirty(&self) -> bool {
         self.character() != &self.saved
@@ -115,6 +128,18 @@ impl Session {
                 self.camera.pitch = (self.camera.pitch + pitch).clamp(-1.45, 1.45);
                 return Change {
                     redraw: previous != (self.camera.yaw, self.camera.pitch),
+                    geometry: false,
+                };
+            }
+            Action::FrameFace(face) => {
+                let before = self.camera();
+                self.face_view = face;
+                self.camera = Camera {
+                    distance: if face { 0.95 } else { 3.4 },
+                    ..Camera::default()
+                };
+                return Change {
+                    redraw: before != self.camera(),
                     geometry: false,
                 };
             }

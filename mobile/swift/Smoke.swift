@@ -37,6 +37,13 @@ import Foundation
         let initial = studio.preview.data
         let revision = studio.revision
         let camera = studio.uniforms(width:384,height:384)!
+        let neutralProject=studio.save()
+        studio.frameFace(true)
+        let faceCamera=studio.uniforms(width:384,height:384)!
+        precondition(faceCamera[4]==0.95 && faceCamera[5]>1.6 && studio.revision==revision)
+        precondition(studio.save()==neutralProject && studio.preview.data==initial)
+        studio.frameFace(false)
+        precondition(studio.uniforms(width:384,height:384)! == camera)
         studio.orbit(horizontal:0.8,vertical:0)
         studio.zoom(factor:1.2)
         precondition(studio.revision == revision && studio.preview.data == initial)

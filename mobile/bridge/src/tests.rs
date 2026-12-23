@@ -279,3 +279,23 @@ fn pose_tools_are_bounded_and_undo_as_one_edit() {
         fw_free(m);
     }
 }
+
+#[test]
+fn face_view_target_reads_displayed_character_without_editing() {
+    unsafe {
+        assert!(fw_face_view_target(ptr::null()).is_nan());
+        let model = fw_new();
+        let initial = fw_face_view_target(model);
+        assert!((initial - 1.65).abs() < 0.01);
+        assert_eq!(fw_reference(model, 0), 0);
+        assert_eq!(fw_set(model, 0, 0, 1000), 1);
+        let taller = fw_face_view_target(model);
+        assert!(taller > initial + 0.1);
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_face_view_target(model), initial);
+        assert_eq!(fw_get(model, 0, 0), 1000);
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_face_view_target(model), taller);
+        fw_free(model);
+    }
+}

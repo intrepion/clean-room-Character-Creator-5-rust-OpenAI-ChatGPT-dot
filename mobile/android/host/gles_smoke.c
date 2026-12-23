@@ -34,12 +34,12 @@ static void write_ppm(const char *path,const unsigned char *pixels){
         assert(fwrite(pixels+((size_t)y*W+x)*4,1,3,f)==3);
     assert(fclose(f)==0);
 }
-static void render(GLuint prog,GLsizei count,float yaw,float distance,unsigned char *pixels){
+static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,unsigned char *pixels){
     glViewport(0,0,W,H);
     glClearColor(.143f,.168f,.209f,1.0f);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glUseProgram(prog);
     glUniform4f(glGetUniformLocation(prog,"rotation"),sinf(yaw),cosf(yaw),0,1);
-    glUniform4f(glGetUniformLocation(prog,"view"),distance,.9f,(float)W/H,2.4142137f);
+    glUniform4f(glGetUniformLocation(prog,"view"),distance,target_y,(float)W/H,2.4142137f);
     glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0);
     glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     assert(glGetError()==GL_NO_ERROR);
@@ -58,7 +58,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW01",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -90,9 +90,9 @@ int main(int argc,char **argv){
     free(packet);glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glFrontFace(GL_CCW);
     unsigned char *front=malloc(W*H*4),*orbit=malloc(W*H*4),*again=malloc(W*H*4);
     assert(front&&orbit&&again);
-    render(prog,(GLsizei)indices,0,3.4f,front);
-    render(prog,(GLsizei)indices,.8f,2.8f,orbit);
-    render(prog,(GLsizei)indices,0,3.4f,again);
+    render(prog,(GLsizei)indices,0,3.4f,.9f,front);
+    render(prog,(GLsizei)indices,.8f,2.8f,.9f,orbit);
+    render(prog,(GLsizei)indices,0,3.4f,.9f,again);
     size_t a=foreground(front),b=foreground(orbit),delta=changed(front,orbit);
     printf("front foreground=%zu orbit foreground=%zu changed=%zu repeat=%zu\n",a,b,delta,changed(front,again));
     if (a<=1000 || b<=1000 || delta<=1000 || changed(front,again)!=0) {
@@ -101,6 +101,17 @@ int main(int argc,char **argv){
         return 1;
     }
     write_ppm(argv[4],front);write_ppm(argv[5],orbit);
+    if(argc==8){
+        float distance,target;FILE *f=fopen(argv[6],"r");assert(f);
+        assert(fscanf(f,"%f %f",&distance,&target)==2);fclose(f);
+        assert(isfinite(distance)&&distance>=.18f&&distance<=8.f&&isfinite(target)&&target>=-.2f&&target<=2.2f);
+        render(prog,(GLsizei)indices,0,distance,target,again);
+        assert(foreground(again)>a && changed(front,again)>1000);
+        write_ppm(argv[7],again);
+        render(prog,(GLsizei)indices,0,3.4f,.9f,again);
+        assert(changed(front,again)==0);
+        puts("Face framing: changed foreground with same vertex buffers; exact body reset");
+    }
     free(front);free(orbit);free(again);
     glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteProgram(prog);
     assert(eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT));

@@ -30,6 +30,9 @@ JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_compare(JNIEnv *env, jobj
     (void)env; (void)self;
     return fw_reference(model(handle), (uint32_t)operation);
 }
+JNIEXPORT jfloat JNICALL Java_org_formwright_NativeModel_faceTarget(JNIEnv *env,jobject self,jlong handle){
+    (void)env; (void)self; return fw_face_view_target(model(handle));
+}
 JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_poseEdit(JNIEnv *env,jobject self,jlong handle,jint operation){
     (void)env; (void)self;
     return fw_pose_tool(model(handle),(uint32_t)operation);

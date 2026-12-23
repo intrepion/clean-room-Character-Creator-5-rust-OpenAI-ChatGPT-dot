@@ -4,7 +4,7 @@ use formwright_geometry::Scene;
 mod gpu;
 pub use gpu::{Frame, Renderer, Uploaded};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Camera {
     pub yaw: f32,
     pub pitch: f32,

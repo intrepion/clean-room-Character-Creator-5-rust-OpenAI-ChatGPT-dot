@@ -12,6 +12,8 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(layout.viewport_width() < size[0]);
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
+        assert_eq!(cmd(160., 20.), Some(Command::FrameFace(false)));
+        assert_eq!(cmd(200., 20.), Some(Command::FrameFace(true)));
         assert_eq!(cmd(40., 750.), Some(Command::MarkReference));
         assert_eq!(cmd(150., 750.), Some(Command::ToggleComparison));
         for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
