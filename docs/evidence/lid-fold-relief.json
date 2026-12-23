@@ -1,0 +1,20 @@
+[
+  {
+    "angle": 0,
+    "silhouette_equal": true,
+    "changed_pixels": 6140,
+    "max_channel": 12
+  },
+  {
+    "angle": 25,
+    "silhouette_equal": true,
+    "changed_pixels": 2121,
+    "max_channel": 10
+  },
+  {
+    "angle": 45,
+    "silhouette_equal": true,
+    "changed_pixels": 2910,
+    "max_channel": 11
+  }
+]
