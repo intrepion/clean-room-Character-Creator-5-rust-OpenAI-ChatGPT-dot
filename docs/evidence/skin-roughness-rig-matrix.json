@@ -1,0 +1,806 @@
+{
+  "rigged": [
+    {
+      "fixture": "expression-closed",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-neutral.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-narrow.glb",
+      "samples": 114618,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-0.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-1.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-2.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-3.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-4.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-5.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-6.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-7.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-0-left-750.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-1-right-450.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-2-left-750.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-0-left-300-950.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-1-right-0-950.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-2-right-300-600.glb",
+      "samples": 115044,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-neutral.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-narrow.glb",
+      "samples": 114618,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-angular.glb",
+      "samples": 114674,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-narrow.glb",
+      "samples": 114636,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-neutral.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-soft.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-0.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-1.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-2.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-3.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-4.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-5.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-6.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-7.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-left-450.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-left-750.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-right-450.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-right-750.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-left-450.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-left-750.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-right-450.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-right-750.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-left-450.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-left-750.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-right-450.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-right-750.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-0-600.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-0-950.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-300-600.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-300-950.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-0-600.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-0-950.glb",
+      "samples": 114634,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-300-600.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-300-950.glb",
+      "samples": 114652,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-0-600.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-0-950.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-300-600.glb",
+      "samples": 114562,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-300-950.glb",
+      "samples": 114562,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-0-600.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-0-950.glb",
+      "samples": 114544,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-300-600.glb",
+      "samples": 114562,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-300-950.glb",
+      "samples": 114562,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-0-600.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-0-950.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-300-600.glb",
+      "samples": 115044,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-300-950.glb",
+      "samples": 115044,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-0-600.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-0-950.glb",
+      "samples": 115026,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-300-600.glb",
+      "samples": 115044,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-300-950.glb",
+      "samples": 115044,
+      "min_linear_roughness": 0.576470588235294,
+      "max_linear_roughness": 0.6823529411764707,
+      "png_bytes": 300129,
+      "all_original_geometry_and_texture_bytes_exact": true
+    }
+  ],
+  "visual": {
+    "static": [
+      {
+        "view": "body front",
+        "pixels": 18880,
+        "max_channel": 3,
+        "mean_channel": 0.00792725988700565,
+        "p99_channel": 0.0,
+        "changed_pixels": 328
+      },
+      {
+        "view": "head 35\u00b0",
+        "pixels": 106556,
+        "max_channel": 5,
+        "mean_channel": 0.098098652351815,
+        "p99_channel": 2.0,
+        "changed_pixels": 14054
+      }
+    ],
+    "dark": [
+      {
+        "view": "body front",
+        "pixels": 18880,
+        "max_channel": 6,
+        "mean_channel": 0.02009180790960452,
+        "p99_channel": 1.0,
+        "changed_pixels": 702
+      },
+      {
+        "view": "head 35\u00b0",
+        "pixels": 106556,
+        "max_channel": 11,
+        "mean_channel": 0.23093021509816433,
+        "p99_channel": 5.0,
+        "changed_pixels": 24959
+      }
+    ],
+    "posed": [
+      {
+        "view": "posed front",
+        "pixels": 18544,
+        "max_channel": 3,
+        "mean_channel": 0.008610152430255967,
+        "p99_channel": 0.0,
+        "changed_pixels": 342
+      },
+      {
+        "view": "posed back",
+        "pixels": 17836,
+        "max_channel": 1,
+        "mean_channel": 0.0042797338715706065,
+        "p99_channel": 0.0,
+        "changed_pixels": 219
+      }
+    ],
+    "expression": [
+      {
+        "view": "body front",
+        "pixels": 18676,
+        "max_channel": 3,
+        "mean_channel": 0.0075319483115585065,
+        "p99_channel": 0.0,
+        "changed_pixels": 303
+      },
+      {
+        "view": "head 35\u00b0",
+        "pixels": 106557,
+        "max_channel": 5,
+        "mean_channel": 0.09812275746001357,
+        "p99_channel": 2.0,
+        "changed_pixels": 14062
+      }
+    ]
+  }
+}
