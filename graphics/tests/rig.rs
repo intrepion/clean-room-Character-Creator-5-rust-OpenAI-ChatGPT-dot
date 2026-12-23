@@ -448,3 +448,56 @@ fn lower_body_inspection_tracks_hips_and_both_posed_foot_targets() {
     assert!((posed[1] - reflected[1]).abs() < 1e-6);
     assert!((posed[2] - reflected[2]).abs() < 1e-6);
 }
+
+#[test]
+fn editable_rest_cage_morph_export_is_opt_in_and_preserves_working_state() {
+    use formwright_engine::Morph;
+    use formwright_geometry::{body_glb, body_morph_glb, rigged_character_glb};
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::JawWidth, 350)).unwrap();
+    e.apply(Command::SetJoint(Joint::LeftElbowBend, 450))
+        .unwrap();
+    let prior = e.character().encode();
+    let ordinary = body_glb(e.character());
+    let rigged = rigged_character_glb(e.character()).unwrap();
+    let bytes = body_morph_glb(e.character(), Morph::JawWidth).unwrap();
+    let n = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let json = std::str::from_utf8(&bytes[20..20 + n]).unwrap();
+    assert!(json.contains(r#""weights":[0,0]"#));
+    assert!(json.contains(r#""targetNames":["JawWidth Minimum","JawWidth Maximum"]"#));
+    assert!(json.contains(r#""targets":["#));
+    assert!(!json.contains(r#""skins":"#));
+    assert!(json.contains("Original editable rest cage"));
+    assert_eq!(e.character().encode(), prior);
+    assert_eq!(body_glb(e.character()), ordinary);
+    assert_eq!(rigged_character_glb(e.character()).unwrap(), rigged);
+    assert_eq!(
+        body_morph_glb(e.character(), Morph::JawWidth).unwrap(),
+        bytes
+    );
+    e.apply(Command::SetJoint(Joint::LeftElbowBend, 0)).unwrap();
+    assert_eq!(
+        body_morph_glb(e.character(), Morph::JawWidth).unwrap(),
+        bytes
+    );
+}
+
+#[test]
+fn every_authored_shape_field_has_a_stable_rest_cage_pair() {
+    use formwright_engine::Morph;
+    use formwright_geometry::body_morph_glb;
+    for field in Morph::ALL {
+        let mut e = Editor::default();
+        e.apply(Command::SetMorph(Morph::Height, 300)).unwrap();
+        e.apply(Command::SetMorph(Morph::HeadWidth, -250)).unwrap();
+        e.apply(Command::SetMorph(field, 1000)).unwrap();
+        // At the positive endpoint one of the two exported deltas is zero.
+        let bytes = body_morph_glb(e.character(), field).expect("stable fixed topology");
+        let n = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json = std::str::from_utf8(&bytes[20..20 + n]).unwrap();
+        assert!(json.contains(&format!(
+            r#""targetNames":["{field:?} Minimum","{field:?} Maximum"]"#
+        )));
+        assert!(json.contains(r#""weights":[0,0]"#));
+    }
+}
