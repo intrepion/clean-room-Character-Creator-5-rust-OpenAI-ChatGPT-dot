@@ -1,0 +1,1 @@
+fixture=tank fingerprint=8a770c991c16c161 vertices=22856 triangles=43050 static_bytes=1323880 rigged_bytes=1882320

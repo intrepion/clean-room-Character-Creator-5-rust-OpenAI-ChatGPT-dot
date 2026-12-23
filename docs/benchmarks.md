@@ -311,3 +311,24 @@ Three alternating serial uninstrumented release runs from 39661cb against the fi
 | hands / rigged_glb | 5.037 / 5.186 | 5.124 / 5.243 | +1.7% |
 
 [Raw measurements](evidence/tank-armhole-benchmark/) preserve exact fixture fingerprints, counts and process data.
+
+## Shoulder socket relaxation
+
+Three alternating serial uninstrumented release runs from a075a66 against the localized four-pass shoulder relaxation, including the separate tank fixture.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| tank / scene | 3.821 / 3.874 | 3.930 / 3.984 | +2.9% |
+| tank / static_glb | 4.474 / 4.552 | 4.575 / 4.670 | +2.3% |
+| tank / rigged_glb | 5.086 / 5.192 | 5.142 / 5.237 | +1.1% |
+| neutral / scene | 3.812 / 3.881 | 3.948 / 4.027 | +3.6% |
+| neutral / static_glb | 4.454 / 4.560 | 4.539 / 4.635 | +1.9% |
+| neutral / rigged_glb | 5.155 / 5.245 | 5.251 / 5.368 | +1.9% |
+| common / scene | 4.882 / 4.946 | 4.975 / 5.019 | +1.9% |
+| common / static_glb | 5.648 / 5.728 | 5.746 / 5.814 | +1.7% |
+| common / rigged_glb | 5.170 / 5.256 | 5.257 / 5.329 | +1.7% |
+| hands / scene | 4.882 / 4.940 | 4.979 / 5.031 | +2.0% |
+| hands / static_glb | 5.630 / 5.707 | 5.731 / 5.807 | +1.8% |
+| hands / rigged_glb | 5.194 / 5.278 | 5.220 / 5.331 | +0.5% |
+
+[Raw measurements](evidence/shoulder-junction-benchmark/) preserve fixture counts and process data.

@@ -293,6 +293,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
         let boundary = shoulder_boundary(&rows, lo);
         arm(&mut mesh, &boundary, sign, character, &mut digits);
     }
+    smooth_shoulder_junctions(&mut mesh, character);
     compact(&mut mesh, &mut seams);
     let delta = 0.08 * morph(character, Morph::LegLength);
     for p in mesh
@@ -316,6 +317,59 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
     (mesh, digits)
 }
 
+// Relax only the shoulder root between the rectangular torso socket and
+// the first upper-arm rings. Symmetric bounds exclude the neck, hands
+// and lower torso. All existing topology and UVs remain unchanged.
+fn smooth_shoulder_junctions(mesh: &mut Mesh, character: &Character) {
+    let height = 1. + 0.10 * morph(character, Morph::Height);
+    let shoulder = 1. + 0.13 * morph(character, Morph::ShoulderWidth);
+    let local: Vec<_> = mesh
+        .positions
+        .iter()
+        .map(|p| {
+            let x = p[0].abs() / shoulder;
+            let y = p[1] / height;
+            let wx = (1. - ((x - 0.185) / 0.095).abs()).clamp(0., 1.);
+            let wy = (1. - ((y - 1.33) / 0.135).abs()).clamp(0., 1.);
+            0.75 * wx * wy
+        })
+        .collect();
+    // One flat stencil list avoids small heap allocations per vertex.
+    let mut counts = vec![0u32; mesh.positions.len()];
+    let mut stencils = Vec::new();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        for j in 0..3 {
+            let i = triangle[j] as usize;
+            if local[i] > 0. {
+                stencils.push([
+                    i,
+                    triangle[(j + 1) % 3] as usize,
+                    triangle[(j + 2) % 3] as usize,
+                ]);
+                counts[i] += 2;
+            }
+        }
+    }
+    let active: Vec<_> = counts
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| **n > 0)
+        .map(|(i, &n)| (i, n as f32))
+        .collect();
+    let mut sums = vec![[0.; 3]; mesh.positions.len()];
+    for _ in 0..4 {
+        for &[i, a, b] in &stencils {
+            sums[i] = add(add(sums[i], mesh.positions[a]), mesh.positions[b]);
+        }
+        for &(i, n) in &active {
+            let average = sums[i].map(|v| v / n);
+            mesh.positions[i] = std::array::from_fn(|j| {
+                mesh.positions[i][j] + (average[j] - mesh.positions[i][j]) * local[i]
+            });
+            sums[i] = [0.; 3];
+        }
+    }
+}
 fn shoulder_boundary(rows: &[u32], lo: u32) -> Vec<u32> {
     let hi = lo + 12;
     let mut boundary = Vec::with_capacity(38);

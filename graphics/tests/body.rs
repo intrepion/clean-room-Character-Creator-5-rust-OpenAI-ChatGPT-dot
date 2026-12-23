@@ -309,3 +309,43 @@ fn upper_arm_and_forearm_have_original_anterior_and_posterior_relief() {
     }
     validate(&mesh);
 }
+
+#[test]
+fn shoulder_junction_has_continuous_neighbour_normals() {
+    let mesh = standing_body(&Character::default());
+    let region = |p: [f32; 3]| (0.12..0.25).contains(&p[0].abs()) && (1.23..1.43).contains(&p[1]);
+    let mut edges = std::collections::BTreeSet::new();
+    for t in mesh.indices.as_chunks::<3>().0 {
+        for i in 0..3 {
+            let a = t[i] as usize;
+            let b = t[(i + 1) % 3] as usize;
+            if region(mesh.positions[a]) && region(mesh.positions[b]) {
+                edges.insert((a.min(b), a.max(b)));
+            }
+        }
+    }
+    let mut dots: Vec<_> = edges
+        .iter()
+        .map(|&(a, b)| {
+            mesh.normals[a]
+                .iter()
+                .zip(mesh.normals[b])
+                .map(|(x, y)| x * y)
+                .sum::<f32>()
+        })
+        .collect();
+    dots.sort_by(f32::total_cmp);
+    let bad = dots.iter().filter(|&&dot| dot < 0.5).count();
+    eprintln!(
+        "shoulder edges {} min {} below .5 {} p05 {}",
+        dots.len(),
+        dots[0],
+        bad,
+        dots[dots.len() / 20]
+    );
+    assert!(
+        bad <= 46 && dots[dots.len() / 20] > 0.85,
+        "sharp normal transitions around the shoulder: {bad}"
+    );
+    validate(&mesh);
+}
