@@ -43,7 +43,7 @@ def linear_roughness_image(doc,data,material,attr,idx):
     if spec is None:return None,None
     tex=doc['textures'][spec['index']];image=doc['images'][tex['source']]
     v=doc['bufferViews'][image['bufferView']]
-    rgba=np.asarray(Image.open(io.BytesIO(data[v['byteOffset']:v['byteOffset']+v['byteLength']])))
+    rgba=np.asarray(Image.open(io.BytesIO(data[v['byteOffset']:v['byteOffset']+v['byteLength']])).convert('RGBA'))
     assert rgba.ndim==3 and rgba.shape[2]==4
     # No sRGB decoding: glTF metallic-roughness data is linear.
     uv=read(doc,data,attr[f'TEXCOORD_{spec.get("texCoord",0)}'])[idx].reshape(-1,3,2)

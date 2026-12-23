@@ -59,3 +59,5 @@ python3 graphics/validation/render_character_texture.py \
 No normal export, runtime renderer, shipping dependency or release
 gate changed. Hardware rendering, Blender import and artist approval
 remain unverified.
+
+For an optional smaller, pixel-identical GLB, see the [lossless texture packer](texture-packing.md).

@@ -1,0 +1,980 @@
+{
+  "fixtures": [
+    {
+      "fixture": "closed-expression",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2621920,
+      "glb_after": 2539188,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82499,
+      "glb_before": 2618880,
+      "glb_after": 2536396,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82660,
+      "glb_before": 2618412,
+      "glb_after": 2535768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 2618248,
+      "glb_after": 2535572,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-balanced-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82634,
+      "glb_before": 2618336,
+      "glb_after": 2535716,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82311,
+      "glb_before": 2618812,
+      "glb_after": 2536512,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82496,
+      "glb_before": 2618380,
+      "glb_after": 2535904,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82519,
+      "glb_before": 2618352,
+      "glb_after": 2535852,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-broad-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82500,
+      "glb_before": 2618288,
+      "glb_after": 2535804,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82324,
+      "glb_before": 2619104,
+      "glb_after": 2536796,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82538,
+      "glb_before": 2618492,
+      "glb_after": 2535972,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82571,
+      "glb_before": 2618468,
+      "glb_after": 2535912,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-compact-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82552,
+      "glb_before": 2618584,
+      "glb_after": 2536052,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82397,
+      "glb_before": 2618532,
+      "glb_after": 2536156,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82570,
+      "glb_before": 2618088,
+      "glb_after": 2535536,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82566,
+      "glb_before": 2617912,
+      "glb_after": 2535364,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-longline-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82553,
+      "glb_before": 2618040,
+      "glb_after": 2535504,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-0.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 2618248,
+      "glb_after": 2535572,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-1.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84902,
+      "glb_before": 2623064,
+      "glb_after": 2538176,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-2.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84480,
+      "glb_before": 2623120,
+      "glb_after": 2538656,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-3.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82020,
+      "glb_before": 2616400,
+      "glb_after": 2534400,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-4.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 80514,
+      "glb_before": 2611764,
+      "glb_after": 2531264,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-5.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 78467,
+      "glb_before": 2606540,
+      "glb_after": 2528092,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-6.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 76529,
+      "glb_before": 2598508,
+      "glb_after": 2521996,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-neutral-skin-7.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84600,
+      "glb_before": 2624292,
+      "glb_after": 2539708,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-0-left-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2618320,
+      "glb_after": 2535584,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-1-right-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2658372,
+      "glb_after": 2575636,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-arm-2-left-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2528712,
+      "glb_after": 2445976,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-0-left-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2618584,
+      "glb_after": 2535832,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-1-right-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2658376,
+      "glb_after": 2575644,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "expression-posed-leg-2-right-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2528972,
+      "glb_after": 2446224,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82499,
+      "glb_before": 2576668,
+      "glb_after": 2494184,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82660,
+      "glb_before": 2576204,
+      "glb_after": 2493556,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 2576036,
+      "glb_after": 2493360,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-balanced-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82634,
+      "glb_before": 2576124,
+      "glb_after": 2493508,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82311,
+      "glb_before": 2576604,
+      "glb_after": 2494308,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82496,
+      "glb_before": 2576172,
+      "glb_after": 2493692,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82519,
+      "glb_before": 2576140,
+      "glb_after": 2493640,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-broad-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82500,
+      "glb_before": 2576080,
+      "glb_after": 2493592,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82324,
+      "glb_before": 2576896,
+      "glb_after": 2494584,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82538,
+      "glb_before": 2576284,
+      "glb_after": 2493760,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82571,
+      "glb_before": 2576256,
+      "glb_after": 2493700,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-compact-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82552,
+      "glb_before": 2576376,
+      "glb_after": 2493840,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82397,
+      "glb_before": 2576320,
+      "glb_after": 2493944,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82570,
+      "glb_before": 2575880,
+      "glb_after": 2493324,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82566,
+      "glb_before": 2575700,
+      "glb_after": 2493152,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-longline-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82553,
+      "glb_before": 2575832,
+      "glb_after": 2493296,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-0.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 2576036,
+      "glb_after": 2493360,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-1.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84902,
+      "glb_before": 2580852,
+      "glb_after": 2495968,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-2.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84480,
+      "glb_before": 2580908,
+      "glb_after": 2496444,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-3.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82020,
+      "glb_before": 2574192,
+      "glb_after": 2492188,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-4.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 80514,
+      "glb_before": 2569552,
+      "glb_after": 2489052,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-5.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 78467,
+      "glb_before": 2564332,
+      "glb_after": 2485880,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-6.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 76529,
+      "glb_before": 2556296,
+      "glb_after": 2479788,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-neutral-skin-7.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84600,
+      "glb_before": 2582080,
+      "glb_after": 2497496,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-left-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493376,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-left-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493372,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-right-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493376,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-0-right-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493372,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-left-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533428,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-left-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533424,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-right-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533428,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-1-right-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533424,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-left-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-left-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-right-450.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-arm-2-right-750.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493376,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576116,
+      "glb_after": 2493380,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2576368,
+      "glb_after": 2493616,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-left-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2576372,
+      "glb_after": 2493624,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576108,
+      "glb_after": 2493376,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2576116,
+      "glb_after": 2493380,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2576368,
+      "glb_after": 2493616,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-0-right-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2576372,
+      "glb_after": 2493624,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533428,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616168,
+      "glb_after": 2533432,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2616420,
+      "glb_after": 2533672,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-left-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2616428,
+      "glb_after": 2533676,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616160,
+      "glb_after": 2533428,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2616168,
+      "glb_after": 2533432,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2616420,
+      "glb_after": 2533672,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-1-right-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2616428,
+      "glb_after": 2533676,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486508,
+      "glb_after": 2403772,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2486760,
+      "glb_after": 2404012,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-left-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2486768,
+      "glb_after": 2404016,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-0-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486500,
+      "glb_after": 2403768,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-0-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82752,
+      "glb_before": 2486508,
+      "glb_after": 2403772,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-300-600.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2486760,
+      "glb_after": 2404012,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "rig-posed-leg-2-right-300-950.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82764,
+      "glb_before": 2486768,
+      "glb_after": 2404016,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-balanced-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82499,
+      "glb_before": 1935476,
+      "glb_after": 1852992,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-balanced-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82660,
+      "glb_before": 1935156,
+      "glb_after": 1852512,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-balanced-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 1935048,
+      "glb_after": 1852372,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-balanced-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82634,
+      "glb_before": 1935124,
+      "glb_after": 1852508,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-broad-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82311,
+      "glb_before": 1935364,
+      "glb_after": 1853068,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-broad-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82496,
+      "glb_before": 1935072,
+      "glb_after": 1852592,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-broad-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82519,
+      "glb_before": 1935052,
+      "glb_after": 1852552,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-broad-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82500,
+      "glb_before": 1935024,
+      "glb_after": 1852540,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-compact-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82324,
+      "glb_before": 1935664,
+      "glb_after": 1853352,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-compact-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82538,
+      "glb_before": 1935244,
+      "glb_after": 1852720,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-compact-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82571,
+      "glb_before": 1935224,
+      "glb_after": 1852668,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-compact-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82552,
+      "glb_before": 1935332,
+      "glb_after": 1852800,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-longline-angular.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82397,
+      "glb_before": 1935088,
+      "glb_after": 1852712,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-longline-narrow.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82570,
+      "glb_before": 1934792,
+      "glb_after": 1852236,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-longline-neutral.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82566,
+      "glb_before": 1934672,
+      "glb_after": 1852120,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-longline-soft.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82553,
+      "glb_before": 1934792,
+      "glb_after": 1852252,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-0.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82692,
+      "glb_before": 1935048,
+      "glb_after": 1852372,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-1.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84902,
+      "glb_before": 1939864,
+      "glb_after": 1854976,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-2.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84480,
+      "glb_before": 1939920,
+      "glb_after": 1855456,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-3.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 82020,
+      "glb_before": 1933200,
+      "glb_after": 1851200,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-4.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 80514,
+      "glb_before": 1928564,
+      "glb_after": 1848064,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-5.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 78467,
+      "glb_before": 1923340,
+      "glb_after": 1844892,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-6.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 76529,
+      "glb_before": 1915308,
+      "glb_after": 1838796,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    },
+    {
+      "fixture": "static-matrix-skin-7.glb",
+      "decoded_pixels": 8388608,
+      "png_bytes_saved": 84600,
+      "glb_before": 1941092,
+      "glb_after": 1856508,
+      "all_original_nonimage_bytes_and_metadata_exact": true
+    }
+  ],
+  "visual": {
+    "static": [
+      {
+        "view": "body front",
+        "pixels": 18880,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      },
+      {
+        "view": "head 35\u00b0",
+        "pixels": 106556,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      }
+    ],
+    "posed": [
+      {
+        "view": "posed front",
+        "pixels": 18544,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      },
+      {
+        "view": "posed back",
+        "pixels": 17836,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      }
+    ],
+    "expression": [
+      {
+        "view": "body front",
+        "pixels": 18676,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      },
+      {
+        "view": "head 35\u00b0",
+        "pixels": 106557,
+        "max_channel": 0,
+        "mean_channel": 0.0,
+        "p99_channel": 0.0,
+        "changed_pixels": 0
+      }
+    ]
+  }
+}
