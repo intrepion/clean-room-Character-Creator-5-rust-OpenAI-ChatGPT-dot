@@ -115,14 +115,16 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
     from compare_paint_cage import compare
     compare(tinted_path,paint_path)
     tinted,tdata=load(tinted_path);paint,pdata=load(paint_path);scene,sdata=load(scene_path)
-    rigged=scene['asset']['generator']=='Formwright original skeleton'
-    if (scene['asset']['generator'] not in ('Formwright connected digit pilot','Formwright original skeleton')
+    from expression_targets import check_expression,is_expression
+    expression=scene['asset']['generator']=='Formwright original expression rig'
+    rigged=scene['asset']['generator'] in ('Formwright original skeleton','Formwright original expression rig')
+    if (scene['asset']['generator'] not in ('Formwright connected digit pilot','Formwright original skeleton','Formwright original expression rig')
             or bool(scene.get('skins'))!=rigged or (rigged and len(scene['skins'])!=1)
             or scene.get('textures') or len(scene['meshes'])!=1):
         raise ValueError('expected original static or rigged character')
     t,=tinted['meshes'][0]['primitives'];p,=paint['meshes'][0]['primitives']
-    if any(p.get('targets') for p in scene['meshes'][0]['primitives']):
-        raise ValueError('expression targets require explicit transfer support')
+    if is_expression(scene)!=expression:raise ValueError('expression target layout does not match exporter')
+    if expression:check_expression(scene)
     s=scene['meshes'][0]['primitives'][0]
     expected={'POSITION','NORMAL','TEXCOORD_0','COLOR_0'}
     if rigged:expected|={'JOINTS_0','WEIGHTS_0'}
@@ -137,7 +139,7 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
     # Compactly rebuild only referenced accessors; all the other material
     # primitives keep their original bytes and metadata.
     new=copy.deepcopy(scene)
-    new['asset']['generator']='Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas'
+    new['asset']['generator']='Formwright experimental expression character skin atlas' if expression else ('Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas')
     new['accessors']=[];new['bufferViews']=[];binary=bytearray()
     def add(raw,meta,target):
         binary.extend(bytes((-len(binary))%4));start=len(binary);binary.extend(raw)
@@ -165,6 +167,19 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
             dst['attributes']['TEXCOORD_0']=append_array(coords,{'componentType':5126,'type':'VEC2'},34962)
             dst['indices']=append_array(indices,meta,34963)
         else:dst['indices']=add(raw,meta,34963)
+        if expression:
+            dst['targets']=[]
+            for t in orig['targets']:
+                target={}
+                for key,index in t.items():
+                    meta=scene['accessors'][index]
+                    if 'bufferView' not in meta:
+                        target[key]=len(new['accessors'])
+                        new['accessors'].append({**meta,'count':len(source)} if orig is s else dict(meta))
+                    elif orig is s:raise ValueError('skin expression delta must be implicit zero')
+                    else:
+                        m,raw=accessor(scene,sdata,index);target[key]=add(raw,m,34962)
+                dst['targets'].append(target)
     if rigged:
         meta,raw=accessor(scene,sdata,scene['skins'][0]['inverseBindMatrices'])
         new['skins'][0]['inverseBindMatrices']=add(raw,meta,None)

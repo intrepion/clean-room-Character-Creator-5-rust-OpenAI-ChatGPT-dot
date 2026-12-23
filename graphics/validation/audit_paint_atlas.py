@@ -36,7 +36,7 @@ def audit(path):
     generator=doc['asset']['generator']
     if generator=='Formwright experimental paint cage atlas':
         primitive,=doc['meshes'][0]['primitives']
-    elif generator in ('Formwright experimental character skin atlas','Formwright experimental rigged character skin atlas'):
+    elif generator in ('Formwright experimental character skin atlas','Formwright experimental rigged character skin atlas','Formwright experimental expression character skin atlas'):
         primitive=doc['meshes'][0]['primitives'][0]
     else:raise ValueError('not an original experimental paint atlas')
     _,raw=accessor(doc,data,primitive['attributes']['TEXCOORD_0']);uv=np.frombuffer(raw,dtype='<f4').astype(np.float64).reshape(-1,2)

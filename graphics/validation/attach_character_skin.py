@@ -62,7 +62,9 @@ def attach(original_path,atlas_path,cage_path,baked_path,output):
     png=bdata[view['byteOffset']:view['byteOffset']+view['byteLength']]
     result=sample_skin(atlas,data,skin,png)
     new=copy.deepcopy(atlas);rigged=bool(atlas.get('skins'))
-    new['asset']['generator']='Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin'
+    from expression_targets import is_expression
+    expression=is_expression(atlas)
+    new['asset']['generator']='Formwright experimental textured expression character skin' if expression else ('Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin')
     new_skin=new['meshes'][0]['primitives'][0]
     removed=new_skin['attributes'].pop('COLOR_0')
     # Remove just the
@@ -70,6 +72,8 @@ def attach(original_path,atlas_path,cage_path,baked_path,output):
     new['accessors']=[];new['bufferViews']=[];binary=bytearray();mapping={}
     for i,meta in enumerate(atlas['accessors']):
         if i==removed:continue
+        if 'bufferView' not in meta:
+            mapping[i]=len(new['accessors']);new['accessors'].append(dict(meta));continue
         old_view=atlas['bufferViews'][meta['bufferView']]
         _,raw=accessor(atlas,data,i)
         binary.extend(bytes((-len(binary))%4));offset=len(binary);binary.extend(raw)
@@ -79,6 +83,8 @@ def attach(original_path,atlas_path,cage_path,baked_path,output):
     for primitive in new['meshes'][0]['primitives']:
         primitive['attributes']={name:mapping[i] for name,i in primitive['attributes'].items()}
         primitive['indices']=mapping[primitive['indices']]
+        if 'targets' in primitive:
+            primitive['targets']=[{k:mapping[i] for k,i in t.items()} for t in primitive['targets']]
     if rigged:new['skins'][0]['inverseBindMatrices']=mapping[atlas['skins'][0]['inverseBindMatrices']]
     binary.extend(bytes((-len(binary))%4));offset=len(binary);binary.extend(png)
     new['bufferViews'].append({'buffer':0,'byteOffset':offset,'byteLength':len(png)})

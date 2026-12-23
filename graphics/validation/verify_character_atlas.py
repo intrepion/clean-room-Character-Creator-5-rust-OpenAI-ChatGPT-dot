@@ -11,8 +11,13 @@ from compare_paint_cage import read
 
 def verify(original,painted,cage):
     old,a=load(original);new,b=load(painted);ref,c=load(cage)
+    from expression_targets import compare_targets,is_expression,check_expression
+    expression=is_expression(old)
     rigged=bool(old.get('skins'))
-    assert new['asset']['generator']==('Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas')
+    assert new['asset']['generator']==('Formwright experimental expression character skin atlas' if expression else ('Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas'))
+    if expression:
+        check_expression(old);check_expression(new)
+        for k in ('weights','extras'):assert old['meshes'][0][k]==new['meshes'][0][k]
     assert bool(new.get('skins'))==rigged
     if rigged:
         x,=old['skins'];y,=new['skins']
@@ -23,6 +28,7 @@ def verify(original,painted,cage):
     assert len(before)==len(after)
     for i,(x,y) in enumerate(zip(before,after,strict=True)):
         assert x['material']==y['material']
+        compare_targets(old,a,x,new,b,y,skin=(i==0))
         if i:
             assert x['attributes'].keys()==y['attributes'].keys()
             for k in x['attributes']:assert accessor(old,a,x['attributes'][k])==accessor(new,b,y['attributes'][k]),k

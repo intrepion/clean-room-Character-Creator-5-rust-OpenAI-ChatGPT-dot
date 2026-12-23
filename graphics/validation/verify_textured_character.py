@@ -7,8 +7,13 @@ from attach_character_skin import sample_skin
 
 def verify(atlas_path,baked_path,textured_path):
     old,a=load(atlas_path);cage,c=load(baked_path);new,b=load(textured_path)
+    from expression_targets import compare_targets,is_expression,check_expression
+    expression=is_expression(old)
     rigged=bool(old.get('skins'))
-    assert new['asset']['generator']==('Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin')
+    assert new['asset']['generator']==('Formwright experimental textured expression character skin' if expression else ('Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin'))
+    if expression:
+        check_expression(old);check_expression(new)
+        for k in ('weights','extras'):assert old['meshes'][0][k]==new['meshes'][0][k]
     assert bool(new.get('skins'))==rigged
     if rigged:
         x,=old['skins'];y,=new['skins']
@@ -24,6 +29,7 @@ def verify(atlas_path,baked_path,textured_path):
     assert cage['textures']==new['textures'] and cage['samplers']==new['samplers']
     for i,(p,q) in enumerate(zip(x,y,strict=True)):
         assert p['material']==q['material']
+        compare_targets(old,a,p,new,b,q)
         assert q['attributes'].keys()==p['attributes'].keys()-({'COLOR_0'} if i==0 else set())
         for k,index in q['attributes'].items():
             assert accessor(old,a,p['attributes'][k])==accessor(new,b,index),k
