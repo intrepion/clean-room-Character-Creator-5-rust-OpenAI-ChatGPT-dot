@@ -83,6 +83,51 @@ fun main(args: Array<String>) {
         check(arm.open(saved) && arm.get(0,18)==1000)
         check(arm.set(0,18,0)==1 && arm.save().contentEquals(original))
     }
+    StudioSession().use { hands ->
+        val body=hands.uniforms(384,384)!!
+        val project=hands.save()
+        val packet=hands.preview
+        val glb=hands.export(1)!!
+        fun cameraFile(value:FloatArray,name:String) {
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            value.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-$name.camera").writeBytes(buffer.array())
+        }
+        hands.frameHand(true)
+        val left=hands.uniforms(384,384)!!
+        check(left.size==12 && left[4]==.60f && left[8] < -.35f)
+        cameraFile(left,"left-hand")
+        hands.frameHand(false)
+        val right=hands.uniforms(384,384)!!
+        check(right[8]==-left[8] && right[5]==left[5] && right[9]==left[9])
+        cameraFile(right,"right-hand")
+        check(hands.preview===packet && hands.save().contentEquals(project) && hands.export(1)!!.contentEquals(glb) && hands.undo()==0)
+        hands.frameFace(false)
+        check(hands.uniforms(384,384)!!.contentEquals(body))
+        check(hands.markReference()==0 && hands.set(0,18,1000)==1 && hands.set(2,3,650)==1)
+        hands.frameHand(true)
+        val posed=hands.uniforms(384,384)!!
+        check(kotlin.math.abs(posed[9]-left[9])>.05f)
+        cameraFile(posed,"posed-hand")
+        val posedProject=hands.save()
+        val posedPacket=hands.preview
+        File(args[0],"kotlin-posed-hand.formwright").writeBytes(posedProject)
+        val preview=posedPacket.data()
+        File(args[0],"kotlin-posed-hand.preview").writeBytes(ByteArray(preview.remaining()).also{preview.get(it)})
+        File(args[0],"kotlin-posed-hand.glb").writeBytes(hands.export(1)!!)
+        File(args[0],"kotlin-posed-hand-rigged.glb").writeBytes(hands.export(2)!!)
+        check(hands.toggleComparison()==1 && hands.uniforms(384,384)!!.contentEquals(left))
+        val referencePacket=hands.preview.data()
+        val originalPacket=packet.data()
+        check(referencePacket==originalPacket && hands.save().contentEquals(posedProject))
+        check(hands.toggleComparison()==1 && hands.uniforms(384,384)!!.contentEquals(posed))
+        check(hands.preview.data()==posedPacket.data())
+        hands.orbit(.8f,0f)
+        val orbit=hands.uniforms(384,384)!!
+        check(orbit[8]==posed[8] && orbit[9]==posed[9] && orbit[0]!=posed[0])
+        hands.frameFace(false)
+        check(hands.uniforms(384,384)!!.contentEquals(body))
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())

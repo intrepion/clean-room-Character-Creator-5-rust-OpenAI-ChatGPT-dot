@@ -75,6 +75,43 @@ import Foundation
         try arm.preview.data.write(to:dir.appendingPathComponent("swift-arm.preview"))
         precondition(arm.open(armSaved) && arm.get(0,18)==1000)
         precondition(arm.set(0,18,0)==1 && arm.save()==originalArm)
+        let handStudio=StudioSession()
+        let handBody=handStudio.uniforms(width:384,height:384)!
+        let handProject=handStudio.save(), handPacket=handStudio.preview.data, handGLB=handStudio.export(1)!
+        func cameraFile(_ value:[Float],_ name:String) throws {
+            var bits=value.map { $0.bitPattern.littleEndian }
+            let data=bits.withUnsafeMutableBytes { Data($0) }
+            try data.write(to:dir.appendingPathComponent("swift-"+name+".camera"))
+        }
+        handStudio.frameHand(true)
+        let left=handStudio.uniforms(width:384,height:384)!
+        precondition(left.count==12 && left[4]==0.60 && left[8] < -0.35)
+        try cameraFile(left,"left-hand")
+        handStudio.frameHand(false)
+        let right=handStudio.uniforms(width:384,height:384)!
+        precondition(right[8] == -left[8] && right[5]==left[5] && right[9]==left[9])
+        try cameraFile(right,"right-hand")
+        precondition(handStudio.revision==0 && handStudio.save()==handProject && handStudio.preview.data==handPacket && handStudio.export(1)==handGLB && handStudio.undo()==0)
+        handStudio.frameFace(false)
+        precondition(handStudio.uniforms(width:384,height:384)! == handBody)
+        precondition(handStudio.markReference()==0 && handStudio.set(0,18,1000)==1 && handStudio.set(2,3,650)==1)
+        handStudio.frameHand(true)
+        let posedHand=handStudio.uniforms(width:384,height:384)!
+        precondition(abs(posedHand[9]-left[9])>0.05)
+        try cameraFile(posedHand,"posed-hand")
+        let posedHandProject=handStudio.save(), posedHandPacket=handStudio.preview.data
+        try posedHandProject.write(to:dir.appendingPathComponent("swift-posed-hand.formwright"))
+        try posedHandPacket.write(to:dir.appendingPathComponent("swift-posed-hand.preview"))
+        try handStudio.export(1)!.write(to:dir.appendingPathComponent("swift-posed-hand.glb"))
+        try handStudio.export(2)!.write(to:dir.appendingPathComponent("swift-posed-hand-rigged.glb"))
+        precondition(handStudio.toggleComparison()==1 && handStudio.uniforms(width:384,height:384)! == left && handStudio.preview.data==handPacket)
+        precondition(handStudio.save()==posedHandProject)
+        precondition(handStudio.toggleComparison()==1 && handStudio.uniforms(width:384,height:384)! == posedHand && handStudio.preview.data==posedHandPacket)
+        handStudio.orbit(horizontal:0.8,vertical:0)
+        let orbit=handStudio.uniforms(width:384,height:384)!
+        precondition(orbit[8]==posedHand[8] && orbit[9]==posedHand[9] && orbit[0] != posedHand[0])
+        handStudio.frameFace(false)
+        precondition(handStudio.uniforms(width:384,height:384)! == handBody)
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision

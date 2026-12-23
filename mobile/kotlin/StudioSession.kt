@@ -15,9 +15,10 @@ class StudioSession : AutoCloseable {
         private set
     var distance = 3.4f
         private set
-    var faceView = false
-        private set
-    fun frameFace(face: Boolean) { faceView=face; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
+    private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND }
+    private var framing=Framing.BODY
+    fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
+    fun frameHand(left: Boolean) { framing=if(left) Framing.LEFT_HAND else Framing.RIGHT_HAND; yaw=0f; pitch=0f; distance=.60f }
 
     fun orbit(horizontal: Float, vertical: Float) {
         if (!horizontal.isFinite() || !vertical.isFinite()) return
@@ -31,11 +32,20 @@ class StudioSession : AutoCloseable {
     }
 
     /** Uniforms are small and may change without rebuilding or uploading the mesh. */
-    fun uniforms(width: Int, height: Int): FloatArray? =
-        if (width <= 0 || height <= 0) null else floatArrayOf(
-            sin(yaw), cos(yaw), sin(pitch), cos(pitch),
-            distance, if(faceView) model.faceViewTarget() else .90f, width.toFloat()/height, 2.4142137f
-        )
+    fun uniforms(width: Int, height: Int): FloatArray? {
+        if(width<=0 || height<=0) return null
+        val camera=floatArrayOf(sin(yaw),cos(yaw),sin(pitch),cos(pitch),
+            distance,.90f,width.toFloat()/height,2.4142137f,0f,0f,0f,0f)
+        when(framing) {
+            Framing.BODY -> Unit
+            Framing.FACE -> camera[5]=model.faceViewTarget()
+            Framing.LEFT_HAND,Framing.RIGHT_HAND -> {
+                val point=model.handViewTarget(framing==Framing.LEFT_HAND)
+                camera[8]=point[0];camera[5]=point[1];camera[9]=point[2]
+            }
+        }
+        return camera
+    }
 
     var fineMode=false
         private set

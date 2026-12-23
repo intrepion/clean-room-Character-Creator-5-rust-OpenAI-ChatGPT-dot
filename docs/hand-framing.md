@@ -16,8 +16,7 @@ height and arm-length shape. It does not regenerate or upload geometry.
 The raw wgpu camera uniform grows from 32 to 48 bytes; the original
 vertex/index data, draw count and dependency count remain unchanged.
 The new framing selection is transient: no project format change,
-dirty flag, undo entry or GLB change. Native mobile clients retain the
-existing body/face views in this revision.
+dirty flag, undo entry or GLB change. The subsequent mobile extension is described below.
 
 Test-first coverage checks camera validity, both off-axis centers,
 both selected panel highlights, comparison framing and the posed nail
@@ -44,3 +43,40 @@ The shared hand target alone takes a median 78 ns/call (neutral) and
 each with five 100,000-call batches after warmup. Reproduce with
 `cargo run --release --locked --manifest-path graphics/Cargo.toml --example benchmark_hand_target`.
 This measures only CPU camera target evaluation, not GPU/frame time.
+
+## Swift/Metal and Kotlin/GLES client extension
+
+The native mobile sources now expose the same four camera choices,
+with short labels and accessible full names. The precision toggle moved
+next to the current field value; the number of control rows is unchanged.
+The existing C ABI gains a read-only hand target returning three floats
+by value (side 0 left, 1 right; invalid side or null handle returns NaNs).
+Swift and Kotlin use the same target and 48-byte uniform layout as raw
+wgpu. Camera changes do not refresh the preview packet or add history.
+
+![Software GLES host: left, right and bent elbow hand inspection](evidence/hand-framing-gles.png)
+
+Both actual language host integration tests passed: neutral left and right
+and extended-arm/bent-elbow camera packets were byte-identical to each
+other and to the six matching desktop camera calculations. Preview
+packets match the desktop packer exactly (24,666 vertices / 137,232
+indices). Host tests verify reference comparison, orbit around the hand,
+and exact body reset without save or export changes. All 69 prior mobile
+project/GLB/preview artifacts and 17 previous GLES images are byte-identical.
+The four new static/rigged GLBs validate independently with zero errors or
+warnings; skin reconstruction agrees to 0.151 micrometres.
+
+The actual software GLES test used the exported Kotlin camera values and
+the production Android shaders with unchanged vertex buffers. It checks
+both sides produce different pixels, the bent-elbow hand remains visible,
+Z offset affects the frame, and reset restores exact body pixels. The
+new images above are **software host renders**, not screenshots from an
+Android device. Swift app sources parse; building and running the actual
+Metal/iOS and Android applications requires their SDKs and device/simulator
+verification, which are not claimed here.
+
+Rust mobile ABI coverage is 127/127 lines, 32/32 reported branch outcomes;
+preview 56/56 and 24/24, Clippy and formatting pass. No project or preview
+schema change and no new dependency. The uninstrumented Linux ARM64
+shared Rust library increased 264 bytes (787,320 → 787,584); this is not
+an APK or iOS app size measurement.

@@ -65,10 +65,11 @@ class StudioSurface(context: Context, private val session: StudioSession) : GLSu
 private class StudioRenderer(private val vertexSource: String, private val fragmentSource: String) : GLSurfaceView.Renderer {
     private var packet: PreviewPacket? = null
     private var uploaded: PreviewPacket? = null
-    private var camera = floatArrayOf(0f,1f,0f,1f,3.4f,.9f,1f,2.4142137f)
+    private var camera = floatArrayOf(0f,1f,0f,1f,3.4f,.9f,1f,2.4142137f,0f,0f,0f,0f)
     private var program = 0
     private var rotationLocation = -1
     private var viewLocation = -1
+    private var centerLocation = -1
     private var vao = 0
     private val buffers = IntArray(2)
     private var width = 1
@@ -96,6 +97,7 @@ private class StudioRenderer(private val vertexSource: String, private val fragm
         GLES30.glDeleteShader(vertex);GLES30.glDeleteShader(fragment)
         rotationLocation=GLES30.glGetUniformLocation(program,"rotation")
         viewLocation=GLES30.glGetUniformLocation(program,"view")
+        centerLocation=GLES30.glGetUniformLocation(program,"center")
         val ids=IntArray(1);GLES30.glGenVertexArrays(1,ids,0);vao=ids[0]
         GLES30.glGenBuffers(2,buffers,0)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST);GLES30.glEnable(GLES30.GL_CULL_FACE)
@@ -131,6 +133,7 @@ private class StudioRenderer(private val vertexSource: String, private val fragm
         camera[6]=width.toFloat()/height
         GLES30.glUniform4fv(rotationLocation,1,camera,0)
         GLES30.glUniform4fv(viewLocation,1,camera,4)
+        GLES30.glUniform4fv(centerLocation,1,camera,8)
         GLES30.glDrawElements(GLES30.GL_TRIANGLES,model.indexCount,GLES30.GL_UNSIGNED_INT,0)
     }
 }

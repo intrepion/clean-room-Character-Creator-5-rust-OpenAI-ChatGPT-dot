@@ -81,11 +81,17 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         })
         presets.distribution = .fillEqually
         let framing=UIStackView(arrangedSubviews:[
-            button("Full body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },
+            button("Body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },
             button("Face","frame-face") { [weak self] in if let self { session.frameFace(true); refresh() } },
-            precision
+            button("L hand","frame-left-hand") { [weak self] in if let self { session.frameHand(true); refresh() } },
+            button("R hand","frame-right-hand") { [weak self] in if let self { session.frameHand(false); refresh() } }
         ])
         framing.distribution = .fillEqually
+        (framing.arrangedSubviews[0] as? UIButton)?.accessibilityLabel="Full body"
+        (framing.arrangedSubviews[2] as? UIButton)?.accessibilityLabel="Left hand"
+        (framing.arrangedSubviews[3] as? UIButton)?.accessibilityLabel="Right hand"
+        let valueRow=UIStackView(arrangedSubviews:[value,precision])
+        valueRow.distribution = .fillEqually
         precision.accessibilityLabel="Adjustment precision"
         precision.accessibilityValue="Coarse, fifty units"
         let poseTools=UIStackView(arrangedSubviews:[
@@ -114,7 +120,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Rigged","export-rigged") { [weak self] in self?.export(2) }
         ])
         files.distribution = .fillEqually
-        let stack=UIStackView(arrangedSubviews:[surface,framing,selector,value,presets,poseTools,comparison,toolbar,files,status])
+        let stack=UIStackView(arrangedSubviews:[surface,framing,selector,valueRow,presets,poseTools,comparison,toolbar,files,status])
         stack.axis = .vertical
         stack.spacing=4
         stack.translatesAutoresizingMaskIntoConstraints=false

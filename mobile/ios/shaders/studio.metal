@@ -3,7 +3,7 @@ using namespace metal;
 
 // Same original studio camera and linear lighting as raw wgpu.
 // The drawable is sRGB; hardware performs the linear-to-sRGB conversion.
-struct Camera { float4 rotation; float4 view; };
+struct Camera { float4 rotation; float4 view; float4 center; };
 struct Vertex {
     float3 position [[attribute(0)]];
     float3 normal [[attribute(1)]];
@@ -20,7 +20,7 @@ float3 rotateStudio(float3 p, constant Camera& camera) {
     return float3(q.x,r.w*q.y-r.z*q.z,r.z*q.y+r.w*q.z);
 }
 vertex Varying studioVertex(Vertex v [[stage_in]],constant Camera& camera [[buffer(1)]]) {
-    float3 p=rotateStudio(v.position-float3(0.,camera.view.y,0.),camera);
+    float3 p=rotateStudio(v.position-float3(camera.center.x,camera.view.y,camera.center.y),camera);
     float depth=camera.view.x-p.z;
     const float near=0.05,far=20.;
     Varying out;

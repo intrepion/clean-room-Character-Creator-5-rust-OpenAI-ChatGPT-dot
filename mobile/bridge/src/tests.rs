@@ -299,3 +299,37 @@ fn face_view_target_reads_displayed_character_without_editing() {
         fw_free(model);
     }
 }
+
+#[test]
+fn hand_view_target_tracks_working_or_reference_without_editing() {
+    unsafe {
+        assert!(fw_hand_view_target(ptr::null(), 0).x.is_nan());
+        let model = fw_new();
+        let project = bytes(fw_export(model, 0));
+        let left = fw_hand_view_target(model, 0);
+        let right = fw_hand_view_target(model, 1);
+        assert!(left.x < -0.35 && right.x > 0.35);
+        assert_eq!(left.x, -right.x);
+        assert_eq!((left.y, left.z), (right.y, right.z));
+        let invalid = fw_hand_view_target(model, 2);
+        assert!(invalid.x.is_nan() && invalid.y.is_nan() && invalid.z.is_nan());
+        assert_eq!(fw_undo(model), 0);
+        assert_eq!(bytes(fw_export(model, 0)), project);
+        assert_eq!(fw_reference(model, 0), 0);
+        assert_eq!(fw_set(model, 0, 18, 1000), 1);
+        assert_eq!(fw_set(model, 2, 3, 650), 1);
+        let posed_left = fw_hand_view_target(model, 0);
+        assert!((posed_left.z - left.z).abs() > 0.05);
+        let extended_right = fw_hand_view_target(model, 1);
+        assert!(extended_right.y < right.y - 0.04);
+        let working = bytes(fw_export(model, 0));
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_hand_view_target(model, 0), left);
+        assert_eq!(fw_hand_view_target(model, 1), right);
+        assert_eq!(bytes(fw_export(model, 0)), working);
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_hand_view_target(model, 0), posed_left);
+        assert_eq!(fw_hand_view_target(model, 1), extended_right);
+        fw_free(model);
+    }
+}
