@@ -1,0 +1,130 @@
+[
+  {
+    "file": "balanced-angular.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "balanced-narrow.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "balanced-neutral.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "balanced-soft.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "broad-angular.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "broad-narrow.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "broad-neutral.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "broad-soft.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "compact-angular.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "compact-narrow.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "compact-neutral.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "compact-soft.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "longline-angular.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "longline-narrow.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "longline-neutral.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  },
+  {
+    "file": "longline-soft.glb",
+    "vertices": 11576,
+    "triangles": 22980,
+    "strict_crossing_pairs": 0,
+    "normalized_height_bands": {},
+    "examples": []
+  }
+]
