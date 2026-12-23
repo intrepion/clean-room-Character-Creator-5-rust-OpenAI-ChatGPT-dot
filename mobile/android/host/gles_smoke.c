@@ -1,0 +1,109 @@
+// Software GLES3 host smoke; this is not an Android device test.
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <assert.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { W=384, H=384, HEADER=16, STRIDE=36 };
+static unsigned char *read_file(const char *path, size_t *size) {
+    FILE *f=fopen(path,"rb"); if(!f){perror(path);exit(1);}
+    assert(fseek(f,0,SEEK_END)==0);long n=ftell(f);assert(n>0);
+    rewind(f);unsigned char *buf=malloc((size_t)n+1);assert(buf);
+    assert(fread(buf,1,(size_t)n,f)==(size_t)n);fclose(f);
+    buf[n]=0;*size=(size_t)n;return buf;
+}
+static GLuint shader(GLenum kind,const char *path) {
+    size_t n; unsigned char *source=read_file(path,&n);
+    GLuint id=glCreateShader(kind);const char *str=(const char*)source;
+    glShaderSource(id,1,&str,NULL);glCompileShader(id);free(source);
+    GLint ok;glGetShaderiv(id,GL_COMPILE_STATUS,&ok);
+    if(!ok){char log[4096];glGetShaderInfoLog(id,sizeof log,NULL,log);fprintf(stderr,"%s\n",log);exit(1);}
+    return id;
+}
+static uint32_t u32(const unsigned char *p){
+    return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
+}
+static void write_ppm(const char *path,const unsigned char *pixels){
+    FILE *f=fopen(path,"wb");assert(f);
+    fprintf(f,"P6\n%d %d\n255\n",W,H);
+    for(int y=H-1;y>=0;y--)for(int x=0;x<W;x++)
+        assert(fwrite(pixels+((size_t)y*W+x)*4,1,3,f)==3);
+    assert(fclose(f)==0);
+}
+static void render(GLuint prog,GLsizei count,float yaw,float distance,unsigned char *pixels){
+    glViewport(0,0,W,H);
+    glClearColor(.143f,.168f,.209f,1.0f);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    glUseProgram(prog);
+    glUniform4f(glGetUniformLocation(prog,"rotation"),sinf(yaw),cosf(yaw),0,1);
+    glUniform4f(glGetUniformLocation(prog,"view"),distance,.9f,(float)W/H,2.4142137f);
+    glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0);
+    glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+    assert(glGetError()==GL_NO_ERROR);
+}
+static size_t foreground(const unsigned char *p){
+    size_t count=0;
+    for(size_t i=0;i<(size_t)W*H;i++){
+        const unsigned char *q=p+4*i;
+        if(abs((int)q[0]-37)+abs((int)q[1]-43)+abs((int)q[2]-53)>12)count++;
+    }
+    return count;
+}
+static size_t changed(const unsigned char *a,const unsigned char *b){
+    size_t count=0;
+    for(size_t i=0;i<(size_t)W*H;i++)if(memcmp(a+i*4,b+i*4,4))count++;
+    return count;
+}
+int main(int argc,char **argv){
+    assert(argc==6); // packet, vertex source, fragment source, front ppm, orbit ppm
+    size_t size;unsigned char *packet=read_file(argv[1],&size);
+    assert(size>=HEADER && !memcmp(packet,"FWVIEW01",8));
+    uint32_t vertices=u32(packet+8),indices=u32(packet+12);
+    assert(vertices>0 && vertices<=1000000 && indices>0 && indices<=6000000 && indices%3==0);
+    assert(size==HEADER+(size_t)vertices*STRIDE+(size_t)indices*4);
+    EGLDisplay display=eglGetDisplay(EGL_DEFAULT_DISPLAY);assert(display!=EGL_NO_DISPLAY);
+    assert(eglInitialize(display,NULL,NULL));assert(eglBindAPI(EGL_OPENGL_ES_API));
+    const EGLint cfgattr[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT,
+        EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,24,EGL_NONE};
+    EGLConfig config;EGLint n;assert(eglChooseConfig(display,cfgattr,&config,1,&n)&&n==1);
+    const EGLint surfattr[]={EGL_WIDTH,W,EGL_HEIGHT,H,EGL_NONE};
+    EGLSurface surface=eglCreatePbufferSurface(display,config,surfattr);assert(surface!=EGL_NO_SURFACE);
+    const EGLint ctxattr[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
+    EGLContext context=eglCreateContext(display,config,EGL_NO_CONTEXT,ctxattr);assert(context!=EGL_NO_CONTEXT);
+    assert(eglMakeCurrent(display,surface,surface,context));
+    printf("GLES: %s | %s\n",glGetString(GL_VERSION),glGetString(GL_RENDERER));
+    GLuint vs=shader(GL_VERTEX_SHADER,argv[2]),fs=shader(GL_FRAGMENT_SHADER,argv[3]);
+    GLuint prog=glCreateProgram();glAttachShader(prog,vs);glAttachShader(prog,fs);glLinkProgram(prog);
+    GLint linked;glGetProgramiv(prog,GL_LINK_STATUS,&linked);assert(linked);
+    glDeleteShader(vs);glDeleteShader(fs);
+    GLuint vao,vbo,ebo;glGenVertexArrays(1,&vao);glBindVertexArray(vao);
+    glGenBuffers(1,&vbo);glBindBuffer(GL_ARRAY_BUFFER,vbo);
+    glBufferData(GL_ARRAY_BUFFER,(GLsizeiptr)vertices*STRIDE,packet+HEADER,GL_STATIC_DRAW);
+    for(GLuint i=0;i<3;i++){
+        glVertexAttribPointer(i,3,GL_FLOAT,GL_FALSE,STRIDE,(const void*)(uintptr_t)(i*12));glEnableVertexAttribArray(i);
+    }
+    glGenBuffers(1,&ebo);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,(GLsizeiptr)indices*4,packet+HEADER+(size_t)vertices*STRIDE,GL_STATIC_DRAW);
+    free(packet);glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glFrontFace(GL_CCW);
+    unsigned char *front=malloc(W*H*4),*orbit=malloc(W*H*4),*again=malloc(W*H*4);
+    assert(front&&orbit&&again);
+    render(prog,(GLsizei)indices,0,3.4f,front);
+    render(prog,(GLsizei)indices,.8f,2.8f,orbit);
+    render(prog,(GLsizei)indices,0,3.4f,again);
+    size_t a=foreground(front),b=foreground(orbit),delta=changed(front,orbit);
+    printf("front foreground=%zu orbit foreground=%zu changed=%zu repeat=%zu\n",a,b,delta,changed(front,again));
+    if (a<=1000 || b<=1000 || delta<=1000 || changed(front,again)!=0) {
+        fprintf(stderr,"Pixel regression: empty, unchanged orbit, or unstable redraw\n");
+        free(front);free(orbit);free(again);
+        return 1;
+    }
+    write_ppm(argv[4],front);write_ppm(argv[5],orbit);
+    free(front);free(orbit);free(again);
+    glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteProgram(prog);
+    assert(eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT));
+    assert(eglDestroyContext(display,context));assert(eglDestroySurface(display,surface));assert(eglTerminate(display));
+    return 0;
+}

@@ -37,5 +37,31 @@ fun main(args: Array<String>) {
         model.close()
         check(runCatching { model.get(0, 0) }.isFailure)
     }
+    StudioSession().use { studio ->
+        val neutral = studio.preview
+        val neutralBytes = ByteArray(neutral.data().remaining())
+        neutral.data().get(neutralBytes)
+        File(args[0], "kotlin-neutral.preview").writeBytes(neutralBytes)
+        val camera = studio.uniforms(384,384)!!
+        studio.orbit(.8f, 0f)
+        studio.zoom(1.2f)
+        check(studio.preview === neutral)
+        check(!camera.contentEquals(studio.uniforms(384,384)!!))
+        val beforeInvalid = studio.uniforms(384,384)!!
+        studio.orbit(Float.NaN, 0f)
+        studio.zoom(-1f)
+        check(beforeInvalid.contentEquals(studio.uniforms(384,384)!!))
+        check(studio.uniforms(0,384) == null)
+        check(studio.set(0,0,350) == 1)
+        val edited = studio.preview
+        check(edited !== neutral)
+        check(studio.set(0,0,350) == 0 && studio.preview === edited)
+        check(studio.set(0,0,1001) == -1 && studio.preview === edited)
+        val saved = studio.save()
+        check(!studio.open(byteArrayOf(1,2,3)) && studio.preview === edited)
+        check(studio.undo() == 1 && studio.preview !== edited)
+        check(studio.redo() == 1 && studio.get(0,0) == 350)
+        check(studio.open(saved) && studio.undo() == 0)
+    }
     println("Kotlin JVM native host smoke passed")
 }

@@ -1,0 +1,55 @@
+package org.formwright
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** UI-thread owned model, immutable render packet, and camera-only state. */
+class StudioSession : AutoCloseable {
+    private val model = NativeModel()
+    var preview: PreviewPacket = checkNotNull(model.preview())
+        private set
+    var yaw = 0f
+        private set
+    var pitch = 0f
+        private set
+    var distance = 3.4f
+        private set
+
+    fun orbit(horizontal: Float, vertical: Float) {
+        if (!horizontal.isFinite() || !vertical.isFinite()) return
+        yaw = (yaw + horizontal % (2 * PI.toFloat())) % (2 * PI.toFloat())
+        pitch = (pitch + vertical.coerceIn(-3f, 3f)).coerceIn(-1.45f, 1.45f)
+    }
+
+    fun zoom(factor: Float) {
+        if (!factor.isFinite() || factor <= 0f) return
+        distance = (distance / factor).coerceIn(.18f, 8f)
+    }
+
+    /** Uniforms are small and may change without rebuilding or uploading the mesh. */
+    fun uniforms(width: Int, height: Int): FloatArray? =
+        if (width <= 0 || height <= 0) null else floatArrayOf(
+            sin(yaw), cos(yaw), sin(pitch), cos(pitch),
+            distance, .90f, width.toFloat()/height, 2.4142137f
+        )
+
+    fun get(kind: Int, index: Int): Int = model.get(kind, index)
+    fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
+    fun undo(): Int = update(model.undo())
+    fun redo(): Int = update(model.redo())
+    fun save(): ByteArray = checkNotNull(model.export(0))
+    fun open(bytes: ByteArray): Boolean {
+        if (!model.restore(bytes)) return false
+        refresh()
+        return true
+    }
+    private fun update(result: Int): Int {
+        if (result == 1) refresh()
+        return result
+    }
+    private fun refresh() {
+        preview = checkNotNull(model.preview()) { "Unable to prepare model preview" }
+    }
+    override fun close() { model.close() }
+}
