@@ -386,3 +386,7 @@ Three serial alternating release runs on the same host, 120 samples/operation. M
 ## Head-and-shoulders camera target
 
 `cargo run --manifest-path graphics/Cargo.toml --locked --release --example benchmark_face_target` measures the shared camera-target calculation only. Three serial runs on the same Omarchy host, five 100,000-call batches per fixture per run after warmup; median 80.9 ns/call neutral and 120.9 ns/call with height, leg, spine and head changes. The camera action does not regenerate geometry; export bytes and all tested prior packets are unchanged. [Raw data](evidence/face-framing-benchmark/).
+
+## Cheekbone relief and facial fullness
+
+Three serial alternating release runs on the same host, 120 samples/operation. Median of batch medians: neutral scene 3.975 → 4.008 ms (+0.8%); common scene 5.237 → 5.246 ms (+0.2%). No topology or dependency changes. [Raw results](evidence/cheek-benchmark/).
