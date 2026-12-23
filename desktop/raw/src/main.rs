@@ -387,6 +387,7 @@ impl App {
             }
             PanelCommand::AdjustJoint(j, n) => self.action(Action::AdjustJoint(j, n)),
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
+            PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
             PanelCommand::Undo => self.action(Action::Undo),
             PanelCommand::Redo => self.action(Action::Redo),
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),

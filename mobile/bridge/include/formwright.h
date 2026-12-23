@@ -24,6 +24,8 @@ FwModel *fw_new(void);
 void fw_free(FwModel *model);
 int32_t fw_get(const FwModel *model, uint32_t kind, uint32_t index);
 int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
+/* Shape-only presets: 0 balanced, 1 longline, 2 broad, 3 compact. */
+int32_t fw_preset(FwModel *model, uint32_t index);
 int32_t fw_undo(FwModel *model);
 int32_t fw_redo(FwModel *model);
 int32_t fw_restore(FwModel *model, const uint8_t *bytes, size_t len);

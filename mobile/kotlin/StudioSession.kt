@@ -36,6 +36,7 @@ class StudioSession : AutoCloseable {
 
     fun get(kind: Int, index: Int): Int = model.get(kind, index)
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
+    fun preset(index: Int): Int = update(model.preset(index))
     fun undo(): Int = update(model.undo())
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)

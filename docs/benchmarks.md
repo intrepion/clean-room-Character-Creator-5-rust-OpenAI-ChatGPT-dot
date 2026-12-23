@@ -254,3 +254,21 @@ Three serial alternating uninstrumented release runs from a64c149 against the fo
 | hands / rigged_glb | 5.009 / 5.131 | 5.003 / 5.102 | -0.1% |
 
 [Raw measurements](evidence/extended-face-benchmark/) preserve exact fixture fingerprints and process data.
+
+## Proportion preset controls
+
+Three serial alternating uninstrumented release runs using the same existing fixtures from 8f766fe versus the preset editor. No shared geometry algorithm was changed.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.796 / 3.867 | 3.806 / 3.863 | +0.3% |
+| neutral / static_glb | 4.375 / 4.475 | 4.388 / 4.454 | +0.3% |
+| neutral / rigged_glb | 5.098 / 5.190 | 5.115 / 5.191 | +0.3% |
+| common / scene | 4.831 / 4.885 | 4.848 / 4.934 | +0.4% |
+| common / static_glb | 5.529 / 5.600 | 5.592 / 5.662 | +1.1% |
+| common / rigged_glb | 5.065 / 5.139 | 5.031 / 5.183 | -0.7% |
+| hands / scene | 4.838 / 4.893 | 4.833 / 4.901 | -0.1% |
+| hands / static_glb | 5.559 / 5.639 | 5.605 / 5.675 | +0.8% |
+| hands / rigged_glb | 5.034 / 5.145 | 5.122 / 5.192 | +1.8% |
+
+[Raw measurements](evidence/proportion-presets-benchmark/) include fixture and process metrics.

@@ -58,6 +58,33 @@ impl Morph {
         Self::EyeOpening,
     ];
 }
+/// Original starting shapes; appearance and pose are deliberately independent.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProportionPreset {
+    Balanced,
+    Longline,
+    Broad,
+    Compact,
+}
+impl ProportionPreset {
+    pub const ALL: [Self; 4] = [Self::Balanced, Self::Longline, Self::Broad, Self::Compact];
+    fn morphs(self) -> [i16; Morph::ALL.len()] {
+        match self {
+            Self::Balanced => [0; Morph::ALL.len()],
+            Self::Longline => [
+                400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
+                -200, 100,
+            ],
+            Self::Broad => [
+                100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200, -100,
+            ],
+            Self::Compact => [
+                -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200,
+            ],
+        }
+    }
+}
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Appearance {
@@ -356,6 +383,18 @@ impl Editor {
         self.remember(previous);
         self.redo.clear();
         Ok(true)
+    }
+    /// Replace only shape parameters as one undoable edit. No-op preserves redo.
+    pub fn apply_preset(&mut self, preset: ProportionPreset) -> bool {
+        let morphs = preset.morphs();
+        if self.character.morphs == morphs {
+            return false;
+        }
+        let previous = self.character.clone();
+        self.character.morphs = morphs;
+        self.remember(previous);
+        self.redo.clear();
+        true
     }
     fn remember(&mut self, character: Character) {
         if self.undo.len() == HISTORY_LIMIT {

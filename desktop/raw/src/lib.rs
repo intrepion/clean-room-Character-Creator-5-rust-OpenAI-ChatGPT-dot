@@ -1,5 +1,5 @@
 //! Native editing session: model edits invalidate geometry; camera changes do not.
-use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph, ProportionPreset};
 use formwright_render::Camera;
 use std::{
     fs, io,
@@ -12,6 +12,7 @@ pub enum Action {
     Adjust(Morph, i16),
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
+    Preset(ProportionPreset),
     Undo,
     Redo,
     Orbit(f32, f32),
@@ -80,6 +81,7 @@ impl Session {
                     .apply(Command::SetAppearance(kind, next))
                     .expect("bounded palette")
             }
+            Action::Preset(preset) => self.editor.apply_preset(preset),
             Action::Undo => self.editor.undo(),
             Action::Redo => self.editor.redo(),
             Action::Orbit(yaw, pitch) => {

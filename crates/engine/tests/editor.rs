@@ -218,3 +218,41 @@ fn v6_rejects_noncanonical_zero_extension_and_valid_checksum_invalid_fields() {
     checksum(&mut bad);
     assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
 }
+
+#[test]
+fn proportion_presets_are_atomic_editable_and_preserve_appearance_and_pose() {
+    use formwright_engine::{Joint, ProportionPreset};
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetAppearance(Appearance::Skin, 4))
+        .unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::LeftElbowBend, 400))
+        .unwrap();
+    editor
+        .apply(Command::SetMorph(Morph::NoseProjection, 600))
+        .unwrap();
+    let before = editor.character().clone();
+    let mut fingerprints = std::collections::HashSet::new();
+    for preset in ProportionPreset::ALL {
+        assert!(editor.apply_preset(preset));
+        let next = editor.character().clone();
+        assert_eq!(next.appearance(Appearance::Skin), 4);
+        assert_eq!(next.joint(Joint::LeftElbowBend), 400);
+        assert!(fingerprints.insert(next.fingerprint()));
+        assert_eq!(Character::decode(&next.encode()), Ok(next.clone()));
+        assert!(!editor.apply_preset(preset));
+        assert!(editor.undo());
+        assert_eq!(editor.character(), &before);
+        assert!(editor.redo());
+        assert_eq!(editor.character(), &next);
+        assert!(editor.undo());
+        assert_eq!(editor.character(), &before);
+    }
+    assert!(editor.redo());
+    assert!(editor.apply_preset(ProportionPreset::Balanced));
+    assert!(!editor.redo());
+    assert!(editor.undo());
+    assert!(!editor.apply_preset(ProportionPreset::Compact));
+    assert!(editor.redo());
+}

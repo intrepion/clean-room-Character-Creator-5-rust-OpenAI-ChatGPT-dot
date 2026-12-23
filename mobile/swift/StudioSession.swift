@@ -30,6 +30,7 @@ final class StudioSession {
     @discardableResult func set(_ kind: UInt32,_ index: UInt32,_ value: Int32) -> Int32 {
         update(model.set(kind,index,value))
     }
+    @discardableResult func preset(_ index: UInt32) -> Int32 { update(model.preset(index)) }
     @discardableResult func undo() -> Int32 { update(model.undo()) }
     @discardableResult func redo() -> Int32 { update(model.redo()) }
     func save() -> Data { model.export(0)! }

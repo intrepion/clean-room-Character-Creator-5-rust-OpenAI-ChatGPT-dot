@@ -71,5 +71,17 @@ fun main(args: Array<String>) {
         File(args[0],"kotlin-v6.formwright").writeBytes(v6)
         File(args[0],"kotlin-v6.glb").writeBytes(extended.export(1)!!)
     }
+    NativeModel().use { preset ->
+        check(preset.set(1,0,4)==1 && preset.set(2,3,400)==1)
+        val before=preset.export(0)!!
+        check(preset.preset(2)==1 && preset.preset(2)==0)
+        val after=preset.export(0)!!
+        check(preset.get(1,0)==4 && preset.get(2,3)==400)
+        check(preset.undo()==1 && preset.export(0)!!.contentEquals(before))
+        check(preset.preset(-1)==-1 && preset.redo()==1)
+        check(preset.export(0)!!.contentEquals(after))
+        File(args[0],"kotlin-preset.formwright").writeBytes(after)
+        File(args[0],"kotlin-preset.glb").writeBytes(preset.export(1)!!)
+    }
     println("Kotlin JVM native host smoke passed")
 }

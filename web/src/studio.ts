@@ -231,6 +231,9 @@ async function main(){
   for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){
+    button.addEventListener('click',()=>{model.preset(Number(button.dataset.preset));update();});
+  }
   field('undo').addEventListener('click',()=>{model.undo();update();});
   field('redo').addEventListener('click',()=>{model.redo();update();});
   field('save').addEventListener('click',save);

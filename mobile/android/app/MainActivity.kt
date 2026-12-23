@@ -79,6 +79,8 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0,-2,1f))
             root.addView(line)
         }
+        row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
+            "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
         row("−" to { change(-1) }, "+" to { change(1) },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })

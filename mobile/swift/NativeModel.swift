@@ -17,6 +17,7 @@ final class NativeModel {
     func set(_ kind: UInt32, _ index: UInt32, _ value: Int32) -> Int32 {
         fw_set(model, kind, index, value)
     }
+    func preset(_ index: UInt32) -> Int32 { fw_preset(model, index) }
     func undo() -> Int32 { fw_undo(model) }
     func redo() -> Int32 { fw_redo(model) }
 

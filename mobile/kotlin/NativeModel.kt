@@ -9,6 +9,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun get(kind: Int, index: Int): Int = read(live(), kind, index)
     @Synchronized fun set(kind: Int, index: Int, value: Int): Int =
         write(live(), kind, index, value)
+    @Synchronized fun preset(index: Int): Int = applyPreset(live(), index)
     @Synchronized fun undo(): Int = step(live(), false)
     @Synchronized fun redo(): Int = step(live(), true)
     @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
@@ -25,6 +26,7 @@ class NativeModel : AutoCloseable {
     private external fun destroy(handle: Long)
     private external fun read(handle: Long, kind: Int, index: Int): Int
     private external fun write(handle: Long, kind: Int, index: Int, value: Int): Int
+    private external fun applyPreset(handle: Long, index: Int): Int
     private external fun step(handle: Long, redo: Boolean): Int
     private external fun load(handle: Long, bytes: ByteArray): Int
     private external fun save(handle: Long, kind: Int): ByteArray?

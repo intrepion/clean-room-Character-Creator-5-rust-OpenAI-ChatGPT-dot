@@ -93,3 +93,25 @@ fn browser_pose_bounds_and_exact_v2_restore() {
     assert_eq!(other.rigged_glb(), m.rigged_glb());
     assert_ne!(other.rigged_glb(), glb);
 }
+
+#[test]
+fn presets_are_one_undoable_shape_edit_and_reject_unknown_indices() {
+    let mut model = BrowserModel::new();
+    assert!(model.set_appearance(0, 6));
+    assert!(model.set_joint(3, 400));
+    let before = model.snapshot();
+    assert!(!model.preset(4));
+    for index in 1..4 {
+        assert!(model.preset(index));
+        assert!(!model.preset(index));
+        assert_eq!(model.appearance(0), 6);
+        assert_eq!(model.joint(3), 400);
+        let after = model.snapshot();
+        assert!(model.undo());
+        assert_eq!(model.snapshot(), before);
+        assert!(!model.preset(99));
+        assert!(model.redo());
+        assert_eq!(model.snapshot(), after);
+        assert!(model.undo());
+    }
+}
