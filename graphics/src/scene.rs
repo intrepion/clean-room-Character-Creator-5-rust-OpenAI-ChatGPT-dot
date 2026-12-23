@@ -193,12 +193,14 @@ fn face_patch(mesh: &Mesh, x: f32, y: f32, rx: f32, ry: f32) -> Vec<SurfaceTrian
         .0
         .iter()
         .filter_map(|tri| {
-            let p = tri.map(|i| mesh.positions[i as usize]);
-            (p.iter().any(|p| p[0] >= x - rx)
-                && p.iter().any(|p| p[0] <= x + rx)
-                && p.iter().any(|p| p[1] >= y - ry)
-                && p.iter().any(|p| p[1] <= y + ry))
-            .then(|| SurfaceTriangle::new(p, tri.map(|i| mesh.normals[i as usize])))
+            // Most body triangles are outside the facial height range.
+            // Reject those first and copy positions only for selected triangles.
+            let p = tri.map(|i| &mesh.positions[i as usize]);
+            (p.iter().any(|p| p[1] >= y - ry)
+                && p.iter().any(|p| p[1] <= y + ry)
+                && p.iter().any(|p| p[0] >= x - rx)
+                && p.iter().any(|p| p[0] <= x + rx))
+            .then(|| SurfaceTriangle::new(p.map(|p| *p), tri.map(|i| mesh.normals[i as usize])))
         })
         .collect()
 }
@@ -1668,6 +1670,57 @@ fn encode_parts_inner(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn face_patch_preserves_the_reference_triangle_order() {
+        use super::*;
+        let mut editor = formwright_engine::Editor::default();
+        for height in [-1000, 0, 1000] {
+            editor
+                .apply(formwright_engine::Command::SetMorph(Morph::Height, height))
+                .unwrap();
+            let mesh = crate::standing_body(editor.character());
+            for (x, y, rx, ry) in [
+                (0., 1.62, 0.03, 0.02),
+                (-0.034, 1.66, 0.018, 0.012),
+                (0.034, 1.69, 0.018, 0.014),
+                (0., 0., 0., 0.),
+                (3., 3., 0.1, 0.1),
+            ] {
+                let expected: Vec<_> = mesh
+                    .indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .filter_map(|tri| {
+                        let p = tri.map(|i| mesh.positions[i as usize]);
+                        (p.iter().any(|p| p[0] >= x - rx)
+                            && p.iter().any(|p| p[0] <= x + rx)
+                            && p.iter().any(|p| p[1] >= y - ry)
+                            && p.iter().any(|p| p[1] <= y + ry))
+                        .then(|| SurfaceTriangle::new(p, tri.map(|i| mesh.normals[i as usize])))
+                    })
+                    .collect();
+                let actual = face_patch(&mesh, x, y, rx, ry);
+                assert_eq!(actual.len(), expected.len());
+                for (a, b) in actual.iter().zip(expected) {
+                    assert_eq!(
+                        a.p.map(|p| p.map(f32::to_bits)),
+                        b.p.map(|p| p.map(f32::to_bits))
+                    );
+                    assert_eq!(
+                        a.n.map(|n| n.map(f32::to_bits)),
+                        b.n.map(|n| n.map(f32::to_bits))
+                    );
+                    assert_eq!(
+                        a.projection.map(f32::to_bits),
+                        b.projection.map(f32::to_bits)
+                    );
+                    assert_eq!(a.bounds.map(f32::to_bits), b.bounds.map(f32::to_bits));
+                }
+            }
+        }
+    }
+
     #[test]
     fn cage_export_rejects_mismatched_topology() {
         use super::*;
