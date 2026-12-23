@@ -134,6 +134,25 @@ else
 fi
 window | tee "$d/edited-title.txt" | grep 'Height: 100'
 grim "$d/edited.png"
+# Fine mode changes one stored unit and the toggle itself does not edit.
+if [[ "$panel_mode" == panel ]]; then click 80 59; click 206 77; else key f; key equal; fi
+window | grep 'Height: 101'
+if [[ "$panel_mode" == panel ]]; then click 206 560; else key 5; fi
+grim "$d/fine.png"
+key F5
+python3 - "$d/test.formwright" <<'FINE'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert b[:8]==b'FWRIGHT2' and len(b)==54
+assert struct.unpack_from('<h',b,8)==(101,)
+assert struct.unpack_from('<h',b,36)==(1,)
+FINE
+cp "$d/test.formwright" "$d/fine.formwright"
+key z
+key z
+window | grep 'Height: 100'
+if [[ "$panel_mode" == panel ]]; then click 80 59; else key f; fi
+
 if [[ "$panel_mode" != panel ]]; then
     key Home
     window | grep 'Height: 0'

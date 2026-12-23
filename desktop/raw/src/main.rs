@@ -21,6 +21,7 @@ struct PanelView<'a> {
     session: &'a Session,
     selected: Morph,
     pose_page: usize,
+    fine: bool,
     status: &'a str,
 }
 #[derive(PartialEq, Eq)]
@@ -31,6 +32,7 @@ struct PanelKey {
     face_view: bool,
     selected: Morph,
     pose_page: usize,
+    fine: bool,
     dirty: bool,
     status: String,
 }
@@ -116,6 +118,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && &k.character == view.session.character()
                 && k.selected == view.selected
                 && k.pose_page == view.pose_page
+                && k.fine == view.fine
                 && k.dirty == dirty
                 && k.comparing == view.session.is_comparing()
                 && k.face_view == view.session.face_view()
@@ -123,7 +126,8 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
         }) {
             let layout = Layout::new(view.size)
                 .ok_or("Invalid panel size")?
-                .with_pose_page(view.pose_page);
+                .with_pose_page(view.pose_page)
+                .with_fine(view.fine);
             panel::build(
                 layout,
                 view.session,
@@ -145,6 +149,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 character: view.session.character().clone(),
                 selected: view.selected,
                 pose_page: view.pose_page,
+                fine: view.fine,
                 dirty,
                 comparing: view.session.is_comparing(),
                 face_view: view.session.face_view(),
@@ -247,6 +252,7 @@ impl Gpu {
         session: &Session,
         selected: Morph,
         pose_page: usize,
+        fine: bool,
         status: &str,
     ) -> Result<(), String> {
         if !self.drawable {
@@ -300,6 +306,7 @@ impl Gpu {
                 session,
                 selected,
                 pose_page,
+                fine,
                 status,
             },
         )?;
@@ -320,6 +327,7 @@ struct App {
     export: PathBuf,
     selected: usize,
     pose_page: usize,
+    fine: bool,
     dragging: bool,
     cursor: Option<PhysicalPosition<f64>>,
     status: String,
@@ -330,7 +338,7 @@ impl App {
     fn title(&self) {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
-            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
                 if self.session.is_comparing() && self.session.dirty() { "REFERENCE VIEW * " } else if self.session.is_comparing() { "REFERENCE VIEW " } else if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
@@ -391,6 +399,10 @@ impl App {
             PanelCommand::ResetSelected => {
                 self.action(Action::ResetMorph(Morph::ALL[self.selected]))
             }
+            PanelCommand::ToggleFine => {
+                self.fine = !self.fine;
+                self.title();
+            }
             PanelCommand::MirrorPose => self.action(Action::MirrorPose),
             PanelCommand::ResetPose => self.action(Action::ResetPose),
             PanelCommand::TogglePosePage => {
@@ -426,9 +438,11 @@ impl App {
             Key::Named(NamedKey::PageUp) => Action::Zoom(-0.25),
             Key::Named(NamedKey::PageDown) => Action::Zoom(0.25),
             Key::Character(c) if matches!(c.as_str(), "=" | "+") => {
-                Action::Adjust(Morph::ALL[self.selected], 100)
+                Action::Adjust(Morph::ALL[self.selected], if self.fine { 1 } else { 100 })
             }
-            Key::Character(c) if c == "-" => Action::Adjust(Morph::ALL[self.selected], -100),
+            Key::Character(c) if c == "-" => {
+                Action::Adjust(Morph::ALL[self.selected], if self.fine { -1 } else { -100 })
+            }
             Key::Character(c) if c.eq_ignore_ascii_case("1") => Action::Cycle(Appearance::Skin),
             Key::Character(c) if c.eq_ignore_ascii_case("2") => Action::Cycle(Appearance::Eyes),
             Key::Character(c) if c.eq_ignore_ascii_case("3") => Action::Cycle(Appearance::Outfit),
@@ -443,7 +457,21 @@ impl App {
                     return;
                 };
                 let value = self.session.character().joint(j);
-                Action::AdjustJoint(j, if value >= j.range().1 { -value } else { 150 })
+                Action::AdjustJoint(
+                    j,
+                    if value >= j.range().1 {
+                        -value
+                    } else if self.fine {
+                        1
+                    } else {
+                        150
+                    },
+                )
+            }
+            Key::Character(c) if c.eq_ignore_ascii_case("f") => {
+                self.fine = !self.fine;
+                self.title();
+                return;
             }
             Key::Character(c) if c.eq_ignore_ascii_case("p") => {
                 self.pose_page = (self.pose_page + 1) % 4;
@@ -563,7 +591,10 @@ impl ApplicationHandler for App {
                         (self.cursor, Layout::new([size.width, size.height]))
                     {
                         let point = [position.x as f32, position.y as f32];
-                        if let Some(command) = layout.with_pose_page(self.pose_page).command(point)
+                        if let Some(command) = layout
+                            .with_pose_page(self.pose_page)
+                            .with_fine(self.fine)
+                            .command(point)
                         {
                             self.panel_command(command, ev);
                         } else if !panel::contains(point, layout) {
@@ -602,6 +633,7 @@ impl ApplicationHandler for App {
                         &self.session,
                         Morph::ALL[self.selected],
                         self.pose_page,
+                        self.fine,
                         &self.status,
                     )
                     && self.status != error
@@ -643,6 +675,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         export,
         selected: 0,
         pose_page: 0,
+        fine: false,
         dragging: false,
         cursor: None,
         status: String::new(),

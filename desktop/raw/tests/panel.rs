@@ -197,3 +197,70 @@ fn reference_panel_identifies_reference_with_and_without_unsaved_edits() {
     assert_ne!(compared, clean);
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn fine_mode_changes_hit_values_and_overlay_without_replacing_character() {
+    let session = Session::new();
+    for size in [[1280, 900], [700, 600], [300, 250]] {
+        let coarse = Layout::new(size).unwrap();
+        let fine = coarse.with_fine(true);
+        assert_eq!(
+            coarse.command(coarse.point(80., 59.)),
+            Some(Command::ToggleFine)
+        );
+        assert_eq!(
+            fine.command(fine.point(80., 59.)),
+            Some(Command::ToggleFine)
+        );
+        for (i, m) in Morph::ALL.into_iter().enumerate() {
+            let y = 77. + i as f32 * 16.;
+            assert_eq!(
+                fine.command(fine.point(168., y)),
+                Some(Command::Adjust(m, -1))
+            );
+            assert_eq!(
+                fine.command(fine.point(206., y)),
+                Some(Command::Adjust(m, 1))
+            );
+        }
+        for (i, j) in Joint::ALL.into_iter().enumerate() {
+            let f = fine.with_pose_page(i / 5);
+            let y = 560. + (i % 5) as f32 * 24.;
+            assert_eq!(
+                f.command(f.point(168., y)),
+                Some(Command::AdjustJoint(j, -1))
+            );
+            assert_eq!(
+                f.command(f.point(206., y)),
+                Some(Command::AdjustJoint(j, 1))
+            );
+        }
+        let mut v = Vec::new();
+        build(coarse, &session, Morph::Height, "READY", &mut v);
+        let before = v.clone();
+        build(fine, &session, Morph::Height, "READY", &mut v);
+        assert_ne!(before, v);
+        assert!(v.len() < 160_000);
+        assert_eq!(
+            fine.with_fine(false).command(coarse.point(206., 77.)),
+            Some(Command::Adjust(Morph::Height, 100))
+        );
+    }
+    assert!(!session.dirty());
+}
+
+#[test]
+fn panel_represents_fractional_degree_pose_values() {
+    let layout = Layout::new([1200, 720]).unwrap();
+    let mut s = Session::new();
+    let mut v = Vec::new();
+    s.apply(formwright_desktop::Action::AdjustJoint(Joint::HeadYaw, -1));
+    build(layout, &s, Morph::Height, "READY", &mut v);
+    let before = v.clone();
+    s.apply(formwright_desktop::Action::AdjustJoint(Joint::HeadYaw, -1));
+    build(layout, &s, Morph::Height, "READY", &mut v);
+    assert_ne!(
+        before, v,
+        "the displayed angle must distinguish -0.1 from -0.2 degrees"
+    );
+}
