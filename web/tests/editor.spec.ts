@@ -73,6 +73,7 @@ test('default renderer and same-origin conflict protects a newer save', async({p
   await stale.locator('#skin').selectOption('2');
   await stale.locator('#save').click();
   await expect(stale.locator('#state')).toContainText('Save failed');
+  await expect(stale.locator('#project-dirty')).toHaveText('Unsaved edits');
   expect(await page.evaluate(()=>localStorage.getItem('formwright.project.v1'))).toBe(before);
   expect((await download(stale,'#project'))[32]).toBe(2);
   expect(errors).toEqual([]);
@@ -881,4 +882,39 @@ test('upper arm girth is independently editable and roundtrips V17 without chang
   await changedFrame(page,()=>page.locator('[data-reset-morph="23"]').click());
   expect((await download(page,'#project')).equals(neutral)).toBe(true);
   expect((await download(page,'#export')).equals(mesh)).toBe(true);
+});
+
+test('persistent project edit indicator survives export, compare, undo and save',async({page},info)=>{
+  await load(page,'./');
+  const indicator=page.locator('#project-dirty');
+  await expect(indicator).toHaveText('No unsaved edits');
+  await page.locator('#morph-0').press('ArrowRight');
+  await expect(indicator).toHaveText('Unsaved edits');
+  await expect(indicator).toHaveAttribute('data-dirty','true');
+  await indicator.screenshot({path:info.outputPath('dirty.png')});
+  const edited=await download(page,'#project');
+  expect(edited.readInt16LE(8)).toBe(100);
+  await expect(page.locator('#state')).toHaveText('Downloaded character.formwright');
+  await expect(indicator).toHaveText('Unsaved edits');
+  await page.locator('#mark-reference').click();
+  await page.locator('#compare').click();
+  await expect(indicator).toHaveText('Unsaved edits');
+  await page.locator('#undo').click();
+  await expect(indicator).toHaveText('No unsaved edits');
+  await page.locator('#redo').click();
+  await expect(indicator).toHaveText('Unsaved edits');
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await expect(indicator).toHaveText('No unsaved edits');
+  await expect(indicator).toHaveAttribute('data-dirty','false');
+  await indicator.screenshot({path:info.outputPath('clean.png')});
+  await page.locator('#viewport').press('ArrowRight');
+  await expect(indicator).toHaveText('No unsaved edits');
+  await expect(page.locator('#value-0')).toHaveText('100');
+  expect((await download(page,'#project')).equals(edited)).toBe(true);
+  await writeFile(info.outputPath('status.formwright'),edited);
+  await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  await expect(indicator).toHaveText('No unsaved edits');
+  await expect(page.locator('#value-0')).toHaveText('100');
 });

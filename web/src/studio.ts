@@ -8,6 +8,7 @@ const field = <T extends HTMLElement>(id: string): T => {
   return node as T;
 };
 const state = field<HTMLParagraphElement>('state');
+const projectDirty = field<HTMLParagraphElement>('project-dirty');
 const backend = field<HTMLParagraphElement>('backend');
 const ranges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-morph]'));
 const poseRanges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-joint]'));
@@ -48,12 +49,15 @@ function update(text?:string){
   field<HTMLSelectElement>('hair-color').value=String(model.appearance(4));
   field<HTMLSelectElement>('top-color').value=String(model.appearance(5));
   field<HTMLSelectElement>('bottom-color').value=String(model.appearance(6));
-  if(dirty())window.addEventListener('beforeunload',preventLoss);
+  const unsaved=dirty();
+  projectDirty.dataset.dirty=String(unsaved);
+  projectDirty.textContent=unsaved?'Unsaved edits':'No unsaved edits';
+  if(unsaved)window.addEventListener('beforeunload',preventLoss);
   else window.removeEventListener('beforeunload',preventLoss);
   const comparing=model.is_comparing();
   field('compare').setAttribute('aria-pressed',String(comparing));
   field('comparison-state').textContent=comparing?'Reference view. Controls, saves and exports use your working character.':'Working view';
-  message(text??(dirty()?'Unsaved changes':'Project ready'));
+  message(text??(unsaved?'Unsaved changes':'Project ready'));
   schedule();
 }
 
