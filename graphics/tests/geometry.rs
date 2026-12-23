@@ -437,3 +437,38 @@ fn lower_orbit_has_a_tapered_bilateral_tear_trough() {
     assert_eq!(neutral.indices, wide.indices);
     assert_eq!(neutral.uvs, narrow.uvs);
 }
+
+#[test]
+fn pinna_profile_has_a_compact_neutral_span_and_retains_authored_variation() {
+    let side = |character: &Character| {
+        let mesh = bust(character);
+        mesh.positions
+            .iter()
+            .filter(|p| (1.61..=1.69).contains(&p[1]))
+            .map(|p| p[0].abs())
+            .fold(0., f32::max)
+    };
+    let neutral = side(&Character::default());
+    assert!(
+        (0.085..0.0895).contains(&neutral),
+        "neutral pinna half breadth {neutral}"
+    );
+    let mut narrow = Editor::default();
+    narrow
+        .apply(Command::SetMorph(Morph::EarProjection, -1000))
+        .unwrap();
+    let mut broad = Editor::default();
+    broad
+        .apply(Command::SetMorph(Morph::EarProjection, 1000))
+        .unwrap();
+    let low = side(narrow.character());
+    let high = side(broad.character());
+    println!(
+        "Pinna half-breadth: {:.3}/{:.3}/{:.3} mm",
+        low * 1000.,
+        neutral * 1000.,
+        high * 1000.
+    );
+    assert!(neutral - low > 0.002);
+    assert!(high - neutral > 0.002);
+}
