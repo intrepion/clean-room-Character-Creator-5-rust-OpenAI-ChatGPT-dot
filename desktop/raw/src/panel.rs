@@ -169,7 +169,7 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
     f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
     let (start, end) = if pose_page == 4 {
-        (19, 21)
+        (19, Joint::ALL.len())
     } else {
         (pose_page * 5, (pose_page * 5 + 5).min(19))
     };
@@ -487,7 +487,7 @@ pub fn build(
                         1 => "LOWER POSE / P",
                         2 => "DISTAL POSE / P",
                         3 => "HAND POSE / P",
-                        _ => "EYE GAZE / P",
+                        _ => "GAZE/TWIST / P",
                     },
                     1.,
                     ACCENT,
@@ -516,6 +516,8 @@ pub fn build(
                         Joint::RightThumbCurl => "R THUMB",
                         Joint::EyeYaw => "EYE YAW",
                         Joint::EyePitch => "EYE PITCH",
+                        Joint::LeftForearmTwist => "L ARM TWIST",
+                        Joint::RightForearmTwist => "R ARM TWIST",
                     };
                     c.text(r.x + 4., r.y + 7., name, 1., color, 16);
                     c.text(

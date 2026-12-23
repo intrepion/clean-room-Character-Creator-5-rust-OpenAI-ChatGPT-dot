@@ -994,3 +994,33 @@ test('sculpted hair material finish follows style rather than override pigment',
   await expect(page.locator('#hair-color')).toHaveValue('4');
   expect((await download(page,'#project')).equals(project)).toBe(true);
 });
+
+test('independent forearm twist rotates the hand and roundtrips V18 to exact neutral',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project'), glb=await download(page,'#export');
+  await changedFrame(page,()=>page.locator('#left-hand-view').click());
+  const neutral=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#joint-21').press('End'));
+  const twisted=await canvas.screenshot({path:info.outputPath('forearm-twist-left.png')});
+  expect(twisted.equals(neutral)).toBe(false);
+  await changedFrame(page,()=>page.locator('#joint-22').press('Home'));
+  await expect(page.locator('#joint-21')).toHaveValue('700');
+  await expect(page.locator('#joint-22')).toHaveValue('-700');
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(117);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTI');
+  await writeFile(info.outputPath('twist-v18.formwright'),saved);
+  await writeFile(info.outputPath('twist-v18.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('twist-v18-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await expect(page.locator('#joint-21')).toHaveValue('700');
+  await expect(page.locator('#joint-22')).toHaveValue('-700');
+  await changedFrame(page,()=>page.locator('#mirror-pose').click());
+  await expect(page.locator('#joint-21')).toHaveValue('-700');
+  await expect(page.locator('#joint-22')).toHaveValue('700');
+  await changedFrame(page,()=>page.locator('#reset-pose').click());
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+});

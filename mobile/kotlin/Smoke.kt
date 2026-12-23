@@ -198,6 +198,20 @@ fun main(args: Array<String>) {
         check(girth.open(saved) && girth.get(0,23)==1000)
         check(girth.set(0,23,0)==1 && girth.save().contentEquals(original) && girth.preview.data()==originalPreview)
     }
+    StudioSession().use { twist ->
+        val original=twist.save(); val originalPreview=twist.preview.data()
+        check(twist.set(2,21,700)==1 && twist.set(2,22,-700)==1)
+        val saved=twist.save()
+        check(saved.size==117 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTI" && twist.preview.data()!=originalPreview)
+        File(args[0],"kotlin-twist.formwright").writeBytes(saved)
+        File(args[0],"kotlin-twist.glb").writeBytes(twist.export(1)!!)
+        File(args[0],"kotlin-twist-rigged.glb").writeBytes(twist.export(2)!!)
+        val packet=twist.preview.data()
+        File(args[0],"kotlin-twist.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(twist.open(saved) && twist.get(2,21)==700 && twist.get(2,22)==-700)
+        check(twist.poseTool(0)==1 && twist.get(2,21)==-700 && twist.get(2,22)==700)
+        check(twist.poseTool(1)==1 && twist.save().contentEquals(original) && twist.preview.data()==originalPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview

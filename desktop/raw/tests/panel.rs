@@ -89,7 +89,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
                 Some(Command::AdjustJoint(j, 150))
             );
         }
-        assert_eq!(eyes.command(eyes.point(70., 608.)), None);
+        assert_eq!(eyes.command(eyes.point(70., 656.)), None);
 
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(150., 685.), Some(Command::ExportExpression));

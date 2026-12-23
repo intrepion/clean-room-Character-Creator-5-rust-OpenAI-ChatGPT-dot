@@ -947,3 +947,77 @@ fn upper_arm_girth_v17_preserves_older_project_encodings() {
     invalid[end..].copy_from_slice(&hash.to_le_bytes());
     assert!(Character::decode(&invalid).is_err());
 }
+
+#[test]
+fn forearm_twist_v18_preserves_prior_versions_and_mirrors_anatomical_axes() {
+    use formwright_engine::{PROJECT_BYTES, PROJECT_V17_BYTES};
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    for (joint, value) in [
+        (Joint::LeftForearmTwist, -701),
+        (Joint::RightForearmTwist, 701),
+    ] {
+        assert_eq!(
+            editor.apply(Command::SetJoint(joint, value)),
+            Err(Error::OutOfRange)
+        );
+    }
+    assert_eq!(editor.character().encode(), neutral);
+    editor
+        .apply(Command::SetMorph(Morph::UpperArmGirth, 500))
+        .unwrap();
+    editor.apply(Command::SetJoint(Joint::EyeYaw, 100)).unwrap();
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    let prior = editor.character().encode();
+    assert_eq!(prior.len(), PROJECT_V17_BYTES);
+    assert_eq!(&prior[..8], b"FWRIGHTH");
+    assert_eq!(Character::decode(&prior).unwrap().encode(), prior);
+    editor
+        .apply(Command::SetJoint(Joint::LeftForearmTwist, 700))
+        .unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::RightForearmTwist, -350))
+        .unwrap();
+    let twisted = editor.character().encode();
+    assert_eq!(twisted.len(), PROJECT_BYTES);
+    assert_eq!(twisted.len(), 117);
+    assert_eq!(&twisted[..8], b"FWRIGHTI");
+    let mut wrong_magic = twisted.clone();
+    wrong_magic[7] = b'H';
+    assert!(Character::decode(&wrong_magic).is_err());
+    let decoded = Character::decode(&twisted).unwrap();
+    assert_eq!(decoded.encode(), twisted);
+    assert_eq!(decoded.joint(Joint::LeftForearmTwist), 700);
+    assert_eq!(decoded.joint(Joint::RightForearmTwist), -350);
+    assert!(editor.mirror_pose());
+    assert_eq!(editor.character().joint(Joint::LeftForearmTwist), -350);
+    assert_eq!(editor.character().joint(Joint::RightForearmTwist), 700);
+    assert_eq!(editor.character().joint(Joint::EyeYaw), -100);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), twisted);
+    editor
+        .apply(Command::SetJoint(Joint::LeftForearmTwist, 0))
+        .unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::RightForearmTwist, 0))
+        .unwrap();
+    assert_eq!(editor.character().encode(), prior);
+    let mut noncanonical = twisted.clone();
+    let end = noncanonical.len() - 8;
+    noncanonical[end - 4..end].fill(0);
+    let hash = noncanonical[..end]
+        .iter()
+        .fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+    noncanonical[end..].copy_from_slice(&hash.to_le_bytes());
+    assert!(Character::decode(&noncanonical).is_err());
+    let mut only = Editor::default();
+    only.apply(Command::SetJoint(Joint::RightForearmTwist, -700))
+        .unwrap();
+    assert_eq!(&only.character().encode()[..8], b"FWRIGHTI");
+    assert!(only.reset_pose());
+    assert_eq!(only.character().encode(), neutral);
+}

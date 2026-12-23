@@ -6,7 +6,7 @@ evidence=$(realpath "$1")
 out=$(mktemp -d "$evidence/gles-smoke.XXXXXXXX")
 cc -std=c11 -O2 -Wall -Wextra -Werror mobile/android/host/gles_smoke.c \
   $(pkg-config --cflags --libs egl glesv2) -lm -o "$out/gles-smoke"
-for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw kotlin-gaze kotlin-blink kotlin-neck kotlin-girth; do
+for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw kotlin-gaze kotlin-blink kotlin-neck kotlin-girth kotlin-twist; do
   extra=()
   if [[ "$stem" == kotlin-neutral ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-face.ppm"); fi
   if [[ "$stem" == kotlin-gaze ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-gaze-face.ppm"); fi
@@ -79,5 +79,8 @@ if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-colors-front.ppm"; then
 fi
 if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-fine-front.ppm"; then
   echo "Fine edit fixture did not affect drawn pixels" >&2; exit 1
+fi
+if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-twist-front.ppm"; then
+  echo "Forearm twist did not change the rendering" >&2; exit 1
 fi
 echo "Evidence: $out"

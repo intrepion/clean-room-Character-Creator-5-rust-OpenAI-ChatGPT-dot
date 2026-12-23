@@ -80,6 +80,19 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--twist"] {
+        let mut editor = Editor::new(project(false));
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        run("common-no-twist", editor.character());
+        editor
+            .apply(Command::SetJoint(Joint::LeftForearmTwist, 700))
+            .unwrap();
+        editor
+            .apply(Command::SetJoint(Joint::RightForearmTwist, -700))
+            .unwrap();
+        run("common-twist", editor.character());
+        return;
+    }
     if args.as_slice() == ["--arm-girth"] {
         let mut editor = Editor::default();
         println!("fixture,operation,samples,median_ns,p95_ns");
@@ -174,7 +187,7 @@ fn main() {
         [flag] if flag == "--common" => true,
         _ => {
             eprintln!(
-                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck]"
+                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck|--twist]"
             );
             std::process::exit(2);
         }

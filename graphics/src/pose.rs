@@ -85,6 +85,25 @@ fn spine_quaternion(yaw: f32, bend: f32) -> [f32; 4] {
     let (sx, cx) = (bend * 0.5).sin_cos();
     [cy * sx, sy * cx, -sy * sx, cy * cx]
 }
+// The wrist inherits the elbow bend. Its twist is about the actual
+// morphed forearm axis; existing wrist weights taper it into the forearm.
+// Positive values reflect anatomically because the rotation axis is axial.
+fn wrist_rotation(flex: f32, twist: f32, elbow: [f32; 3], wrist: [f32; 3], sign: f32) -> [f32; 4] {
+    if twist == 0. {
+        return quaternion(0, -flex);
+    }
+    let axis = unit(sub(wrist, elbow)).map(|v| sign * v);
+    let (s, c) = (twist * 0.5).sin_cos();
+    let [x, y, z] = axis.map(|v| v * s);
+    let (sf, cf) = (-flex * 0.5).sin_cos();
+    // Apply flex in the hand's local plane, then twist that plane.
+    [
+        x * cf + c * sf,
+        y * cf + z * sf,
+        z * cf - y * sf,
+        c * cf - x * sf,
+    ]
+}
 fn radians(c: &Character, j: Joint) -> f32 {
     (f32::from(c.joint(j)) * 0.1).to_radians()
 }
@@ -132,8 +151,20 @@ impl Rig {
             quaternion(0, radians(c, Joint::LeftKneeBend)),
             quaternion(0, -radians(c, Joint::RightHipFlex)),
             quaternion(0, radians(c, Joint::RightKneeBend)),
-            quaternion(0, -radians(c, Joint::LeftWristFlex)),
-            quaternion(0, -radians(c, Joint::RightWristFlex)),
+            wrist_rotation(
+                radians(c, Joint::LeftWristFlex),
+                radians(c, Joint::LeftForearmTwist),
+                body_pivots[3],
+                body_pivots[11],
+                1.,
+            ),
+            wrist_rotation(
+                radians(c, Joint::RightWristFlex),
+                radians(c, Joint::RightForearmTwist),
+                body_pivots[5],
+                body_pivots[12],
+                -1.,
+            ),
             quaternion(0, -radians(c, Joint::LeftAnkleFlex)),
             quaternion(0, -radians(c, Joint::RightAnkleFlex)),
         ];

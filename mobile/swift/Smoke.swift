@@ -162,6 +162,18 @@ import Foundation
         try girth.preview.data.write(to:dir.appendingPathComponent("swift-girth.preview"))
         precondition(girth.open(girthSaved) && girth.get(0,23)==1000)
         precondition(girth.set(0,23,0)==1 && girth.save()==girthNeutral && girth.preview.data==girthNeutralPreview)
+        let twist=StudioSession()
+        let twistNeutral=twist.save(), twistNeutralPreview=twist.preview.data
+        precondition(twist.set(2,21,700)==1 && twist.set(2,22,-700)==1)
+        let twistSaved=twist.save()
+        precondition(twistSaved.count==117 && twistSaved.prefix(8)==Data("FWRIGHTI".utf8) && twist.preview.data != twistNeutralPreview)
+        try twistSaved.write(to:dir.appendingPathComponent("swift-twist.formwright"))
+        try twist.export(1)!.write(to:dir.appendingPathComponent("swift-twist.glb"))
+        try twist.export(2)!.write(to:dir.appendingPathComponent("swift-twist-rigged.glb"))
+        try twist.preview.data.write(to:dir.appendingPathComponent("swift-twist.preview"))
+        precondition(twist.open(twistSaved) && twist.get(2,21)==700 && twist.get(2,22)==(-700))
+        precondition(twist.poseTool(0)==1 && twist.get(2,21)==(-700) && twist.get(2,22)==700)
+        precondition(twist.poseTool(1)==1 && twist.save()==twistNeutral && twist.preview.data==twistNeutralPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
         let bodyIndices=(0..<24).filter { regions.morphRegion(UInt32($0))==0 }

@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 18 default\n".to_vec(),
+        b"formwright-replay 19 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -761,4 +761,51 @@ fn upper_arm_girth_cli_and_replay_v17() {
         fs::read(dir.0.join("arm-girth.formwright")).unwrap(),
         neutral
     );
+}
+
+#[test]
+fn forearm_twist_cli_and_replay_v18() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "twist.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("twist.formwright")).unwrap();
+    for (name, value) in [
+        ("left-forearm-twist", "700"),
+        ("right-forearm-twist", "-700"),
+    ] {
+        assert!(
+            run(&dir, &["set-joint", "twist.formwright", name, value])
+                .status
+                .success()
+        );
+    }
+    let saved = fs::read(dir.0.join("twist.formwright")).unwrap();
+    assert_eq!(&saved[..8], b"FWRIGHTI");
+    assert_eq!(saved.len(), 117);
+    let inspect = String::from_utf8(run(&dir, &["inspect", "twist.formwright"]).stdout).unwrap();
+    assert!(
+        inspect.contains("left-forearm-twist=700") && inspect.contains("right-forearm-twist=-700")
+    );
+    for version in [17, 18] {
+        fs::write(dir.0.join("twist.replay"),format!("formwright-replay {version} default\njoint left-forearm-twist 700\njoint right-forearm-twist -700\n")).unwrap();
+        let result = run(&dir, &["replay", "twist.replay"]);
+        assert_eq!(result.status.success(), version == 18);
+        if version == 18 {
+            let expected = formwright_engine::Character::decode(&saved)
+                .unwrap()
+                .fingerprint();
+            assert!(
+                String::from_utf8(result.stdout)
+                    .unwrap()
+                    .ends_with(&format!("2 {expected:016x}\n"))
+            );
+        }
+    }
+    for name in ["left-forearm-twist", "right-forearm-twist"] {
+        assert!(
+            run(&dir, &["set-joint", "twist.formwright", name, "0"])
+                .status
+                .success()
+        );
+    }
+    assert_eq!(fs::read(dir.0.join("twist.formwright")).unwrap(), neutral);
 }

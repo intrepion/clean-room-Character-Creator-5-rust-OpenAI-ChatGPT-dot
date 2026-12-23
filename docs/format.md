@@ -127,3 +127,15 @@ V13 is canonical only when the new field is nonzero; clearing
 it restores the precise applicable v1–v12 format. Replay header
 `formwright-replay 13 default` permits `morph jaw-opening VALUE`;
 older headers reject that command.
+
+## V18 forearm twist
+
+Magic FWRIGHTI, 117 bytes: eight header bytes, all 24 signed morphs
+(48 bytes), seven appearances, 23 signed joint values (46 bytes), and
+eight checksum bytes. Left and right forearm twist are signed tenths of
+a degree in [-700, 700] at offsets 105 and 107. V18 is canonical only
+if at least one twist value is nonzero. Clearing both emits the exact
+appropriate older V1–V17 representation, preserving prior fingerprints.
+Replay header `formwright-replay 18 default` permits
+`joint left-forearm-twist VALUE` and `joint right-forearm-twist VALUE`;
+older headers reject these commands.

@@ -156,3 +156,75 @@ fn fitted_shells_keep_the_same_rotated_skin_anchor_when_posed() {
         }
     }
 }
+
+#[test]
+fn forearm_twist_rotates_each_hand_about_its_mirrored_bind_axis_without_moving_other_lanes() {
+    let neutral = character_scene(&Character::default()).unwrap();
+    let mut editor = Editor::default();
+    for (joint, sign) in [
+        (Joint::LeftForearmTwist, -1.),
+        (Joint::RightForearmTwist, 1.),
+    ] {
+        editor.apply(Command::SetJoint(joint, 700)).unwrap();
+        let posed = character_scene(editor.character()).unwrap();
+        let pivot = [sign * 0.326, 0.915, 0.];
+        let axis0 = [sign * (0.326 - 0.258), 0.915 - 1.095, 0.];
+        let length = (axis0.iter().map(|v| v * v).sum::<f32>()).sqrt();
+        // Axial rotation is a pseudovector: reflection reverses the
+        // direction sign in addition to mirroring the bind-space vector.
+        let axis = axis0.map(|v| -sign * v / length);
+        let (s, c) = 70f32.to_radians().sin_cos();
+        let mut hand = 0;
+        let mut moved = 0;
+        for (a, b) in neutral.parts.iter().zip(&posed.parts) {
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            for (&p, &q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                if p[0] * sign < 0.20 || p[1] > 1.00 || p[1] < 0.65 {
+                    assert_eq!(p, q, "unrelated vertex changed: {p:?}");
+                }
+                if p[0] * sign > 0.28 && (0.65..0.82).contains(&p[1]) {
+                    let v = std::array::from_fn::<_, 3, _>(|i| p[i] - pivot[i]);
+                    let cross = [
+                        axis[1] * v[2] - axis[2] * v[1],
+                        axis[2] * v[0] - axis[0] * v[2],
+                        axis[0] * v[1] - axis[1] * v[0],
+                    ];
+                    let dot = axis.iter().zip(v).map(|(a, b)| a * b).sum::<f32>();
+                    let expected = std::array::from_fn::<_, 3, _>(|i| {
+                        pivot[i] + v[i] * c + cross[i] * s + axis[i] * dot * (1. - c)
+                    });
+                    let error = q
+                        .iter()
+                        .zip(expected)
+                        .map(|(a, b)| (a - b).powi(2))
+                        .sum::<f32>()
+                        .sqrt();
+                    assert!(
+                        error < 0.00001,
+                        "distal hand not rotated about its bind axis: {p:?} -> {q:?}, expected {expected:?}, error {error}"
+                    );
+                    hand += 1;
+                    if p.iter()
+                        .zip(q)
+                        .map(|(a, b)| (a - b).powi(2))
+                        .sum::<f32>()
+                        .sqrt()
+                        > 0.01
+                    {
+                        moved += 1;
+                    }
+                }
+            }
+        }
+        assert!(
+            hand > 100 && moved > 100,
+            "twist insufficient: {hand} hand, {moved} moved"
+        );
+        assert!(editor.reset_pose());
+        assert_eq!(
+            character_glb(editor.character()),
+            character_glb(&Character::default())
+        );
+    }
+}

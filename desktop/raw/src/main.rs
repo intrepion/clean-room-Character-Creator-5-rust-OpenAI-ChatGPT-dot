@@ -462,7 +462,7 @@ impl App {
             }
             Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
                 let (start, end) = if self.pose_page == 4 {
-                    (19, 21)
+                    (19, Joint::ALL.len())
                 } else {
                     (self.pose_page * 5, (self.pose_page * 5 + 5).min(19))
                 };
