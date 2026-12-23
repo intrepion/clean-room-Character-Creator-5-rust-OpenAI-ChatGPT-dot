@@ -257,3 +257,53 @@ fn tank_has_two_open_armholes_instead_of_outer_shoulder_flaps() {
             .any(|p| p[0].abs() < 0.03 && p[1] > 1.2 && p[2] > 0.09)
     );
 }
+
+#[test]
+fn fitted_fabric_detail_is_local_and_stable_across_morph_and_pose() {
+    use formwright_engine::Joint;
+    for outfit in 0..Appearance::Outfit.count() {
+        let mut e = Editor::default();
+        e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+            .unwrap();
+        let neutral = character_scene(e.character()).unwrap();
+        for (m, v) in [
+            (Morph::Height, 650),
+            (Morph::BodyMass, 850),
+            (Morph::ShoulderWidth, 700),
+            (Morph::HipWidth, -800),
+            (Morph::ArmLength, 800),
+        ] {
+            e.apply(Command::SetMorph(m, v)).unwrap();
+        }
+        for (j, v) in [
+            (Joint::LeftArmRaise, 400),
+            (Joint::LeftElbowBend, 650),
+            (Joint::RightHipFlex, 450),
+            (Joint::RightKneeBend, 700),
+        ] {
+            e.apply(Command::SetJoint(j, v)).unwrap();
+        }
+        let shaped = character_scene(e.character()).unwrap();
+        for name in ["Fitted top", "Fitted bottoms"] {
+            let a = part(&neutral.parts, name);
+            let b = part(&shaped.parts, name);
+            let tint = a.tints.as_ref().expect("original fabric multipliers");
+            assert_eq!(tint.len(), a.mesh.positions.len());
+            assert!(
+                tint.iter()
+                    .all(|c| c[0] >= 190 && c[0] == c[1] && c[1] == c[2] && c[3] == 255)
+            );
+            assert!(
+                tint.iter().filter(|c| c[0] < 210).count() > 40,
+                "{name} missing hem detail"
+            );
+            assert!(
+                tint.iter().filter(|c| c[0] >= 245).count() > tint.len() / 3,
+                "{name} excessive darkness"
+            );
+            assert_eq!(a.tints, b.tints, "{name} moved fabric detail in atlas");
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_ne!(a.mesh.positions, b.mesh.positions);
+        }
+    }
+}

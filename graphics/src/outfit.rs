@@ -46,13 +46,26 @@ const OUTFITS: [Outfit; 3] = [
 
 type Cuts = BTreeMap<(u32, u32), Vec<f32>>;
 
+// Original matte fabric detail on the neutral atlas. A folded edge
+// darkens at every clipped collar, cuff and hem. The restrained side
+// seam follows the lateral surface; neither pattern follows pose-space
+// lighting or changes with the current body proportions.
+fn fabric_tint([x, _, z]: [f32; 3], edge_distance: f32) -> [u8; 4] {
+    let t = (edge_distance / 0.022).clamp(0., 1.);
+    let interior = t * t * (3. - 2. * t);
+    let lateral = ((x.abs() - 0.06) / 0.04).clamp(0., 1.);
+    let seam = (1. - z.abs() / 0.014).clamp(0., 1.);
+    let value = ((0.77 + 0.23 * interior - 0.055 * interior * lateral * seam) * 255.).round() as u8;
+    [value, value, value, 255]
+}
+
 fn panel_mesh(
     body: &Mesh,
     reference: &Mesh,
     clearance: f32,
     select: impl Fn([f32; 3]) -> bool,
     distance: impl Fn([f32; 3]) -> f32,
-) -> (Mesh, Cuts) {
+) -> (Mesh, Cuts, Vec<[u8; 4]>) {
     assert_eq!(body.positions.len(), reference.positions.len());
     assert_eq!(body.indices, reference.indices);
     let mut mesh = Mesh {
@@ -61,6 +74,7 @@ fn panel_mesh(
         uvs: Vec::new(),
         indices: Vec::new(),
     };
+    let mut tints = Vec::new();
     let mut mapped = vec![u32::MAX; body.positions.len()];
     let distances: Vec<_> = reference.positions.iter().copied().map(distance).collect();
     let mut edges = BTreeMap::<(u32, u32), u32>::new();
@@ -89,6 +103,7 @@ fn panel_mesh(
                         .push(std::array::from_fn(|j| p[j] + n[j] * clearance));
                     mesh.normals.push(n);
                     mesh.uvs.push(body.uvs[i]);
+                    tints.push(fabric_tint(reference.positions[i], da));
                 }
                 polygon[count] = mapped[i];
                 count += 1;
@@ -113,6 +128,9 @@ fn panel_mesh(
                     mesh.positions.push(p);
                     mesh.normals.push(n);
                     mesh.uvs.push(uv);
+                    let [ra, rb] = [reference.positions[a], reference.positions[b]];
+                    let bind = std::array::from_fn(|j| ra[j] + (rb[j] - ra[j]) * t);
+                    tints.push(fabric_tint(bind, 0.));
                     id
                 });
                 count += 1;
@@ -123,7 +141,7 @@ fn panel_mesh(
                 .extend([polygon[0], polygon[j], polygon[j + 1]]);
         }
     }
-    (mesh, cuts)
+    (mesh, cuts, tints)
 }
 
 /// Shared neutral atlas for fitted surfaces; editing never rebuilds a second body.
@@ -134,7 +152,7 @@ pub(crate) fn reference_body() -> &'static Mesh {
 pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Mesh) {
     let reference = reference_body();
     let outfit = OUTFITS[character.appearance(Appearance::Outfit) as usize];
-    let (top, mut cuts) = panel_mesh(
+    let (top, mut cuts, top_tints) = panel_mesh(
         body,
         reference,
         0.008,
@@ -158,7 +176,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
             (collar - y).min(y - hem)
         },
     );
-    let (pants, pants_cuts) = panel_mesh(
+    let (pants, pants_cuts, pants_tints) = panel_mesh(
         body,
         reference,
         0.004,
@@ -172,7 +190,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
     (
         [
             Part {
-                tints: None,
+                tints: Some(top_tints),
                 mesh: top,
                 material: Material {
                     name: "Fitted top",
@@ -181,7 +199,7 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
                 },
             },
             Part {
-                tints: None,
+                tints: Some(pants_tints),
                 mesh: pants,
                 material: Material {
                     name: "Fitted bottoms",
