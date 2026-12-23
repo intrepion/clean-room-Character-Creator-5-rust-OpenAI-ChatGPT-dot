@@ -252,7 +252,27 @@ fn leg(
             .extend([cap, inner[j], inner[(j + 1) % inner.len()]]);
     }
 }
-fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
+fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)], character: &Character) {
+    let height = 1. + 0.10 * morph(character, Morph::Height);
+    let shoulder = 1. + 0.13 * morph(character, Morph::ShoulderWidth);
+    let leg = 0.08 * morph(character, Morph::LegLength);
+    let armpit_y = (1.245 + leg * (1.79 - 1.245) / 0.88) * height;
+    // The concave underarm junction has tiny triangles alongside larger
+    // arm rings. Area-weighting alone lets the rings dominate the averaged
+    // normal and may send a fitted shell through an adjacent skin face.
+    // Blend toward equal face-normal contributions in a bounded region.
+    // Compute the weights once per vertex, not once per triangle corner.
+    let local_weights: Vec<_> = mesh
+        .positions
+        .iter()
+        .map(|p| {
+            let wx = (1. - ((p[0].abs() / shoulder - 0.155) / 0.065).abs()).clamp(0., 1.);
+            let wy = (1. - ((p[1] - armpit_y) / (0.09 * height)).abs()).clamp(0., 1.);
+            let wz = (1. - (p[2] / 0.060).abs()).clamp(0., 1.);
+            (2. * wx * wy * wz).clamp(0., 1.)
+        })
+        .collect();
+    let mut local_normals = vec![[0.; 3]; mesh.positions.len()];
     let mut normals = vec![[0.0; 3]; mesh.positions.len()];
     for t in mesh.indices.as_chunks::<3>().0 {
         let [a, b, c] = t.map(|i| i as usize);
@@ -262,6 +282,9 @@ fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
         );
         for i in [a, b, c] {
             normals[i] = add(normals[i], n);
+            if local_weights[i] > 0. {
+                local_normals[i] = add(local_normals[i], unit(n));
+            }
         }
     }
     for &(a, b) in seams {
@@ -269,7 +292,21 @@ fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
         normals[a] = n;
         normals[b] = n;
     }
-    mesh.normals = normals.into_iter().map(unit).collect();
+    mesh.normals = normals
+        .into_iter()
+        .zip(local_normals)
+        .zip(local_weights)
+        .map(|((n, local), w)| {
+            if w == 0. {
+                unit(n)
+            } else {
+                unit(add(
+                    unit(n).map(|v| v * (1. - w)),
+                    unit(local).map(|v| v * w),
+                ))
+            }
+        })
+        .collect();
 }
 /// Connected full-body topology pilot with shared pelvis and shoulder edges.
 /// Hands and feet have individually connected digits.
@@ -465,7 +502,7 @@ pub(crate) fn standing_body_and_digits(
         };
         p[1] = (y + delta * weight) * height;
     }
-    recalculate_normals(&mut mesh, &seams);
+    recalculate_normals(&mut mesh, &seams, character);
     (mesh, digits, toes)
 }
 

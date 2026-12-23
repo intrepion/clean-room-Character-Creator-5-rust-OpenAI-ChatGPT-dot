@@ -372,3 +372,59 @@ fn shoulder_shape_extreme_crossings_do_not_regress() {
         );
     }
 }
+
+#[test]
+fn fitted_top_does_not_cross_rest_underarm() {
+    use formwright_engine::Appearance;
+    use formwright_geometry::character_scene;
+    for preset in ProportionPreset::ALL {
+        for outfit in 0..Appearance::Outfit.count() {
+            let mut e = Editor::default();
+            e.apply_preset(preset);
+            e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+                .unwrap();
+            let c = e.character();
+            let height = 1. + 0.10 * f32::from(c.morph(Morph::Height)) / 1000.;
+            let leg = 0.08 * f32::from(c.morph(Morph::LegLength)) / 1000.;
+            let y = |v: f32| (v + leg * (1.79 - v) / 0.88) * height;
+            let scene = character_scene(c).unwrap();
+            let parts = [
+                &scene.parts[0].mesh,
+                &scene
+                    .parts
+                    .iter()
+                    .find(|p| p.material.name == "Fitted top")
+                    .unwrap()
+                    .mesh,
+            ];
+            for side in [-1., 1.] {
+                let triangles = parts.map(|mesh| {
+                    mesh.indices
+                        .as_chunks::<3>()
+                        .0
+                        .iter()
+                        .filter_map(|&t| {
+                            let t = t.map(|i| mesh.positions[i as usize]);
+                            t.iter()
+                                .any(|p| {
+                                    (0.10..0.22).contains(&(p[0] * side))
+                                        && (y(1.18)..y(1.30)).contains(&p[1])
+                                        && p[2].abs() < 0.065
+                                })
+                                .then(|| t.map(|p| p.map(f64::from)))
+                        })
+                        .collect::<Vec<Triangle>>()
+                });
+                assert!(triangles[0].len() > 100 && triangles[1].len() > 100);
+                let count = triangles[0]
+                    .iter()
+                    .map(|a| triangles[1].iter().filter(|b| crossing(*a, **b)).count())
+                    .sum::<usize>();
+                assert_eq!(
+                    count, 0,
+                    "{preset:?} outfit {outfit} side {side}: rest underarm skin/top crossings"
+                );
+            }
+        }
+    }
+}
