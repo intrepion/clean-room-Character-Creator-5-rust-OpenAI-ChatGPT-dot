@@ -54,3 +54,12 @@ jobs:
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}.preview" "$out/${{ matrix.mode }}.glb"
           cargo run --manifest-path graphics/render/Cargo.toml --locked --example compare_preview -- "$out/${{ matrix.mode }}.formwright" "$out/${{ matrix.mode }}.preview"
+      - name: Install software GLES on ephemeral hosted Linux runner
+        if: matrix.mode == 'kotlin'
+        run: sudo apt-get update && sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri
+      - name: Draw native mobile packet with GLES
+        if: matrix.mode == 'kotlin'
+        shell: bash
+        run: |
+          out=$(sed -n 's/^Evidence: //p' mobile-host.log)
+          mobile/android/host/smoke.sh "$out"

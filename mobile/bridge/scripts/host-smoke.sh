@@ -29,7 +29,7 @@ if [[ "$mode" == kotlin || "$mode" == both ]]; then
     -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/$os" -I mobile/bridge/include \
     mobile/kotlin/formwright_jni.c -L "$lib" -lformwright_mobile \
     -o "$out/libformwright_jni.$extension"
-  kotlinc mobile/kotlin/NativeModel.kt mobile/kotlin/PreviewPacket.kt mobile/kotlin/Smoke.kt -include-runtime -d "$out/kotlin-smoke.jar"
+  kotlinc mobile/kotlin/NativeModel.kt mobile/kotlin/PreviewPacket.kt mobile/kotlin/StudioSession.kt mobile/kotlin/Smoke.kt -include-runtime -d "$out/kotlin-smoke.jar"
   java -Xcheck:jni --enable-native-access=ALL-UNNAMED -Djava.library.path="$out" \
     -jar "$out/kotlin-smoke.jar" "$out"
 fi

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+: "${1:?Supply Kotlin host-smoke evidence directory}"
+evidence=$(realpath "$1")
+out=$(mktemp -d "$evidence/gles-smoke.XXXXXXXX")
+cc -std=c11 -O2 -Wall -Wextra -Werror mobile/android/host/gles_smoke.c \
+  $(pkg-config --cflags --libs egl glesv2) -lm -o "$out/gles-smoke"
+for stem in kotlin-neutral kotlin; do
+  EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/$stem.preview" \
+    mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
+    "$out/$stem-front.ppm" "$out/$stem-orbit.ppm" | tee "$out/$stem.log"
+done
+if cmp -s "$out/kotlin-neutral-front.ppm" "$out/kotlin-front.ppm"; then
+  echo "Model edits did not affect drawn pixels" >&2; exit 1
+fi
+echo "Evidence: $out"
