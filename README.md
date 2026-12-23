@@ -32,6 +32,10 @@ cargo run --manifest-path graphics/Cargo.toml --locked --release --example expor
 
 The GLB is an independently validated static snapshot of a basic original head/neck/shoulders with eight active shape parameters and skin color. It deliberately does not yet meet photorealism or full-human acceptance. See [geometry pilot and diagnostic views](docs/geometry-pilot.md). For original unposed body/shape cages, an [experimental opt-in paint atlas](docs/paint-atlas.md) provides independent non-overlapping UVs while preserving the original geometry and morph data. The [optional static character skin atlas](docs/character-skin-atlas.md) transfers the same paint coordinates and matching original texture to the complete unposed export.
 
+### Optional textured character export
+
+Use the [one-command development texture exporter](docs/textured-export-workflow.md) to create a verified original static, rigged or expression-ready GLB with the base skin bake, optional roughness or fine pigment variation, and lossless compression. This is offline tooling, not yet a texture viewport feature.
+
 ## Native viewport pilot
 
 ```sh
