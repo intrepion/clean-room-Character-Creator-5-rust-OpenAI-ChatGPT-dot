@@ -1,4 +1,4 @@
-//! Strict interior crossings of the authored digit surface, excluding shared
+//! Strict interior crossings of the authored hand and foot surfaces, excluding shared
 //! vertices and contacts. This is not a general collision detector.
 use formwright_engine::{Character, Command, Editor, Morph, ProportionPreset};
 use formwright_geometry::{Mesh, standing_body};
@@ -82,7 +82,7 @@ fn check(c: &Character, neutral: &Mesh, hands: &[Vec<[u32; 3]>; 2], label: &str)
             for (j, b) in triangles.iter().enumerate().skip(i + 1) {
                 assert!(
                     !crossing(*a, *b),
-                    "{label}, hand {side}: intersecting triangles {:?} and {:?}",
+                    "{label}, side {side}: intersecting triangles {:?} and {:?}",
                     hand[i],
                     hand[j]
                 );
@@ -148,4 +148,61 @@ fn crossing_detector_distinguishes_strict_hit_from_contacts() {
         a,
         [[0.25, 0.25, 0.], [0.75, 0.25, 0.], [0.25, 0.75, 0.]]
     ));
+}
+
+#[test]
+fn toe_clearance_at_rest_across_proportions() {
+    let neutral = standing_body(&Character::default());
+    let feet = [-1., 1.].map(|sign| {
+        neutral
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .copied()
+            .filter(|t| {
+                t.iter().all(|&i| {
+                    let p = neutral.positions[i as usize];
+                    p[0] * sign > 0.025 && p[1] < 0.12
+                })
+            })
+            .collect::<Vec<_>>()
+    });
+    for preset in ProportionPreset::ALL {
+        let mut e = Editor::default();
+        e.apply_preset(preset);
+        check(e.character(), &neutral, &feet, &format!("{preset:?}"));
+    }
+    for amount in [-1000, 1000] {
+        let mut e = Editor::default();
+        for field in Morph::ALL {
+            e.apply(Command::SetMorph(field, amount)).unwrap();
+        }
+        check(
+            e.character(),
+            &neutral,
+            &feet,
+            &format!("all morphs {amount}"),
+        );
+    }
+    for mass in [-1000, 1000] {
+        for hip in [-1000, 1000] {
+            for height in [-1000, 1000] {
+                let mut e = Editor::default();
+                for (field, value) in [
+                    (Morph::BodyMass, mass),
+                    (Morph::HipWidth, hip),
+                    (Morph::Height, height),
+                ] {
+                    e.apply(Command::SetMorph(field, value)).unwrap();
+                }
+                check(
+                    e.character(),
+                    &neutral,
+                    &feet,
+                    &format!("mass {mass}, hip {hip}, height {height}"),
+                );
+            }
+        }
+    }
 }
