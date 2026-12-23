@@ -8,7 +8,7 @@ fn main() {
     assert_eq!(
         args.len(),
         3,
-        "compare_mobile_camera PROJECT|neutral left|right|left-foot|right-foot|ortho-body|ortho-left-foot CAMERA"
+        "compare_mobile_camera PROJECT|neutral left|right|left-foot|right-foot|lower-body|ortho-body|ortho-left-foot CAMERA"
     );
     let character = if args[0] == "neutral" {
         Character::default()
@@ -20,6 +20,7 @@ fn main() {
         Some("right") => Inspection::RightHand,
         Some("left-foot") => Inspection::LeftFoot,
         Some("right-foot") => Inspection::RightFoot,
+        Some("lower-body") => Inspection::LowerBody,
         Some("ortho-body") => Inspection::Body,
         Some("ortho-left-foot") => Inspection::LeftFoot,
         _ => panic!("unknown camera view"),

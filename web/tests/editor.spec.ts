@@ -1075,3 +1075,22 @@ test('thigh girth changes fitted lower body and roundtrips V20 exactly',async({p
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   expect((await download(page,'#export')).equals(glb)).toBe(true);
 });
+
+test('lower body framing follows posed legs without changing project or export',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const original=await download(page,'#project'), glb=await download(page,'#export');
+  const full=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#lower-body-view').click());
+  await expect(page.locator('#lower-body-view')).toHaveAttribute('aria-pressed','true');
+  const legs=await canvas.screenshot({path:info.outputPath('lower-body-view.png')});
+  expect(legs.equals(full)).toBe(false);
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>page.locator('#joint-23').press('End'));
+  expect((await canvas.screenshot()).equals(legs)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await canvas.screenshot()).equals(legs)).toBe(true);
+  await changedFrame(page,()=>page.locator('#reset-view').click());
+  expect((await canvas.screenshot()).equals(full)).toBe(true);
+});

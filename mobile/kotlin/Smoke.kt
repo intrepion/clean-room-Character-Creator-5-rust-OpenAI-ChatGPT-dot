@@ -291,6 +291,34 @@ fun main(args: Array<String>) {
         hands.frameFace(false)
         check(hands.uniforms(384,384)!!.contentEquals(body))
     }
+    StudioSession().use { legs ->
+        val project=legs.save(); val packet=legs.preview; val glb=legs.export(1)!!
+        val body=legs.uniforms(384,384)!!
+        fun cameraFile(value:FloatArray,name:String) {
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            value.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-$name.camera").writeBytes(buffer.array())
+        }
+        legs.frameLowerBody()
+        val focus=legs.uniforms(384,384)!!
+        check(focus[4]==1.9f && kotlin.math.abs(focus[5]-.4775f)<.000001f && kotlin.math.abs(focus[8])<.000001f)
+        cameraFile(focus,"lower-body")
+        check(legs.save().contentEquals(project) && legs.preview===packet && legs.export(1)!!.contentEquals(glb) && legs.undo()==0)
+        check(legs.markReference()==0 && legs.set(0,24,1000)==1 && legs.set(2,23,450)==1 && legs.set(2,6,450)==1)
+        val posed=legs.uniforms(384,384)!!
+        check(kotlin.math.abs(posed[8]-focus[8])>.02f && kotlin.math.abs(posed[9]-focus[9])>.02f)
+        cameraFile(posed,"posed-legs")
+        val posedProject=legs.save(); val posedPacket=legs.preview.data()
+        File(args[0],"kotlin-posed-legs.formwright").writeBytes(posedProject)
+        val buf=legs.preview.data()
+        File(args[0],"kotlin-posed-legs.preview").writeBytes(ByteArray(buf.remaining()).also{buf.get(it)})
+        File(args[0],"kotlin-posed-legs.glb").writeBytes(legs.export(1)!!)
+        File(args[0],"kotlin-posed-legs-rigged.glb").writeBytes(legs.export(2)!!)
+        check(legs.toggleComparison()==1 && legs.uniforms(384,384)!!.contentEquals(focus) && legs.save().contentEquals(posedProject))
+        check(legs.toggleComparison()==1 && legs.uniforms(384,384)!!.contentEquals(posed) && legs.preview.data()==posedPacket)
+        legs.frameFace(false)
+        check(legs.uniforms(384,384)!!.contentEquals(body))
+    }
     StudioSession().use { feet ->
         val body=feet.uniforms(384,384)!!
         val project=feet.save()

@@ -24,11 +24,12 @@ class StudioSession : AutoCloseable {
     var orthographic=false
         private set
     fun toggleProjection() { orthographic=!orthographic }
-    private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
+    private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT, LOWER_BODY }
     private var framing=Framing.BODY
     fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; orient(ViewAngle.FRONT); distance=if(face) .95f else 3.4f }
     fun frameHand(left: Boolean) { framing=if(left) Framing.LEFT_HAND else Framing.RIGHT_HAND; orient(ViewAngle.FRONT); distance=.60f }
 
+    fun frameLowerBody() { framing=Framing.LOWER_BODY; orient(ViewAngle.FRONT); distance=1.9f }
     fun frameFoot(left: Boolean) { framing=if(left) Framing.LEFT_FOOT else Framing.RIGHT_FOOT; orient(ViewAngle.FRONT); distance=.60f }
 
     fun orient(angle:ViewAngle) {
@@ -57,6 +58,10 @@ class StudioSession : AutoCloseable {
             Framing.FACE -> camera[5]=model.faceViewTarget()
             Framing.LEFT_HAND,Framing.RIGHT_HAND -> {
                 val point=model.handViewTarget(framing==Framing.LEFT_HAND)
+                camera[8]=point[0];camera[5]=point[1];camera[9]=point[2]
+            }
+            Framing.LOWER_BODY -> {
+                val point=model.lowerBodyViewTarget()
                 camera[8]=point[0];camera[5]=point[1];camera[9]=point[2]
             }
             Framing.LEFT_FOOT,Framing.RIGHT_FOOT -> {

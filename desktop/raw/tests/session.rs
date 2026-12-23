@@ -540,3 +540,34 @@ fn exact_camera_views_cycle_without_model_changes() {
     s.apply(Action::FrameFace(false));
     assert_eq!(s.view_angle(), Some(ViewAngle::Front));
 }
+
+#[test]
+fn lower_body_view_preserves_project_and_uses_display_pose() {
+    use formwright_render::Inspection;
+    let mut s = Session::new();
+    let original = s.character().encode();
+    let change = s.apply(Action::FrameLowerBody);
+    assert!(change.redraw && !change.geometry);
+    assert_eq!(s.inspection(), Inspection::LowerBody);
+    let camera = s.camera();
+    assert_eq!(camera.distance, 1.9);
+    assert_eq!(
+        [camera.target_x, camera.target_y, camera.target_z],
+        formwright_geometry::lower_body_view_target(s.display_character())
+    );
+    assert_eq!(s.character().encode(), original);
+    assert!(!s.dirty());
+    s.apply(Action::MarkReference);
+    s.apply(Action::AdjustJoint(
+        formwright_engine::Joint::LeftHipFlex,
+        450,
+    ));
+    assert_ne!(s.camera(), camera);
+    s.apply(Action::ToggleComparison);
+    assert_eq!(s.camera(), camera);
+    s.apply(Action::ToggleComparison);
+    s.apply(Action::Undo);
+    assert_eq!(s.character().encode(), original);
+    assert_eq!(s.camera(), camera);
+    assert!(!s.apply(Action::FrameLowerBody).geometry);
+}

@@ -52,6 +52,14 @@ JNIEXPORT jfloatArray JNICALL Java_org_formwright_NativeModel_footTarget(JNIEnv 
     if(result) (*env)->SetFloatArrayRegion(env,result,0,3,xyz);
     return result;
 }
+JNIEXPORT jfloatArray JNICALL Java_org_formwright_NativeModel_lowerBodyTarget(JNIEnv *env,jobject self,jlong handle){
+    (void)self;
+    FwHandTarget point=fw_lower_body_view_target(model(handle));
+    const jfloat xyz[]={point.x,point.y,point.z};
+    jfloatArray result=(*env)->NewFloatArray(env,3);
+    if(result) (*env)->SetFloatArrayRegion(env,result,0,3,xyz);
+    return result;
+}
 JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_poseEdit(JNIEnv *env,jobject self,jlong handle,jint operation){
     (void)env; (void)self;
     return fw_pose_tool(model(handle),(uint32_t)operation);

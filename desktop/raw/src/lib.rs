@@ -25,6 +25,7 @@ pub enum Action {
     FrameFace(bool),
     FrameHand(bool),
     FrameFoot(bool),
+    FrameLowerBody,
     ToggleProjection,
     CycleAngle,
 }
@@ -191,6 +192,7 @@ impl Session {
                     Inspection::RightFoot
                 });
             }
+            Action::FrameLowerBody => return self.frame(Inspection::LowerBody),
             Action::CycleAngle => {
                 let angle = match self.view_angle() {
                     Some(ViewAngle::Front) => ViewAngle::Left,

@@ -94,7 +94,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("L hand","frame-left-hand") { [weak self] in if let self { session.frameHand(true); refresh() } },
             button("R hand","frame-right-hand") { [weak self] in if let self { session.frameHand(false); refresh() } },
             button("L foot","frame-left-foot") { [weak self] in if let self { session.frameFoot(true); refresh() } },
-            button("R foot","frame-right-foot") { [weak self] in if let self { session.frameFoot(false); refresh() } }
+            button("R foot","frame-right-foot") { [weak self] in if let self { session.frameFoot(false); refresh() } },
+            button("Legs","frame-lower-body") { [weak self] in if let self { session.frameLowerBody(); refresh() } }
         ])
         framing.distribution = .fillEqually
         (framing.arrangedSubviews[0] as? UIButton)?.accessibilityLabel="Full body"
@@ -102,6 +103,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         (framing.arrangedSubviews[3] as? UIButton)?.accessibilityLabel="Right hand"
         (framing.arrangedSubviews[4] as? UIButton)?.accessibilityLabel="Left foot"
         (framing.arrangedSubviews[5] as? UIButton)?.accessibilityLabel="Right foot"
+        (framing.arrangedSubviews[6] as? UIButton)?.accessibilityLabel="Lower body"
         let valueRow=UIStackView(arrangedSubviews:[value,precision,projection])
         valueRow.distribution = .fill
         precision.widthAnchor.constraint(equalTo:projection.widthAnchor).isActive=true

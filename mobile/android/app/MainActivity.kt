@@ -127,12 +127,14 @@ class MainActivity : Activity() {
             "L hand" to { session.frameHand(true); surface.refresh() },
             "R hand" to { session.frameHand(false); surface.refresh() },
             "L foot" to { session.frameFoot(true); surface.refresh() },
-            "R foot" to { session.frameFoot(false); surface.refresh() })
+            "R foot" to { session.frameFoot(false); surface.refresh() },
+            "Legs" to { session.frameLowerBody(); surface.refresh() })
         framing[0].contentDescription="Full body"
         framing[2].contentDescription="Left hand"
         framing[3].contentDescription="Right hand"
         framing[4].contentDescription="Left foot"
         framing[5].contentDescription="Right foot"
+        framing[6].contentDescription="Lower body"
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         val comparison=row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) }, "Angle" to {})
         comparison[2].contentDescription="View angle"

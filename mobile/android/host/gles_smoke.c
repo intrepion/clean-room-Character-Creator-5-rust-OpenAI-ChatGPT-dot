@@ -66,7 +66,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--orthographic") || !strcmp(argv[8],"--angle")))); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--legs") || !strcmp(argv[8],"--orthographic") || !strcmp(argv[8],"--angle")))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW02",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -135,6 +135,16 @@ int main(int argc,char **argv){
             assert(foreground(again)>1000 && changed(orbit,again)==0);
             write_ppm(argv[7],again);
             printf("Exact profile: foreground=%zu; exact repeat using native camera packet\n",foreground(again));
+        } else if(!strcmp(argv[8],"--legs")){
+            assert(values[0]==0 && values[1]==1 && values[4]==1.9f && values[10]==0 && values[11]==0);
+            render_uniforms(prog,(GLsizei)indices,values,again);
+            assert(foreground(again)>1000 && changed(front,again)>1000);
+            write_ppm(argv[7],again);
+            render_uniforms(prog,(GLsizei)indices,values,orbit);
+            assert(changed(orbit,again)==0);
+            render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
+            assert(changed(front,again)==0);
+            puts("Lower-body framing: exact repeated focus and full-body reset using same vertex buffers");
         } else if(!strcmp(argv[8],"--orthographic")){
             assert(values[0]==0 && values[1]==1);
             assert((values[4]==3.4f || values[4]==.60f) && values[10]==1 && values[11]==0);

@@ -25,11 +25,12 @@ final class StudioSession {
     private(set) var distance: Float = 3.4
     private(set) var orthographic=false
     func toggleProjection() { orthographic.toggle() }
-    private enum Framing { case body,face,leftHand,rightHand,leftFoot,rightFoot }
+    private enum Framing { case body,face,leftHand,rightHand,leftFoot,rightFoot,lowerBody }
     private var framing=Framing.body
     func frameFace(_ face:Bool) { framing=face ? .face : .body; orient(.front); distance=face ? 0.95 : 3.4 }
     func frameHand(_ left:Bool) { framing=left ? .leftHand : .rightHand; orient(.front); distance=0.60 }
 
+    func frameLowerBody() { framing = .lowerBody; orient(.front); distance=1.9 }
     func frameFoot(_ left:Bool) { framing=left ? .leftFoot : .rightFoot; orient(.front); distance=0.60 }
 
     private var savedBaseline: Data
@@ -63,6 +64,9 @@ final class StudioSession {
         case .face: (x,y,z)=(0,model.faceViewTarget(),0)
         case .leftHand,.rightHand:
             let p=model.handViewTarget(framing == .leftHand)
+            (x,y,z)=(p.x,p.y,p.z)
+        case .lowerBody:
+            let p=model.lowerBodyViewTarget()
             (x,y,z)=(p.x,p.y,p.z)
         case .leftFoot,.rightFoot:
             let p=model.footViewTarget(framing == .leftFoot)

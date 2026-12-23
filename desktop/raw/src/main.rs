@@ -431,6 +431,7 @@ impl App {
             PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
             PanelCommand::FrameHand(left) => self.action(Action::FrameHand(left)),
             PanelCommand::FrameFoot(left) => self.action(Action::FrameFoot(left)),
+            PanelCommand::FrameLowerBody => self.action(Action::FrameLowerBody),
             PanelCommand::ToggleProjection => self.action(Action::ToggleProjection),
             PanelCommand::CycleAngle => self.action(Action::CycleAngle),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
@@ -499,6 +500,7 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("u") => Action::FrameFoot(true),
             Key::Character(c) if c.eq_ignore_ascii_case("i") => Action::FrameFoot(false),
             Key::Character(c) if c.eq_ignore_ascii_case("o") => Action::ToggleProjection,
+            Key::Character(c) if c.eq_ignore_ascii_case("d") => Action::FrameLowerBody,
             Key::Character(c) if c.eq_ignore_ascii_case("v") => Action::CycleAngle,
             Key::Character(c) if c.eq_ignore_ascii_case("t") => Action::Cycle(Appearance::TopColor),
             Key::Character(c) if c.eq_ignore_ascii_case("l") => {

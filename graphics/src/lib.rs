@@ -389,7 +389,7 @@ pub use body::standing_body;
 mod hair;
 mod outfit;
 mod pose;
-pub use pose::{foot_view_target, hand_view_target};
+pub use pose::{foot_view_target, hand_view_target, lower_body_view_target};
 mod scene;
 pub use scene::{
     Material, Part, Scene, character_glb, character_scene, expression_rigged_character_glb,

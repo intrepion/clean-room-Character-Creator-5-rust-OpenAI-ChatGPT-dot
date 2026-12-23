@@ -23,6 +23,14 @@ for view in left-hand right-hand posed-hand left-foot right-foot posed-foot; do
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$view-body.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --hand | tee "$out/$view.log"
 done
+for view in lower-body posed-legs; do
+  packet=kotlin-neutral
+  if [[ "$view" == posed-legs ]]; then packet=kotlin-posed-legs; fi
+  EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/$packet.preview"     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag     "$out/$view-body.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --legs | tee "$out/$view.log"
+done
+if cmp -s "$out/lower-body.ppm" "$out/posed-legs.ppm"; then
+  echo "Posed lower body did not change the focused drawing" >&2; exit 1
+fi
 for view in orthographic-body orthographic-left-foot; do
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/kotlin-neutral.preview" \
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
