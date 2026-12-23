@@ -233,6 +233,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
                 + 0.16 * morph(character, Morph::HipWidth) * g(y, 0.91, 0.09));
         // Broad neutral chest, sternum, abdomen and lumbar landmarks.
         // Ring coefficients keep the relief continuous through the torso.
+        let sternum_fill = 0.010 * g(y, 1.315, 0.025);
         let chest = 0.012 * g(y, 1.245, 0.070) * mass;
         let sternum = 0.004 * g(y, 1.245, 0.095);
         let abdomen = 0.006 * g(y, 1.035, 0.065) * mass;
@@ -248,6 +249,7 @@ pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<Digi
             let front = c.max(0.0);
             let back = (-c).max(0.0);
             let detail = chest * front * g(s.abs(), 0.33, 0.24) - sternum * front.powi(8)
+                + sternum_fill * front.powi(2)
                 + abdomen * front.powi(4)
                 + lumbar * back.powi(4)
                 - shoulder_blade * back * g(s.abs(), 0.5, 0.22);

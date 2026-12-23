@@ -110,6 +110,8 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
+    // Continuous upper sternum fill blends the bust base into the front torso.
+    let upper_sternum = 0.013 * g(y, 1.340, 0.025) * cos.max(0.).powi(2);
     let head_weight = g(y, 1.675, 0.108);
     let jaw_weight = g(y, 1.585, 0.035);
     let shoulder_weight = g(y, 1.37, 0.053);
@@ -134,7 +136,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     [
         x * width + ear,
         vertical_position(character, y),
-        centre + rz * cos + front * features + neck_detail,
+        centre + rz * cos + front * features + neck_detail + upper_sternum,
     ]
 }
 fn vertical_position(character: &Character, y: f32) -> f32 {

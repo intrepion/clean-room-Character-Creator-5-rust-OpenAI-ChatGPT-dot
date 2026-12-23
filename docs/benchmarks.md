@@ -164,3 +164,21 @@ Three serial alternating release runs, original ear/mouth parent 6a1b1ae versus 
 | hands / rigged_glb | 5.043 / 5.133 | 5.049 / 5.155 | +0.1% |
 
 [Raw results](evidence/torso-relief-benchmark/) record deterministic fixtures and process metrics.
+
+## Upper chest continuity
+
+Three serial alternating release runs from a9ba36d parent versus continuous upper sternum fill.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.793 / 3.865 | 3.730 / 3.823 | -1.7% |
+| neutral / static_glb | 4.344 / 4.428 | 4.429 / 4.517 | +2.0% |
+| neutral / rigged_glb | 5.041 / 5.110 | 5.075 / 5.147 | +0.7% |
+| common / scene | 4.815 / 4.864 | 4.813 / 4.868 | -0.0% |
+| common / static_glb | 5.557 / 5.639 | 5.546 / 5.628 | -0.2% |
+| common / rigged_glb | 5.079 / 5.151 | 5.083 / 5.169 | +0.1% |
+| hands / scene | 4.829 / 4.877 | 4.820 / 4.881 | -0.2% |
+| hands / static_glb | 5.523 / 5.622 | 5.538 / 5.616 | +0.3% |
+| hands / rigged_glb | 5.046 / 5.152 | 5.070 / 5.143 | +0.5% |
+
+[Raw results](evidence/upper-chest-benchmark/) record exact fixture fingerprints and process metrics.
