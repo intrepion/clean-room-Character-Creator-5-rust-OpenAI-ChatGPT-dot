@@ -1,0 +1,7 @@
+fixture,operation,samples,median_ns,p95_ns
+narrow-neck,scene,120,3967183,4022557
+narrow-neck,static_glb,120,4663005,4768711
+narrow-neck,rigged_glb,120,5267745,5304244
+wide-neck,scene,120,3978850,4095348
+wide-neck,static_glb,120,4668880,4801669
+wide-neck,rigged_glb,120,5267162,5368410

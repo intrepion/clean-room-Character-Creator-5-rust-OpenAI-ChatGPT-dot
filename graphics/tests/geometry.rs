@@ -1,5 +1,5 @@
 use formwright_engine::{Appearance, Character, Command, Editor, Morph};
-use formwright_geometry::{bust, glb};
+use formwright_geometry::{Mesh, bust, glb};
 use std::collections::BTreeMap;
 fn modified(field: Morph, amount: i16) -> Character {
     let mut editor = Editor::default();
@@ -323,5 +323,92 @@ fn cheek_fold_follows_nose_and_mouth_width() {
             assert!(b > a);
         }
         assert_eq!(narrow.uvs, wide.uvs);
+    }
+}
+
+#[test]
+fn neck_width_changes_girth_without_moving_head_or_shoulders() {
+    let neutral = bust(&Character::default());
+    let narrow = bust(&modified(Morph::NeckWidth, -1000));
+    let wide = bust(&modified(Morph::NeckWidth, 1000));
+    let stride = 97;
+    for ring in [0, 4, 8, 32, 40, 60, 72] {
+        let r = ring * stride..(ring + 1) * stride;
+        assert_eq!(neutral.positions[r.clone()], narrow.positions[r.clone()]);
+        assert_eq!(neutral.positions[r.clone()], wide.positions[r]);
+    }
+    let girth = |m: &Mesh, ring: usize, axis: usize| {
+        let r = &m.positions[ring * stride..(ring + 1) * stride];
+        r.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max)
+            - r.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min)
+    };
+    for axis in [0, 2] {
+        let a = girth(&narrow, 20, axis);
+        let b = girth(&neutral, 20, axis);
+        let c = girth(&wide, 20, axis);
+        assert!(b - a > 0.012 && c - b > 0.012, "girth {a}/{b}/{c}");
+    }
+    assert_eq!(narrow.indices, wide.indices);
+    assert_eq!(narrow.uvs, wide.uvs);
+    assert!(
+        wide.positions
+            .iter()
+            .zip(&narrow.positions)
+            .all(|(a, b)| a[1] == b[1])
+    );
+}
+
+#[test]
+fn neck_width_preserves_head_and_outfit_attachment_under_pose() {
+    use formwright_engine::Joint;
+    use formwright_geometry::character_scene;
+    for outfit in [0, 1, 2] {
+        let mut editor = Editor::default();
+        for command in [
+            Command::SetAppearance(Appearance::Outfit, outfit),
+            Command::SetJoint(Joint::HeadYaw, 250),
+            Command::SetMorph(Morph::BodyMass, 600),
+            Command::SetMorph(Morph::Height, 400),
+        ] {
+            editor.apply(command).unwrap();
+        }
+        let before = character_scene(editor.character()).unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::NeckWidth, 1000))
+            .unwrap();
+        let wide = character_scene(editor.character()).unwrap();
+        assert_eq!(before.parts.len(), wide.parts.len());
+        for (a, b) in before.parts.iter().zip(&wide.parts) {
+            assert_eq!(a.material.name, b.material.name);
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            if !["Skin palette", "Fitted top"].contains(&a.material.name) {
+                assert_eq!(
+                    a.mesh.positions, b.mesh.positions,
+                    "changed unrelated {}",
+                    a.material.name
+                );
+            }
+            assert!(b.mesh.positions.iter().flatten().all(|v| v.is_finite()));
+        }
+        editor
+            .apply(Command::SetMorph(Morph::NeckWidth, 0))
+            .unwrap();
+        assert_eq!(
+            formwright_geometry::character_glb(editor.character()).unwrap(),
+            {
+                // Reconstruct the identical starting state independently.
+                let mut start = Editor::default();
+                for command in [
+                    Command::SetAppearance(Appearance::Outfit, outfit),
+                    Command::SetJoint(Joint::HeadYaw, 250),
+                    Command::SetMorph(Morph::BodyMass, 600),
+                    Command::SetMorph(Morph::Height, 400),
+                ] {
+                    start.apply(command).unwrap();
+                }
+                formwright_geometry::character_glb(start.character()).unwrap()
+            }
+        );
     }
 }

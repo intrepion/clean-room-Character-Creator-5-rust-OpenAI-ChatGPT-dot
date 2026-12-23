@@ -1,0 +1,2 @@
+fixture=narrow-neck fingerprint=a36625a696e2f7fb vertices=24958 triangles=46288 static_bytes=1454076 rigged_bytes=2064192
+fixture=wide-neck fingerprint=0566a674c7f5b2ec vertices=24958 triangles=46288 static_bytes=1454076 rigged_bytes=2064192

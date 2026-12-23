@@ -126,11 +126,22 @@ import Foundation
         try blink.preview.data.write(to:dir.appendingPathComponent("swift-blink.preview"))
         precondition(blink.open(blinkSaved) && blink.get(0,21)==1000)
         precondition(blink.set(0,21,0)==1 && blink.save()==openBlink && blink.preview.data==openBlinkPreview)
+        let neck=StudioSession()
+        let neckNeutral=neck.save(), neckNeutralPreview=neck.preview.data
+        precondition(neck.set(0,22,1000)==1)
+        let neckSaved=neck.save()
+        precondition(neckSaved.count==111 && neckSaved.prefix(8)==Data("FWRIGHTG".utf8))
+        try neckSaved.write(to:dir.appendingPathComponent("swift-neck.formwright"))
+        try neck.export(1)!.write(to:dir.appendingPathComponent("swift-neck.glb"))
+        try neck.export(2)!.write(to:dir.appendingPathComponent("swift-neck-rigged.glb"))
+        try neck.preview.data.write(to:dir.appendingPathComponent("swift-neck.preview"))
+        precondition(neck.open(neckSaved) && neck.get(0,22)==1000)
+        precondition(neck.set(0,22,0)==1 && neck.save()==neckNeutral && neck.preview.data==neckNeutralPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
-        let bodyIndices=(0..<22).filter { regions.morphRegion(UInt32($0))==0 }
-        precondition(bodyIndices==[0,1,2,3,10,11,18,19])
-        precondition((0..<22).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
+        let bodyIndices=(0..<23).filter { regions.morphRegion(UInt32($0))==0 }
+        precondition(bodyIndices==[0,1,2,3,10,11,18,19,22])
+        precondition((0..<23).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!
