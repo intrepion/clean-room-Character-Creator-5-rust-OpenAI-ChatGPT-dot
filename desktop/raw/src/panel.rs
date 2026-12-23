@@ -14,6 +14,7 @@ pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
     ResetSelected,
+    ToggleFine,
     TogglePosePage,
     MirrorPose,
     ResetPose,
@@ -38,6 +39,7 @@ pub struct Layout {
     scale: f32,
     origin: [f32; 2],
     pose_page: usize,
+    fine: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -55,9 +57,12 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
-fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
+fn controls(pose_page: usize, fine: bool, f: impl FnMut(Rect, Command)) {
     let mut f = f;
+    let shape_step = if fine { 1 } else { 100 };
+    let pose_step = if fine { 1 } else { 150 };
     f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
+    f(Rect::new(8., 52., 137., 13.), Command::ToggleFine);
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
     f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
@@ -71,8 +76,11 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     for (i, m) in Morph::ALL.into_iter().enumerate() {
         let y = 67. + i as f32 * 16.;
         f(Rect::new(8., y, 145., 16.), Command::Select(m));
-        f(Rect::new(155., y, 31., 16.), Command::Adjust(m, -100));
-        f(Rect::new(188., y, 28., 16.), Command::Adjust(m, 100));
+        f(
+            Rect::new(155., y, 31., 16.),
+            Command::Adjust(m, -shape_step),
+        );
+        f(Rect::new(188., y, 28., 16.), Command::Adjust(m, shape_step));
     }
     f(
         Rect::new(8., 498., 102., 30.),
@@ -97,8 +105,14 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     {
         let y = 550. + i as f32 * 24.;
         f(Rect::new(8., y, 145., 22.), Command::ResetJoint(j));
-        f(Rect::new(155., y, 31., 22.), Command::AdjustJoint(j, -150));
-        f(Rect::new(188., y, 28., 22.), Command::AdjustJoint(j, 150));
+        f(
+            Rect::new(155., y, 31., 22.),
+            Command::AdjustJoint(j, -pose_step),
+        );
+        f(
+            Rect::new(188., y, 28., 22.),
+            Command::AdjustJoint(j, pose_step),
+        );
     }
     f(Rect::new(8., 672., 208., 30.), Command::ExportRigged);
     for (y, left, right) in [
@@ -126,10 +140,15 @@ impl Layout {
             scale,
             origin: [size[0] as f32 - W * scale, 0.],
             pose_page: 0,
+            fine: false,
         })
     }
     pub fn with_pose_page(mut self, page: usize) -> Self {
         self.pose_page = if page < 4 { page } else { 0 };
+        self
+    }
+    pub fn with_fine(mut self, fine: bool) -> Self {
+        self.fine = fine;
         self
     }
     /// Width of the scene region adjacent to the panel, never behind it.
@@ -161,7 +180,7 @@ impl Layout {
         }
         let p = self.local(point);
         let mut hit = None;
-        controls(self.pose_page, |rect, cmd| {
+        controls(self.pose_page, self.fine, |rect, cmd| {
             if rect.contains(p) {
                 hit = Some(cmd);
             }
@@ -306,10 +325,10 @@ pub fn build(
     c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
     c.rect(Rect::new(0., 0., 3., H), ACCENT);
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
-    c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
-    controls(layout.pose_page, |r, cmd| {
+    controls(layout.pose_page, layout.fine, |r, cmd| {
         let active = matches!(cmd,Command::Select(m) if m==selected)
-            || matches!(cmd,Command::FrameFace(face) if face==session.face_view());
+            || matches!(cmd,Command::FrameFace(face) if face==session.face_view())
+            || (cmd == Command::ToggleFine && layout.fine);
         c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
         let color = if active { ACCENT } else { TEXT };
         match cmd {
@@ -331,6 +350,18 @@ pub fn build(
                 1.5,
                 TEXT,
                 1,
+            ),
+            Command::ToggleFine => c.text(
+                r.x + 4.,
+                r.y + 3.,
+                if layout.fine {
+                    "FINE / F"
+                } else {
+                    "COARSE / F"
+                },
+                1.,
+                color,
+                18,
             ),
             Command::ResetSelected => c.text(r.x + 4., r.y + 3., "RESET FIELD", 1., TEXT, 12),
             Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
@@ -374,7 +405,7 @@ pub fn build(
                 c.text(
                     r.x + 108.,
                     r.y + 7.,
-                    &format!("{:+}", session.character().joint(j) / 10),
+                    &format!("{:+.1}", f32::from(session.character().joint(j)) / 10.),
                     1.,
                     TEXT,
                     6,
