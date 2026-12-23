@@ -76,14 +76,11 @@ fn smile_curve(character: &Character, u: f32) -> f32 {
         0.006 * smile * u.clamp(-1., 1.).powi(2)
     }
 }
-fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
-    let [y, rx, rz, centre] = profile(ring);
-    // Exactly duplicate the UV seam, including negative-zero representation.
-    let (sin, cos) = if side == SIDES || side == 0 {
-        (0.0, -1.0)
-    } else {
-        (PI + TAU * side as f32 / SIDES as f32).sin_cos()
-    };
+fn position(
+    character: &Character,
+    [y, rx, rz, centre]: [f32; 4],
+    (sin, cos): (f32, f32),
+) -> [f32; 3] {
     let x = rx * sin;
     let front = cos.max(0.0).powi(4);
     let yaw = x.abs();
@@ -289,9 +286,19 @@ pub fn bust(character: &Character) -> Mesh {
     let stride = SIDES + 1;
     let mut positions = Vec::with_capacity(RINGS * stride + 2);
     let mut uvs = Vec::with_capacity(positions.capacity());
+    // The profile is ring-local and angular samples are shared by every
+    // ring. Keep their evaluation order and UV-seam values unchanged.
+    let angles: [(f32, f32); SIDES + 1] = std::array::from_fn(|side| {
+        if side == SIDES || side == 0 {
+            (0.0, -1.0)
+        } else {
+            (PI + TAU * side as f32 / SIDES as f32).sin_cos()
+        }
+    });
     for ring in 0..RINGS {
-        for side in 0..=SIDES {
-            positions.push(position(character, ring, side));
+        let ring_profile = profile(ring);
+        for (side, angle) in angles.into_iter().enumerate() {
+            positions.push(position(character, ring_profile, angle));
             uvs.push([side as f32 / SIDES as f32, ring as f32 / (RINGS - 1) as f32]);
         }
     }
