@@ -203,3 +203,35 @@ fn philtral_columns_surround_a_shallow_central_groove() {
         assert!(ridge > outer + 0.001, "ridge {ridge}, outer {outer}");
     }
 }
+
+#[test]
+fn cheek_has_a_lateral_bony_prominence_and_soft_submalar_recess() {
+    // The cross-sections span lower cheek, malar ridge and temple. At
+    // both sides of the face, a subtle convex cheekbone must separate
+    // the orbital rim from the lower cheek without a sharp edge.
+    let mesh = bust(&Character::default());
+    for sign in [-1isize, 1] {
+        let z =
+            |ring: usize, side: isize| mesh.positions[ring * 97 + (48 + sign * side) as usize][2];
+        let high = z(46, 11) - (z(43, 11) + z(50, 11)) * 0.5;
+        let low = (z(39, 11) + z(46, 11)) * 0.5 - z(42, 11);
+        assert!(high > 0.003, "malar convexity {high}; recess {low}");
+        assert!(low > 0.001, "submalar recess {low}");
+    }
+}
+
+#[test]
+fn body_fullness_changes_lower_cheek_not_bony_ridge_or_atlas() {
+    let lean = bust(&modified(Morph::BodyMass, -1000));
+    let full = bust(&modified(Morph::BodyMass, 1000));
+    assert_eq!(lean.indices, full.indices);
+    assert_eq!(lean.uvs, full.uvs);
+    for sign in [-1isize, 1] {
+        let dz = |ring: usize| {
+            let i = ring * 97 + (48 + sign * 11) as usize;
+            full.positions[i][2] - lean.positions[i][2]
+        };
+        assert!(dz(42) > 0.002, "soft cheek difference {}", dz(42));
+        assert!(dz(42) > 3. * dz(48), "upper cheek change {}", dz(48));
+    }
+}

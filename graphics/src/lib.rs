@@ -124,6 +124,17 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
         +0.008*g(x/mouth_scale,0.0,0.031)*g(lip_y,1.590,0.006) // lower lip
         -0.003*g(x/mouth_scale,0.0,0.036)*g(lip_y,1.596,0.0025) // lip division
         +(0.009+0.008*morph(character,Morph::ChinDepth))*g(x,0.0,0.032)*g(y,1.570,0.014);
+    // Sculpt the lateral cheek plane rather than inflating a round skull.
+    // The soft recess below the cheekbone is shallower on fuller faces.
+    // Local front/side relief fades out before the orbital rim and jaw.
+    let malar_relief = if (1.575..=1.675).contains(&y) {
+        let fullness = morph(character, Morph::BodyMass);
+        let ridge = 0.008 * g(yaw, 0.052, 0.017) * g(y, 1.639, 0.014);
+        let recess = 0.006 * (1. - 0.45 * fullness) * g(yaw, 0.050, 0.018) * g(y, 1.612, 0.015);
+        (ridge - recess) * cos.max(0.).powi(2)
+    } else {
+        0.
+    };
     // Paired sternocleidomastoid paths converge toward the medial
     // clavicle at the base and spread toward the jaw. The soft
     // suprasternal recess and subtle central laryngeal prominence
@@ -169,7 +180,7 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     [
         x * width + ear,
         vertical_position(character, y),
-        centre + rz * cos + front * features + neck_detail + upper_sternum,
+        centre + rz * cos + front * features + malar_relief + neck_detail + upper_sternum,
     ]
 }
 fn vertical_position(character: &Character, y: f32) -> f32 {
