@@ -87,11 +87,23 @@ fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let baseline = side_rim + front_offset + asymmetry;
     baseline + (1.705 - baseline).max(0.) * ear_notch
 }
+// A mirrored spatial field follows the swept crown across its UV pole.
+// Sampling canonical bind positions avoids infinitely compressed angular
+// stripes and aligns the pigment ridges with the actual sculpted locks.
+fn sweep_phase(style: Style, [x, y, z]: [f32; 3]) -> f32 {
+    let side = style.flow.signum() * x;
+    let across = side + 0.28 * z + 1.7 * (z - 0.015).powi(2) - 0.10 * (y - 1.75);
+    130. * across + 0.45 * (z * 24. + side * 9.).sin()
+}
 fn clearance(style: Style, p: [f32; 3]) -> f32 {
     let [x, y, z] = p;
     let rim = ((y - hairline(style, p)) / 0.045).clamp(0., 1.);
     let crown = g(y, 1.754, 0.064);
-    let flow = (x * 110. + z * 75. * style.flow + (y - 1.7) * 40.).sin();
+    let flow = if style.flow.abs() > 0.8 {
+        sweep_phase(style, p).cos()
+    } else {
+        (x * 110. + z * 75. * style.flow + (y - 1.7) * 40.).sin()
+    };
     // Taper the cut edge toward the actual scalp instead of carrying the
     // full shell stand-off around the exposed hairline. Crown volume and
     // directional locks are unchanged when the rim blend reaches one.
@@ -118,7 +130,7 @@ fn append_vertex(
     a: u32,
     b: u32,
     t: f32,
-) -> u32 {
+) -> (u32, [f32; 3]) {
     let (a, b) = (a as usize, b as usize);
     let p = lerp(body.positions[a], body.positions[b], t);
     let n = unit(lerp(body.normals[a], body.normals[b], t));
@@ -129,21 +141,26 @@ fn append_vertex(
         .push(std::array::from_fn(|j| p[j] + n[j] * h));
     mesh.normals.push([0.; 3]);
     mesh.uvs.push(lerp(body.uvs[a], body.uvs[b], t));
-    id
+    (id, reference_p)
 }
 // Bind-space pigment follows the sculpted style, not the palette or pose.
 // Mirroring the periodic atlas gives the opposite sweep without seams.
-fn style_pigment(style: usize, [u, v]: [f32; 2]) -> [u8; 4] {
-    let u = if style == 1 {
-        (1. - u).rem_euclid(1.)
-    } else {
-        u.rem_euclid(1.)
-    };
-    let (frequency, drift, base, amplitude) = if style == 3 {
-        (31., 0.7, 0.78, 0.14)
-    } else {
-        (13., 3.2, 0.67, 0.27)
-    };
+fn sweep_pigment(style: Style, p: [f32; 3], v: f32) -> [u8; 4] {
+    let phase = sweep_phase(style, p);
+    let lock = (0.5 + 0.5 * phase.cos()).powi(2);
+    let broad = 0.5 + 0.5 * (0.42 * phase).cos();
+    // The closed polar cap shares an atlas sample with the last ring.
+    // Fade pigment contrast smoothly there so both physical surfaces
+    // have the same color at that intentionally duplicated UV.
+    let t = ((1. - v) / 0.13).clamp(0., 1.);
+    let fade = t * t * (3. - 2. * t);
+    let shade = 0.83 + fade * (0.70 + 0.27 * lock + 0.03 * broad - 0.83);
+    let tint = (shade * 255.).round() as u8;
+    [tint, tint, tint, 255]
+}
+fn crop_pigment([u, v]: [f32; 2]) -> [u8; 4] {
+    let u = u.rem_euclid(1.);
+    let (frequency, drift, base, amplitude) = (31., 0.7, 0.78, 0.14);
     let phase = TAU * (frequency * u + drift * v + 0.16 * (TAU * (3. * u + v)).sin());
     let lock = (0.5 + 0.5 * phase.cos()).powi(2);
     let broad = 0.5 + 0.5 * (TAU * (5. * u - 1.4 * v)).cos();
@@ -160,6 +177,18 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
         normals: Vec::new(),
         uvs: Vec::new(),
         indices: Vec::new(),
+    };
+    let mut tints = Vec::new();
+    let mut append = |mesh: &mut Mesh, a, b, t| {
+        let (id, canonical) = append_vertex(mesh, body, reference, style, a, b, t);
+        if style_index != 0 {
+            tints.push(if style_index == 3 {
+                crop_pigment(mesh.uvs[id as usize])
+            } else {
+                sweep_pigment(style, canonical, mesh.uvs[id as usize][1])
+            });
+        }
+        id
     };
     let mut map = vec![u32::MAX; body.positions.len()];
     let distances: Vec<_> = reference
@@ -181,7 +210,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
             if da >= 0. {
                 let i = a as usize;
                 if map[i] == u32::MAX {
-                    map[i] = append_vertex(&mut mesh, body, reference, style, a, a, 0.);
+                    map[i] = append(&mut mesh, a, a, 0.);
                 }
                 polygon[count] = map[i];
                 count += 1;
@@ -191,7 +220,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
                 let cut = *edge_map.entry((lo, hi)).or_insert_with(|| {
                     let d = distances[lo as usize];
                     let u = (d / (d - distances[hi as usize])).clamp(0.0001, 0.9999);
-                    append_vertex(&mut mesh, body, reference, style, lo, hi, u)
+                    append(&mut mesh, lo, hi, u)
                 });
                 polygon[count] = cut;
                 count += 1;
@@ -219,12 +248,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
     }
     // The default crop remains byte-exact. Sweeps have broader directional
     // locks and a satin finish; close crop has finer, lower-contrast grain.
-    let tints = (style_index != 0).then(|| {
-        mesh.uvs
-            .iter()
-            .map(|&uv| style_pigment(style_index, uv))
-            .collect()
-    });
+    let tints = (style_index != 0).then_some(tints);
     Part {
         tints,
         mesh,
