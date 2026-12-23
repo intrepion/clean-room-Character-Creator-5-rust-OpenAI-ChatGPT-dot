@@ -8,6 +8,8 @@ final class StudioSession {
     private(set) var yaw: Float = 0
     private(set) var pitch: Float = 0
     private(set) var distance: Float = 3.4
+    private(set) var faceView=false
+    func frameFace(_ face:Bool) { faceView=face; yaw=0; pitch=0; distance=face ? 0.95 : 3.4 }
 
     init() { preview = model.preview()! }
 
@@ -23,7 +25,7 @@ final class StudioSession {
     }
     func uniforms(width: Int,height: Int) -> [Float]? {
         guard width > 0, height > 0 else { return nil }
-        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,0.9,Float(width)/Float(height),2.4142137]
+        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,faceView ? model.faceViewTarget() : 0.9,Float(width)/Float(height),2.4142137]
     }
 
     func get(_ kind: UInt32,_ index: UInt32) -> Int32 { model.get(kind,index) }

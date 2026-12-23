@@ -28,6 +28,7 @@ struct PanelKey {
     size: [u32; 2],
     character: formwright_engine::Character,
     comparing: bool,
+    face_view: bool,
     selected: Morph,
     pose_page: usize,
     dirty: bool,
@@ -117,6 +118,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && k.pose_page == view.pose_page
                 && k.dirty == dirty
                 && k.comparing == view.session.is_comparing()
+                && k.face_view == view.session.face_view()
                 && k.status == view.status
         }) {
             let layout = Layout::new(view.size)
@@ -145,6 +147,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 pose_page: view.pose_page,
                 dirty,
                 comparing: view.session.is_comparing(),
+                face_view: view.session.face_view(),
                 status: view.status.into(),
             });
         }
@@ -404,6 +407,7 @@ impl App {
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
             PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
             PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
+            PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
         }
     }
@@ -439,6 +443,8 @@ impl App {
                 self.title();
                 return;
             }
+            Key::Character(c) if c.eq_ignore_ascii_case("h") => Action::FrameFace(true),
+            Key::Character(c) if c.eq_ignore_ascii_case("b") => Action::FrameFace(false),
             Key::Character(c) if c.eq_ignore_ascii_case("m") => Action::MirrorPose,
             Key::Character(c) if c.eq_ignore_ascii_case("n") => Action::ResetPose,
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,

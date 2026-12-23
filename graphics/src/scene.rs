@@ -104,6 +104,21 @@ fn body_y(character: &Character, y: f32) -> f32 {
     let delta = 0.08 * morph(character, Morph::LegLength);
     (y + delta * (1.79 - y).max(0.0) / (1.79 - 0.91)) * height
 }
+/// Head inspection target on the camera's vertical orbit axis. Uses the
+/// same head/spine transform as the face attachments, not a rebuilt mesh.
+pub fn face_view_target(character: &Character) -> f32 {
+    let y = body_y(character, vertical_position(character, 1.650));
+    let rig = crate::pose::Rig::new(character, &[]);
+    rig.skin(
+        [0., y, 0.],
+        [0., 1., 0.],
+        crate::pose::Weights {
+            joints: [1, 0, 0, 0],
+            values: [1., 0., 0., 0.],
+        },
+    )
+    .0[1]
+}
 // Find the front-most skin surface using actual sampled triangles. This
 // anchors the geometry to the deformed cage rather than a static face position.
 #[derive(Clone, Copy)]

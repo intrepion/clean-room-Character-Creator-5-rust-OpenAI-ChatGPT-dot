@@ -382,3 +382,7 @@ not a GPU or per-frame measurement. [Raw runs](evidence/smile-benchmark/).
 ## Philtral relief
 
 Three serial alternating release runs on the same host, 120 samples/operation. Median of batch medians: neutral scene 3.911 → 3.973 ms (+1.6%); common scene 4.979 → 4.934 ms (-0.9%). No topology or dependency changes. [Raw results](evidence/philtrum-benchmark/).
+
+## Head-and-shoulders camera target
+
+`cargo run --manifest-path graphics/Cargo.toml --locked --release --example benchmark_face_target` measures the shared camera-target calculation only. Three serial runs on the same Omarchy host, five 100,000-call batches per fixture per run after warmup; median 80.9 ns/call neutral and 120.9 ns/call with height, leg, spine and head changes. The camera action does not regenerate geometry; export bytes and all tested prior packets are unchanged. [Raw data](evidence/face-framing-benchmark/).

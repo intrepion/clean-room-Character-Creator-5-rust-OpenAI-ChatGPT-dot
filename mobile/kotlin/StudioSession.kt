@@ -15,6 +15,9 @@ class StudioSession : AutoCloseable {
         private set
     var distance = 3.4f
         private set
+    var faceView = false
+        private set
+    fun frameFace(face: Boolean) { faceView=face; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
 
     fun orbit(horizontal: Float, vertical: Float) {
         if (!horizontal.isFinite() || !vertical.isFinite()) return
@@ -31,7 +34,7 @@ class StudioSession : AutoCloseable {
     fun uniforms(width: Int, height: Int): FloatArray? =
         if (width <= 0 || height <= 0) null else floatArrayOf(
             sin(yaw), cos(yaw), sin(pitch), cos(pitch),
-            distance, .90f, width.toFloat()/height, 2.4142137f
+            distance, if(faceView) model.faceViewTarget() else .90f, width.toFloat()/height, 2.4142137f
         )
 
     fun get(kind: Int, index: Int): Int = model.get(kind, index)

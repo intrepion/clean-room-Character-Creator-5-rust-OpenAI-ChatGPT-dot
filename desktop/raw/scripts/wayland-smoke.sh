@@ -99,6 +99,10 @@ close() {
 }
 launch "$d/test.glb"
 grim "$d/front.png"
+if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
+grim "$d/face.png"
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
+grim "$d/body-return.png"
 key Right
 grim "$d/orbit.png"
 if [[ "$panel_mode" == panel ]]; then
@@ -286,6 +290,13 @@ for name, frame in frames.items():
 w,h=frames['outfit'].size
 assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0,0,900,h)).tobytes()
 assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,900,h)).tobytes()
+frame={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('front','face','body-return')}
+assert frame['front'].tobytes()==frame['body-return'].tobytes()
+assert frame['front'].tobytes()!=frame['face'].tobytes()
+# The cached graphical panel must also update its selected frame indicator.
+header={name:Image.open(d/(name+'.png')).convert('RGB').crop((w-150,0,w,70)).tobytes() for name in ('front','face','body-return')}
+assert header['front']==header['body-return'] and header['front']!=header['face']
+assert sum(n for (r,g,b),n in Counter(frame['face'].getdata()).items() if r>100 and r>g>b)>20000
 ref={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('ref-current','ref-edited','ref-preview','ref-undo')}
 assert ref['ref-current']==ref['ref-preview']==ref['ref-undo']
 assert ref['ref-current']!=ref['ref-edited']

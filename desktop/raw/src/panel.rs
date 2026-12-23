@@ -28,6 +28,7 @@ pub enum Command {
     Export,
     ExportRigged,
     Zoom(i8),
+    FrameFace(bool),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -55,6 +56,8 @@ impl Rect {
 }
 fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
+    f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
+    f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
     f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
     f(Rect::new(114., 742., 102., 16.), Command::ToggleComparison);
     for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
@@ -298,7 +301,8 @@ pub fn build(
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
     c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
     controls(layout.pose_page, |r, cmd| {
-        let active = matches!(cmd,Command::Select(m) if m==selected);
+        let active = matches!(cmd,Command::Select(m) if m==selected)
+            || matches!(cmd,Command::FrameFace(face) if face==session.face_view());
         c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
         let color = if active { ACCENT } else { TEXT };
         match cmd {
@@ -419,6 +423,14 @@ pub fn build(
             Command::Save => c.button_text(r, "SAVE / F5"),
             Command::Export => c.button_text(r, "GLB / F6"),
             Command::ExportRigged => c.button_text(r, "RIGGED GLB / F7"),
+            Command::FrameFace(face) => c.text(
+                r.x + 4.,
+                r.y + 7.,
+                if face { "FACE" } else { "BODY" },
+                1.,
+                color,
+                5,
+            ),
             Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
             Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
         }

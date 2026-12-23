@@ -214,6 +214,7 @@ impl BrowserStudio {
         yaw: f32,
         pitch: f32,
         distance: f32,
+        face_view: bool,
     ) -> Result<bool, JsValue> {
         if let Some(failure) = self.lost.lock().map_err(error)?.as_ref() {
             return Err(error(failure));
@@ -227,7 +228,11 @@ impl BrowserStudio {
             yaw,
             pitch,
             distance,
-            ..Default::default()
+            target_y: if face_view {
+                formwright_geometry::face_view_target(model.editor.display_character())
+            } else {
+                0.90
+            },
         };
         if camera.uniform(size[0], size[1]).is_none() {
             return Ok(false);

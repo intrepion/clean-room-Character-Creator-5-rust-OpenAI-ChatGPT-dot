@@ -225,3 +225,29 @@ fn pose_tools_invalidate_geometry_and_preserve_style() {
     assert!(s.apply(Action::Undo).geometry);
     assert_eq!(s.character(), &posed);
 }
+
+#[test]
+fn face_and_body_framing_only_move_camera_and_follow_display_character() {
+    let mut s = Session::new();
+    let original = s.character().encode();
+    let initial = s.camera();
+    assert!(!s.apply(Action::FrameFace(false)).redraw);
+    let change = s.apply(Action::FrameFace(true));
+    assert!(change.redraw && !change.geometry && s.face_view());
+    let face = s.camera();
+    assert_eq!(face.distance, 0.95);
+    assert!(face.target_y > 1.6);
+    assert_eq!(s.character().encode(), original);
+    assert!(!s.dirty() && !s.apply(Action::Undo).geometry);
+    assert!(!s.apply(Action::FrameFace(true)).redraw);
+    s.apply(Action::MarkReference);
+    s.apply(Action::Adjust(Morph::Height, 1000));
+    let taller = s.camera();
+    assert!(taller.target_y > face.target_y + 0.1);
+    s.apply(Action::ToggleComparison);
+    assert_eq!(s.camera(), face);
+    let change = s.apply(Action::FrameFace(false));
+    assert!(change.redraw && !change.geometry && !s.face_view());
+    assert_eq!(s.camera(), initial);
+    assert!(s.is_comparing() && s.dirty());
+}

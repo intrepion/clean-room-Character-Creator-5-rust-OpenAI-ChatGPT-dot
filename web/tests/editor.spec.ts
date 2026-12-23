@@ -365,3 +365,22 @@ test('smile and frown update actual face and roundtrip v7 without losing old can
   await expect(page.locator('#morph-16')).toHaveValue('0');
   expect((await download(page,'#project')).equals(initial)).toBe(true);
 });
+
+test('face framing redraws actual closeup and full-body reset without editing project or GLB',async({page},info)=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project');
+  const glb=await download(page,'#export');
+  const front=await canvas.screenshot({path:info.outputPath('body.png')});
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  await expect(page.locator('#face-view')).toHaveAttribute('aria-pressed','true');
+  const face=await canvas.screenshot({path:info.outputPath('face.png')});
+  expect(face.length).toBeGreaterThan(4000);
+  expect(face.equals(front)).toBe(false);
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>canvas.press('ArrowRight'));
+  await changedFrame(page,()=>page.locator('#reset-view').click());
+  expect((await canvas.screenshot()).equals(front)).toBe(true);
+  await expect(page.locator('#state')).toHaveText('Downloaded character.glb');
+});

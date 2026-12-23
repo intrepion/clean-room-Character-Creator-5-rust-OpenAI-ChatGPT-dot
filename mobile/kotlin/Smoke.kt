@@ -43,6 +43,14 @@ fun main(args: Array<String>) {
         neutral.data().get(neutralBytes)
         File(args[0], "kotlin-neutral.preview").writeBytes(neutralBytes)
         val camera = studio.uniforms(384,384)!!
+        val neutralProject=studio.save()
+        studio.frameFace(true)
+        val faceCamera=studio.uniforms(384,384)!!
+        check(faceCamera[4]==.95f && faceCamera[5]>1.6f && studio.preview === neutral)
+        File(args[0],"kotlin-face-camera.txt").writeText("${faceCamera[4]} ${faceCamera[5]}\n")
+        check(studio.save().contentEquals(neutralProject))
+        studio.frameFace(false)
+        check(studio.uniforms(384,384)!!.contentEquals(camera))
         studio.orbit(.8f, 0f)
         studio.zoom(1.2f)
         check(studio.preview === neutral)

@@ -28,6 +28,8 @@ int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
 int32_t fw_preset(FwModel *model, uint32_t index);
 /* Reference: 0 mark working model, 1 toggle preview, 2 query. Only kind 3 reflects reference. */
 int32_t fw_reference(FwModel *model, uint32_t operation);
+/* Face inspection target Y for displayed character (NaN for null). */
+float fw_face_view_target(const FwModel *model);
 /* Pose tools: 0 mirror, 1 reset. */
 int32_t fw_pose_tool(FwModel *model, uint32_t operation);
 int32_t fw_undo(FwModel *model);

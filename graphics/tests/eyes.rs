@@ -492,3 +492,33 @@ fn smile_and_frown_change_both_mouth_corners_without_moving_center() {
     assert!((frown[1] - neutral[1]).abs() < 0.001);
     assert!(formwright_geometry::rigged_character_glb(e.character()).is_some());
 }
+
+#[test]
+fn face_framing_target_tracks_actual_pupils_after_morphing_and_posing() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = formwright_geometry::face_view_target(editor.character());
+    assert!((neutral - 1.65).abs() < 0.01);
+    for (height, leg, bend) in [(-1000, 1000, -250), (1000, -1000, 350), (1000, 1000, 0)] {
+        editor
+            .apply(Command::SetMorph(Morph::Height, height))
+            .unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::LegLength, leg))
+            .unwrap();
+        editor
+            .apply(Command::SetJoint(Joint::SpineBend, bend))
+            .unwrap();
+        let target = formwright_geometry::face_view_target(editor.character());
+        let scene = character_scene(editor.character()).unwrap();
+        let pupils = &part(&scene.parts, "Pupil").mesh.positions;
+        let mean = pupils.iter().map(|p| p[1]).sum::<f32>() / pupils.len() as f32;
+        assert!(
+            (target - mean).abs() < 0.085,
+            "focus {target} pupils {mean}"
+        );
+        if bend == 0 {
+            assert!((target - neutral).abs() > 0.1);
+        }
+    }
+}
