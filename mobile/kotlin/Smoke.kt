@@ -113,5 +113,20 @@ fun main(args: Array<String>) {
         check(studio.preview.data()==edited.data())
         check(studio.redo()==1 && !studio.isComparing())
     }
+    StudioSession().use { studio ->
+        check(studio.poseTool(0)==0 && studio.poseTool(1)==0)
+        check(studio.set(0,0,300)==1)
+        val initial=studio.save()
+        check(studio.set(2,3,600)==1)
+        val left=studio.save()
+        check(studio.poseTool(0)==1 && studio.get(2,4)==600 && studio.get(2,3)==0)
+        val right=studio.save()
+        check(studio.poseTool(-1)==-1 && studio.save().contentEquals(right))
+        File(args[0],"kotlin-mirror.formwright").writeBytes(right)
+        File(args[0],"kotlin-mirror.glb").writeBytes(studio.export(1)!!)
+        check(studio.poseTool(1)==1 && studio.save().contentEquals(initial))
+        check(studio.undo()==1 && studio.save().contentEquals(right))
+        check(studio.undo()==1 && studio.save().contentEquals(left))
+    }
     println("Kotlin JVM native host smoke passed")
 }

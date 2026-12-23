@@ -150,3 +150,68 @@ fn finger_pose_is_canonical_and_old_distal_bytes_are_retained() {
     assert_eq!(e.character().encode(), old);
     assert_eq!(Character::decode(&old).unwrap(), *e.character());
 }
+
+#[test]
+fn mirror_and_reset_pose_are_atomic_and_preserve_appearance_shape_and_reference() {
+    use formwright_engine::{Appearance, Morph};
+    let mut e = Editor::default();
+    assert!(!e.mirror_pose());
+    assert!(!e.reset_pose());
+    e.apply(Command::SetMorph(Morph::EarProjection, 500))
+        .unwrap();
+    e.apply(Command::SetAppearance(Appearance::Hair, 2))
+        .unwrap();
+    let unposed = e.character().clone();
+    for (joint, value) in [
+        (Joint::HeadYaw, 200),
+        (Joint::SpineYaw, -100),
+        (Joint::SpineBend, 120),
+        (Joint::LeftArmRaise, 650),
+        (Joint::RightArmRaise, 200),
+        (Joint::LeftElbowBend, 300),
+        (Joint::RightHipFlex, -150),
+        (Joint::LeftKneeBend, 500),
+        (Joint::LeftWristFlex, -300),
+        (Joint::RightAnkleFlex, 250),
+        (Joint::RightFingerCurl, 600),
+        (Joint::LeftThumbCurl, 450),
+    ] {
+        e.apply(Command::SetJoint(joint, value)).unwrap();
+    }
+    let original = e.character().clone();
+    assert!(e.toggle_comparison());
+    assert!(e.mirror_pose());
+    assert!(!e.is_comparing());
+    let mirrored = e.character().clone();
+    for (joint, value) in [
+        (Joint::HeadYaw, -200),
+        (Joint::SpineYaw, 100),
+        (Joint::SpineBend, 120),
+        (Joint::LeftArmRaise, 200),
+        (Joint::RightArmRaise, 650),
+        (Joint::RightElbowBend, 300),
+        (Joint::LeftHipFlex, -150),
+        (Joint::RightKneeBend, 500),
+        (Joint::RightWristFlex, -300),
+        (Joint::LeftAnkleFlex, 250),
+        (Joint::LeftFingerCurl, 600),
+        (Joint::RightThumbCurl, 450),
+    ] {
+        assert_eq!(mirrored.joint(joint), value);
+    }
+    assert_eq!(mirrored.appearance(Appearance::Hair), 2);
+    assert_eq!(mirrored.morph(Morph::EarProjection), 500);
+    assert!(e.mirror_pose());
+    assert_eq!(e.character(), &original);
+    assert!(e.undo());
+    assert_eq!(e.character(), &mirrored);
+    assert!(e.reset_pose());
+    assert_eq!(e.character(), &unposed);
+    assert!(!e.reset_pose());
+    assert!(!e.mirror_pose());
+    assert!(e.undo());
+    assert_eq!(e.character(), &mirrored);
+    assert!(e.redo());
+    assert_eq!(e.character(), &unposed);
+    assert_eq!(Character::decode(&unposed.encode()).unwrap(), unposed);
+}

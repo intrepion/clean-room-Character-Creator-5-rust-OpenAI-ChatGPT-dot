@@ -33,6 +33,8 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             assert_eq!(cmd(206., y), Some(Command::AdjustJoint(j, 150)));
         }
         assert_eq!(cmd(70., 540.), Some(Command::TogglePosePage));
+        assert_eq!(cmd(140., 540.), Some(Command::MirrorPose));
+        assert_eq!(cmd(190., 540.), Some(Command::ResetPose));
         let low = layout.with_pose_page(1);
         for (i, j) in Joint::ALL.into_iter().skip(5).take(5).enumerate() {
             let y = 550. + i as f32 * 24. + 10.;

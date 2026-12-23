@@ -315,3 +315,24 @@ test('reference preview preserves working save and export and exact return frame
   await expect(page.locator('#comparison-state')).toHaveText('Working view');
   expect((await download(page,'#project')).equals(saved)).toBe(true);
 });
+
+test('pose mirror and reset are atomic working-shape edits',async({page})=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#morph-0').press('End'));
+  const unposed=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#joint-0').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-3').press('End'));
+  const left=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#mirror-pose').click());
+  await expect(page.locator('#joint-0')).toHaveValue('-450');
+  await expect(page.locator('#joint-3')).toHaveValue('0');
+  await expect(page.locator('#joint-4')).toHaveValue('950');
+  const right=await download(page,'#project');
+  expect(right.equals(left)).toBe(false);
+  await changedFrame(page,()=>page.locator('#reset-pose').click());
+  expect((await download(page,'#project')).equals(unposed)).toBe(true);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(right)).toBe(true);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(left)).toBe(true);
+});

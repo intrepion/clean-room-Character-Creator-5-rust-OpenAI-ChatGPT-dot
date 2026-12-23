@@ -139,3 +139,25 @@ fn reference_preview_does_not_modify_browser_project_or_exports() {
     assert!(!model.is_comparing());
     assert!(!model.toggle_comparison());
 }
+
+#[test]
+fn mirror_and_reset_pose_keep_working_shape_and_one_undo_step() {
+    let mut model = BrowserModel::new();
+    assert!(!model.mirror_pose());
+    assert!(!model.reset_pose());
+    assert!(model.set_morph(0, 750));
+    let unposed = model.snapshot();
+    assert!(model.set_joint(3, 800));
+    let left = model.snapshot();
+    assert!(model.mirror_pose());
+    assert_eq!(model.joint(3), 0);
+    assert_eq!(model.joint(4), 800);
+    assert_eq!(model.morph(0), 750);
+    let right = model.snapshot();
+    assert!(model.reset_pose());
+    assert_eq!(model.snapshot(), unposed);
+    assert!(model.undo());
+    assert_eq!(model.snapshot(), right);
+    assert!(model.undo());
+    assert_eq!(model.snapshot(), left);
+}

@@ -45,6 +45,7 @@ class StudioSession : AutoCloseable {
         return result
     }
     fun toggleComparison(): Int = update(model.reference(1))
+    fun poseTool(operation: Int): Int = update(model.poseTool(operation))
     fun undo(): Int = update(model.undo())
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)

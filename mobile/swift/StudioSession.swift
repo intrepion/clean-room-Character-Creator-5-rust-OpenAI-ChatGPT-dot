@@ -39,6 +39,7 @@ final class StudioSession {
         return result
     }
     @discardableResult func toggleComparison() -> Int32 { update(model.reference(1)) }
+    @discardableResult func poseTool(_ operation:UInt32)->Int32 { update(model.poseTool(operation)) }
     @discardableResult func undo() -> Int32 { update(model.undo()) }
     @discardableResult func redo() -> Int32 { update(model.redo()) }
     func save() -> Data { model.export(0)! }

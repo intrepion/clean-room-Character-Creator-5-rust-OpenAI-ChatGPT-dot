@@ -65,6 +65,12 @@ impl BrowserModel {
     pub fn is_comparing(&self) -> bool {
         self.editor.is_comparing()
     }
+    pub fn mirror_pose(&mut self) -> bool {
+        self.editor.mirror_pose()
+    }
+    pub fn reset_pose(&mut self) -> bool {
+        self.editor.reset_pose()
+    }
     pub fn mark_reference(&mut self) -> bool {
         self.editor.mark_reference()
     }

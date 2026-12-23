@@ -425,6 +425,42 @@ impl Editor {
         self.comparing = false;
         true
     }
+    /// Reflect the pose across the sagittal plane. Shape and appearance
+    /// are unchanged; yaw directions reverse and left/right anatomical
+    /// controls trade values because their joint axes already mirror.
+    pub fn mirror_pose(&mut self) -> bool {
+        let mut pose = self.character.joints;
+        for (left, right) in [
+            (Joint::LeftArmRaise, Joint::RightArmRaise),
+            (Joint::LeftElbowBend, Joint::RightElbowBend),
+            (Joint::LeftHipFlex, Joint::RightHipFlex),
+            (Joint::LeftKneeBend, Joint::RightKneeBend),
+            (Joint::LeftWristFlex, Joint::RightWristFlex),
+            (Joint::LeftAnkleFlex, Joint::RightAnkleFlex),
+            (Joint::LeftFingerCurl, Joint::RightFingerCurl),
+            (Joint::LeftThumbCurl, Joint::RightThumbCurl),
+        ] {
+            pose.swap(left as usize, right as usize);
+        }
+        pose[Joint::HeadYaw as usize] = -pose[Joint::HeadYaw as usize];
+        pose[Joint::SpineYaw as usize] = -pose[Joint::SpineYaw as usize];
+        self.replace_pose(pose)
+    }
+    /// Neutralize the complete pose as one undoable edit.
+    pub fn reset_pose(&mut self) -> bool {
+        self.replace_pose([0; Joint::ALL.len()])
+    }
+    fn replace_pose(&mut self, pose: [i16; Joint::ALL.len()]) -> bool {
+        if self.character.joints == pose {
+            return false;
+        }
+        let previous = self.character.clone();
+        self.character.joints = pose;
+        self.remember(previous);
+        self.redo.clear();
+        self.comparing = false;
+        true
+    }
     fn remember(&mut self, character: Character) {
         if self.undo.len() == HISTORY_LIMIT {
             self.undo.pop_front();

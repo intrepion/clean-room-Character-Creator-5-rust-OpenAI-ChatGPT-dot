@@ -233,6 +233,31 @@ key z
 key F5
 cmp "$d/ref-original.formwright" "$d/test.formwright"
 grim "$d/ref-undo.png"
+cp "$d/test.formwright" "$d/pose-original.formwright"
+if [[ "$panel_mode" == panel ]]; then click 140 540; else key m; fi
+grim "$d/pose-mirror.png"
+key F5
+cp "$d/test.formwright" "$d/pose-mirror.formwright"
+if [[ "$panel_mode" == panel ]]; then click 190 540; else key n; fi
+grim "$d/pose-reset.png"
+key F5
+python3 - "$d/pose-original.formwright" "$d/pose-mirror.formwright" "$d/test.formwright" <<'POSETOOLS'
+import struct,sys
+original,mirrored,reset=[open(p,'rb').read() for p in sys.argv[1:]]
+assert original[:8]==mirrored[:8]==b'FWRIGHT5'
+assert original[8:36]==mirrored[8:36]==reset[8:36]
+assert reset[:8]==b'FWRIGHT1' and len(reset)==44
+pose=list(struct.unpack('<19h', original[36:74]))
+for a,b in ((1,2),(3,4),(6,7),(8,9),(10,11),(12,13),(15,16),(17,18)):
+    pose[a],pose[b]=pose[b],pose[a]
+for i in (0,5):pose[i]=-pose[i]
+assert tuple(pose)==struct.unpack('<19h',mirrored[36:74])
+POSETOOLS
+key z
+key z
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
+grim "$d/pose-undo.png"
 close
 python3 - "$d" <<'PY'
 import sys
@@ -253,6 +278,10 @@ assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,90
 ref={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('ref-current','ref-edited','ref-preview','ref-undo')}
 assert ref['ref-current']==ref['ref-preview']==ref['ref-undo']
 assert ref['ref-current']!=ref['ref-edited']
+pose={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('pose-mirror','pose-reset','pose-undo')}
+assert pose['pose-undo']==ref['ref-undo']
+assert pose['pose-mirror']!=pose['pose-undo']!=pose['pose-reset']
+
 for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','tank'),('outfit','hair'),('hair','posed'),('posed','lower-pose'),('lower-pose','distal-pose'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])
     assert sum(pixel != (0,0,0) for pixel in diff.getdata()) > 1000, (a,b)

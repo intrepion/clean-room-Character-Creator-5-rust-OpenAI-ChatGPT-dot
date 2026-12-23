@@ -114,6 +114,21 @@ pub unsafe extern "C" fn fw_reference(model: *mut Model, operation: u32) -> i32 
 }
 
 /// # Safety
+/// Null or a live model with exclusive access. 0 mirrors, 1 resets.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_pose_tool(model: *mut Model, operation: u32) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    match operation {
+        0 => i32::from(model.0.mirror_pose()),
+        1 => i32::from(model.0.reset_pose()),
+        _ => -1,
+    }
+}
+
+/// # Safety
 /// Null or a live model, with exclusive access for this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_undo(model: *mut Model) -> i32 {

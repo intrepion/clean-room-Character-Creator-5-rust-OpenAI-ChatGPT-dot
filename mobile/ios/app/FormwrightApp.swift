@@ -73,6 +73,11 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             }
         })
         presets.distribution = .fillEqually
+        let poseTools=UIStackView(arrangedSubviews:[
+            button("Mirror pose","mirror-pose") { [weak self] in if let self { changed(session.poseTool(0)) } },
+            button("Reset pose","reset-pose") { [weak self] in if let self { changed(session.poseTool(1)) } }
+        ])
+        poseTools.distribution = .fillEqually
         let comparison=UIStackView(arrangedSubviews:[
             button("Set reference","mark-reference") { [weak self] in if let self { referenceChanged(session.markReference()) } },
             button("Compare / current","compare") { [weak self] in if let self { referenceChanged(session.toggleComparison()) } }
@@ -93,7 +98,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Rigged","export-rigged") { [weak self] in self?.export(2) }
         ])
         files.distribution = .fillEqually
-        let stack=UIStackView(arrangedSubviews:[surface,selector,value,presets,comparison,toolbar,files,status])
+        let stack=UIStackView(arrangedSubviews:[surface,selector,value,presets,poseTools,comparison,toolbar,files,status])
         stack.axis = .vertical
         stack.spacing=4
         stack.translatesAutoresizingMaskIntoConstraints=false
