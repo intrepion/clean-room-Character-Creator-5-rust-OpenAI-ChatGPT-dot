@@ -710,4 +710,24 @@ test('independent garment colors roundtrip canonical V12 and exact defaults',asy
   await page.locator('#import-file').setInputFiles({name:'colors.formwright',mimeType:'application/octet-stream',buffer:saved});
   await expect(top).toHaveValue('4');await expect(bottom).toHaveValue('2');
   expect((await download(page,'#project')).equals(saved)).toBe(true);
+  // A downloaded/imported snapshot is not sufficient: the actual local
+  // save must reopen at the same revision and remain writable.
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const local=await page.evaluate(()=>localStorage.getItem('formwright.project.v1'));
+  expect(local).toBe(saved.toString('base64'));
+  expect(local?.length).toBe(136);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(top).toHaveValue('4');await expect(bottom).toHaveValue('2');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>top.selectOption('0'));
+  await changedFrame(page,()=>bottom.selectOption('0'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  expect(await page.evaluate(()=>localStorage.getItem('formwright.project.v1'))).toBe(initial.toString('base64'));
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(top).toHaveValue('0');await expect(bottom).toHaveValue('0');
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
 });

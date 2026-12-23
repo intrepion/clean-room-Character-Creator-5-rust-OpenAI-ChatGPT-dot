@@ -15,6 +15,10 @@ impl BrowserModel {
     pub fn new() -> Self {
         Self::default()
     }
+    /// Bound untrusted browser reads using the shared canonical file limit.
+    pub fn project_max_bytes(&self) -> u32 {
+        formwright_engine::PROJECT_BYTES as u32
+    }
     pub fn morph_region(&self, index: u32) -> i32 {
         Morph::ALL
             .get(index as usize)
