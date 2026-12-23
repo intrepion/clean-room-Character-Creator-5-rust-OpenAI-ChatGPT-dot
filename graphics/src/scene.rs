@@ -14,7 +14,7 @@ pub struct Material {
 }
 impl Material {
     pub fn has_vertex_tint(&self) -> bool {
-        self.name == "Original sculpted hair"
+        matches!(self.name, "Original sculpted hair" | "Iris")
     }
     /// Quantized linear color multiplier shared by preview and GLB.
     pub fn vertex_tint(&self, [u, v]: [f32; 2]) -> [u8; 4] {
@@ -22,6 +22,24 @@ impl Material {
             return [255; 4];
         }
         let u = u.rem_euclid(1.);
+        if self.name == "Iris" {
+            // Original periodic radial fibers, a dark limbal ring and a
+            // subdued warm inner stroma. The iris band shares globe UVs;
+            // tint does not move relative to the posed eye or palette.
+            let r = ((v * PI - 0.25) / 0.27).clamp(0., 1.);
+            let fibers =
+                0.5 + 0.5 * (TAU * (19. * u + 0.2 * r + 0.18 * (TAU * (5. * u + r)).sin())).cos();
+            let base = (0.78 + 0.22 * fibers)
+                * (1. - 0.42 * g(r, 1., 0.17))
+                * (1. - 0.13 * g(r, 0., 0.13));
+            let warmth = g(r, 0.25, 0.19);
+            return [
+                (255. * base).round() as u8,
+                (255. * base * (1. - 0.05 * warmth)).round() as u8,
+                (255. * base * (1. - 0.10 * warmth)).round() as u8,
+                255,
+            ];
+        }
         // Smooth grouped locks following the stable scalp atlas. The
         // integer angular frequencies meet exactly across the UV seam.
         let phase = TAU * (17. * u + 2.2 * v + 0.16 * (TAU * (3. * u + v)).sin());

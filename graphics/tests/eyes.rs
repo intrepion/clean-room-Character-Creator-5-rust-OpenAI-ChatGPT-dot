@@ -302,3 +302,59 @@ fn closed_lips_have_a_subtle_continuous_division() {
         part(&posed.parts, "Lip division").mesh.positions
     );
 }
+
+#[test]
+fn iris_has_original_radial_fibers_limbal_ring_and_pose_stable_tint() {
+    use formwright_engine::Joint;
+    use std::f32::consts::PI;
+    let mut editor = Editor::default();
+    let scene = character_scene(editor.character()).unwrap();
+    let iris = part(&scene.parts, "Iris");
+    assert!(iris.material.has_vertex_tint());
+    let band = |r: f32| {
+        (0..48)
+            .map(|j| {
+                iris.material
+                    .vertex_tint([j as f32 / 48., (0.25 + 0.27 * r) / PI])[0]
+            })
+            .collect::<Vec<_>>()
+    };
+    let middle = band(0.5);
+    let edge = band(1.);
+    assert!(middle.iter().max().unwrap() - middle.iter().min().unwrap() > 20);
+    assert!(
+        edge.iter().max().unwrap() < middle.iter().min().unwrap(),
+        "limbal ring must be darker than mid-stroma"
+    );
+    for r in [0., 0.25, 0.5, 0.75, 1.] {
+        let v = (0.25 + 0.27 * r) / PI;
+        assert_eq!(
+            iris.material.vertex_tint([0., v]),
+            iris.material.vertex_tint([1., v])
+        );
+    }
+    let colors: Vec<_> = (0..iris.mesh.positions.len())
+        .map(|i| iris.vertex_tint(i))
+        .collect();
+    assert!(
+        colors
+            .iter()
+            .all(|c| c[3] == 255 && c[..3].iter().all(|&x| x >= 100))
+    );
+    editor
+        .apply(Command::SetAppearance(Appearance::Eyes, 1))
+        .unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::HeadYaw, 300))
+        .unwrap();
+    let other = character_scene(editor.character()).unwrap();
+    let posed = part(&other.parts, "Iris");
+    assert_ne!(posed.material.color, iris.material.color);
+    assert_ne!(posed.mesh.positions, iris.mesh.positions);
+    assert_eq!(
+        colors,
+        (0..posed.mesh.positions.len())
+            .map(|i| posed.vertex_tint(i))
+            .collect::<Vec<_>>()
+    );
+}

@@ -200,3 +200,21 @@ Three serial alternating release runs from 352608a parent versus the revised ori
 | hands / rigged_glb | 5.062 / 5.144 | 4.976 / 5.026 | -1.7% |
 
 [Raw measurements](evidence/hair-fringe-benchmark/) retain process and fixture evidence.
+
+## Original iris radial shading
+
+Three serial alternating release runs from 0fba94b versus vertex-tinted iris.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.820 / 3.897 | 3.764 / 3.856 | -1.5% |
+| neutral / static_glb | 4.389 / 4.481 | 4.443 / 4.541 | +1.2% |
+| neutral / rigged_glb | 5.095 / 5.167 | 5.066 / 5.145 | -0.6% |
+| common / scene | 4.849 / 4.898 | 4.815 / 4.865 | -0.7% |
+| common / static_glb | 5.515 / 5.597 | 5.555 / 5.632 | +0.7% |
+| common / rigged_glb | 5.056 / 5.134 | 5.056 / 5.149 | -0.0% |
+| hands / scene | 4.858 / 4.913 | 4.815 / 4.875 | -0.9% |
+| hands / static_glb | 5.541 / 5.622 | 5.576 / 5.660 | +0.6% |
+| hands / rigged_glb | 5.052 / 5.128 | 5.093 / 5.154 | +0.8% |
+
+[Raw measurements](evidence/iris-detail-benchmark/) include exact fixtures and CPU process metrics.
