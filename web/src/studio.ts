@@ -299,6 +299,10 @@ async function main(){
   field('export').addEventListener('click',()=>download(model.glb(),'character.glb','model/gltf-binary'));
   field('export-rigged').addEventListener('click',()=>download(model.rigged_glb(),'character.rigged.glb','model/gltf-binary'));
   field('export-expression').addEventListener('click',()=>download(model.expression_glb(),'character.expression.glb','model/gltf-binary'));
+  field('export-cage').addEventListener('click',()=>{
+    const selected=Number(field<HTMLSelectElement>('cage-field').value);
+    download(model.cage_morph_glb(selected),'character.cage.glb','model/gltf-binary');
+  });
   field('project').addEventListener('click',()=>download(model.snapshot(),'character.formwright','application/octet-stream'));
   const importFile=field<HTMLInputElement>('import-file');
   importFile.addEventListener('change',()=>{

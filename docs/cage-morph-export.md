@@ -4,7 +4,7 @@ The rendered character uses clipped facial apertures and independently
 attached surfaces. Cutting the eyes/mouth can change its display vertex
 count across morphs, so a rendered GLB is not a safe arbitrary
 shape-key base. The original connected, unposed body cage instead has
-fixed indices and UVs. A separate opt-in developer export now writes that
+fixed indices and UVs. A separate opt-in export now writes that
 cage with two glTF morph targets for a chosen shape field: independently
 evaluated minimum (-1000) and maximum (+1000), relative to the current
 base shape. Both initial weights are zero. This does not replace the
@@ -18,6 +18,14 @@ The targets contain POSITION and NORMAL deltas and share identical
 indices and UVs. Use one endpoint independently; blending both
 endpoints or fields need not reproduce the nonlinear editor exactly.
 The selected shape field and the saved character remain unchanged.
+
+In the browser, open **Editable shape cage (experimental)** in the
+project controls, select a shape field, and choose **Export shape cage
+GLB**. On desktop, select the shape using the panel label or Tab, then
+choose **CAGE/X** or press X. The desktop exporter writes a separate
+`.Field.cage.glb` file and refuses to overwrite it. Neither path
+changes the selected field, reference preview, saved project, ordinary
+GLBs or history. Mobile integration is not yet implemented.
 
 For example, from the repository root:
 
@@ -48,3 +56,29 @@ scene 1,551/1,551 lines and 148/148 branches; all other geometry floors
 remain unchanged. Four prior static face variants and a compound
 thigh/hip/knee pose's static and rigged exports are byte-identical.
 The prior compound-pose expression GLB also remains byte-identical.
+
+
+## Editor verification
+
+Browser model tests exercise each of the 25 fields and invalid-index
+rejection with the current working project (including reference preview).
+The real browser workflow exports the selected jaw and thigh cages at
+both site root and Pages subpath, checks target names and zero weights,
+and confirms the project/static/rigged/expression exports are unchanged.
+All 45 tests passed at each path (plus one targeted check); all 128
+previous project and GLB files remain byte-identical. The new cage
+exports are identical across the two hosting paths, with no validator
+errors or warnings. Model source coverage is 105/105 lines and 8/8
+branches. Native session/panel tests cover separate export, invalid
+overwrite, unchanged state and history, and the new button hit area.
+No new runtime dependencies or storage format changes.
+
+The isolated native panel and keyboard workflows both pass, including
+X / CAGE button, non-overwriting repeat, and full save/reload/close
+regressions. All 38 prior project files and 12 ordinary GLBs are
+byte-identical. Both 1,203,844-byte Height cage exports are identical
+to each other and the independent CLI on the exact reopened fixture,
+with zero validation errors and warnings. Session coverage 246/246
+lines, 20/20 branch outcomes; panel 573/573 lines, 104/104 branches.
+
+![Native editor with selected Height field and CAGE/X button](evidence/native-shape-cage.png)

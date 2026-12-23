@@ -84,6 +84,7 @@ pub enum Command {
     Reload,
     ExportRigged,
     ExportExpression,
+    ExportCage,
     Zoom(i8),
     FrameFace(bool),
     FrameHand(bool),
@@ -199,8 +200,9 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
             Command::AdjustJoint(j, pose_step),
         );
     }
-    f(Rect::new(8., 672., 101., 30.), Command::ExportRigged);
-    f(Rect::new(115., 672., 101., 30.), Command::ExportExpression);
+    f(Rect::new(8., 672., 72., 30.), Command::ExportRigged);
+    f(Rect::new(84., 672., 72., 30.), Command::ExportExpression);
+    f(Rect::new(160., 672., 56., 30.), Command::ExportCage);
     for (x, appearance) in [
         (8., Appearance::Skin),
         (62., Appearance::TopColor),
@@ -655,8 +657,9 @@ pub fn build(
                 Command::RecoveryCopy => c.button_text(r, "COPY/F4"),
                 Command::Export => c.button_text(r, "GLB/F6"),
                 Command::Reload => c.button_text(r, "RELOAD"),
-                Command::ExportRigged => c.button_text(r, "RIG / F7"),
-                Command::ExportExpression => c.button_text(r, "FACE / F11"),
+                Command::ExportRigged => c.button_text(r, "RIG/F7"),
+                Command::ExportExpression => c.button_text(r, "FACE/F11"),
+                Command::ExportCage => c.button_text(r, "CAGE/X"),
                 Command::FrameFace(face) => c.text(
                     r.x + 1.,
                     r.y + 7.,

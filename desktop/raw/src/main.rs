@@ -428,6 +428,7 @@ impl App {
             PanelCommand::Reload => self.key(&Key::Named(NamedKey::F12), ev),
             PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
             PanelCommand::ExportExpression => self.key(&Key::Named(NamedKey::F11), ev),
+            PanelCommand::ExportCage => self.export_cage(),
             PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
             PanelCommand::FrameHand(left) => self.action(Action::FrameHand(left)),
             PanelCommand::FrameFoot(left) => self.action(Action::FrameFoot(left)),
@@ -436,6 +437,16 @@ impl App {
             PanelCommand::CycleAngle => self.action(Action::CycleAngle),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
         }
+    }
+    fn export_cage(&mut self) {
+        let field = Morph::ALL[self.selected];
+        let path = self.export.with_extension(format!("{field:?}.cage.glb"));
+        self.status = self
+            .session
+            .export_cage_morph(&path, field)
+            .map(|()| format!("Rest cage exported: {field:?}"))
+            .unwrap_or_else(|e| format!("Cage export failed: {e}"));
+        self.title();
     }
     fn key(&mut self, code: &Key, ev: &ActiveEventLoop) {
         let action = match code {
@@ -578,6 +589,10 @@ impl App {
                     .map(|()| "Rigged GLB exported".into())
                     .unwrap_or_else(|e| format!("Rigged export failed: {e}"));
                 self.title();
+                return;
+            }
+            Key::Character(c) if c.eq_ignore_ascii_case("x") => {
+                self.export_cage();
                 return;
             }
             Key::Named(NamedKey::F11) => {
