@@ -472,3 +472,27 @@ fn pinna_profile_has_a_compact_neutral_span_and_retains_authored_variation() {
     assert!(neutral - low > 0.002);
     assert!(high - neutral > 0.002);
 }
+
+#[test]
+fn nasion_has_a_soft_midline_recess_between_bridge_and_forehead() {
+    for projection in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetMorph(Morph::NoseProjection, projection))
+            .unwrap();
+        let mesh = bust(editor.character());
+        let at = |row: usize, side: usize| mesh.positions[row * 97 + side][2];
+        let depression = |side| (at(52, side) + at(56, side)) * 0.5 - at(54, side);
+        let central = depression(48);
+        let off = (depression(42) + depression(54)) * 0.5;
+        println!("projection {projection}: midline {central:.6}, lateral {off:.6}");
+        assert!(
+            central > 0.002,
+            "nasion recess {central} at projection {projection}"
+        );
+        assert!(
+            central > off + 0.0015,
+            "midline recess {central} vs orbital transition {off}"
+        );
+    }
+}
