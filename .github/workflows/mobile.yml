@@ -63,3 +63,17 @@ jobs:
         run: |
           out=$(sed -n 's/^Evidence: //p' mobile-host.log)
           mobile/android/host/smoke.sh "$out"
+  android-test-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build and inspect ARM64 and x86-64 disposable APK
+        shell: bash
+        run: |
+          export JAVA_HOME="${JAVA_HOME_25_X64:?JDK 25 required}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add aarch64-linux-android x86_64-linux-android
+          python3 -m unittest discover -s mobile/android/scripts -p 'test_*.py'
+          mobile/android/scripts/build-test-apk.sh "$RUNNER_TEMP/Formwright-test.apk"
