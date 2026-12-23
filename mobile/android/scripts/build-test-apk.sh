@@ -37,7 +37,7 @@ for pair in aarch64-linux-android:arm64-v8a x86_64-linux-android:x86_64; do
   linker="$bin/${triple}26-clang"
   test -x "$linker"
   target_var="CARGO_TARGET_$(echo "$triple" | tr '[:lower:]-' '[:upper:]_')_LINKER"
-  env "$target_var=$linker" cargo build --manifest-path mobile/bridge/Cargo.toml --locked --release --lib --target "$triple"
+  env "$target_var=$linker" cargo rustc --manifest-path mobile/bridge/Cargo.toml --locked --release --lib --target "$triple" --crate-type staticlib
   mkdir -p "$work/dex/lib/$abi"
   "$linker" -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
     -I mobile/bridge/include -Wl,--exclude-libs,ALL,--no-undefined,--strip-all,-z,max-page-size=16384,-z,relro,-z,now \

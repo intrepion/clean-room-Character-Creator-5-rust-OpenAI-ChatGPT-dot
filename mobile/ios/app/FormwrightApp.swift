@@ -1,0 +1,191 @@
+import SwiftUI
+import MetalKit
+import UniformTypeIdentifiers
+
+@main
+struct FormwrightApp: App {
+    var body: some Scene {
+        WindowGroup { StudioView() }
+    }
+}
+
+private struct StudioView: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> StudioController { StudioController() }
+    func updateUIViewController(_ controller: StudioController, context: Context) {}
+}
+
+private final class StudioController: UIViewController, UIDocumentPickerDelegate {
+    private struct Field {
+        let name: String
+        let kind: UInt32
+        let index: UInt32
+        let step: Int32
+    }
+    private let session = StudioSession()
+    private var renderer: MetalStudioRenderer?
+    private let surface = MTKView(frame:.zero,device:nil)
+    private let status = UILabel()
+    private let selector = UIButton(type:.system)
+    private let value = UILabel()
+    private var selected = 0
+    private var dirty = false
+    private lazy var storage = ProjectStorage(url:projectURL)
+    private var exportFolder: URL?
+    private var projectURL: URL {
+        FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("character.formwright")
+    }
+    private let fields: [Field] = ["Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
+         "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length"].enumerated()
+        .map { Field(name:$0.element,kind:0,index:UInt32($0.offset),step:50) }
+       + ["Skin","Eyes","Hair","Outfit"].enumerated()
+        .map { Field(name:$0.element,kind:1,index:UInt32($0.offset),step:1) }
+      + ["Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
+         "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
+         "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
+         "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl"].enumerated()
+        .map { Field(name:$0.element,kind:2,index:UInt32($0.offset),step:50) }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red:0.143,green:0.168,blue:0.209,alpha:1)
+        let loaded=storage.load(into:session)
+        renderer=MetalStudioRenderer(view:surface,session:session)
+        surface.accessibilityIdentifier="studio-viewport"
+        let pan=UIPanGestureRecognizer(target:self,action:#selector(orbit(_:)))
+        pan.maximumNumberOfTouches=1
+        surface.addGestureRecognizer(pan)
+        surface.addGestureRecognizer(UIPinchGestureRecognizer(target:self,action:#selector(zoom(_:))))
+
+        selector.showsMenuAsPrimaryAction=true
+        selector.accessibilityIdentifier="field-selector"
+        value.textColor = .white
+        value.textAlignment = .center
+        value.font = .preferredFont(forTextStyle:.body)
+        value.adjustsFontForContentSizeCategory=true
+        status.textColor = .white
+        status.font = .preferredFont(forTextStyle:.footnote)
+        status.numberOfLines=2
+        status.adjustsFontForContentSizeCategory=true
+        let toolbar=UIStackView(arrangedSubviews:[
+            button("−","decrement") { [weak self] in self?.change(-1) },
+            button("+","increment") { [weak self] in self?.change(1) },
+            button("Undo","undo") { [weak self] in if let self { changed(session.undo()) } },
+            button("Redo","redo") { [weak self] in if let self { changed(session.redo()) } }
+        ])
+        toolbar.distribution = .fillEqually
+        let files=UIStackView(arrangedSubviews:[
+            button("Save","save") { [weak self] in self?.save() },
+            button("Open","open") { [weak self] in self?.requestOpen() },
+            button("Copy","copy-project") { [weak self] in self?.export(0) },
+            button("GLB","export-glb") { [weak self] in self?.export(1) },
+            button("Rigged","export-rigged") { [weak self] in self?.export(2) }
+        ])
+        files.distribution = .fillEqually
+        let stack=UIStackView(arrangedSubviews:[surface,selector,value,toolbar,files,status])
+        stack.axis = .vertical
+        stack.spacing=4
+        stack.translatesAutoresizingMaskIntoConstraints=false
+        view.addSubview(stack)
+        let guide=view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo:guide.topAnchor),
+            stack.leadingAnchor.constraint(equalTo:guide.leadingAnchor,constant:8),
+            stack.trailingAnchor.constraint(equalTo:guide.trailingAnchor,constant:-8),
+            stack.bottomAnchor.constraint(equalTo:guide.bottomAnchor),
+            surface.heightAnchor.constraint(greaterThanOrEqualToConstant:90)
+        ])
+        status.text = loaded == .protected ? "Saved project could not be opened; existing file protected." :
+            renderer == nil ? "Metal viewport unavailable" : "Ready"
+        refresh()
+    }
+    private func button(_ title:String,_ id:String,_ action:@escaping @MainActor ()->Void)->UIButton {
+        var config=UIButton.Configuration.tinted()
+        config.title=title
+        let button=UIButton(configuration:config)
+        button.accessibilityIdentifier=id
+        button.addAction(UIAction { _ in action() },for:.touchUpInside)
+        return button
+    }
+    private func refresh() {
+        selector.setTitle(fields[selected].name,for:.normal)
+        let groups:[(String,Range<Int>)]=[("Shape",0..<12),("Appearance",12..<16),("Pose",16..<35)]
+        selector.menu=UIMenu(children:groups.map { title,range in
+            UIMenu(title:title,children:range.map { i in
+                UIAction(title:fields[i].name,state:i==selected ? .on : .off) { [weak self] _ in
+                    self?.selected=i;self?.refresh()
+                }
+            })
+        })
+        let field=fields[selected]
+        value.text="\(field.name): \(session.get(field.kind,field.index))"
+        surface.setNeedsDisplay()
+    }
+    private func change(_ direction:Int32) {
+        let field=fields[selected]
+        let next=session.get(field.kind,field.index)+direction*field.step
+        let result=session.set(field.kind,field.index,next)
+        if result < 0 { status.text="Value is at its limit." } else { changed(result) }
+    }
+    private func changed(_ result:Int32) {
+        if result==1 { dirty=true;status.text="Unsaved changes";refresh() }
+    }
+    @objc private func orbit(_ gesture:UIPanGestureRecognizer) {
+        let delta=gesture.translation(in:surface)
+        session.orbit(horizontal:Float(delta.x)*0.009,vertical:Float(delta.y)*0.009)
+        gesture.setTranslation(.zero,in:surface)
+        surface.setNeedsDisplay()
+    }
+    @objc private func zoom(_ gesture:UIPinchGestureRecognizer) {
+        session.zoom(factor:Float(gesture.scale))
+        gesture.scale=1
+        surface.setNeedsDisplay()
+    }
+    private func save() {
+        guard !storage.blocked else {
+            status.text="Existing file protected; copy your current project instead.";return
+        }
+        if storage.save(session) {
+            dirty=false;status.text="Saved on this device"
+        } else { status.text="Save failed; previous file preserved" }
+    }
+    private func requestOpen() {
+        if !dirty { pickProject();return }
+        let alert=UIAlertController(title:"Open project?",message:"Unsaved edits will be replaced only if a valid project opens.",preferredStyle:.alert)
+        alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        alert.addAction(UIAlertAction(title:"Open",style:.destructive) { [weak self] _ in self?.pickProject() })
+        present(alert,animated:true)
+    }
+    private func pickProject() {
+        let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.data],asCopy:true)
+        picker.delegate=self
+        present(picker,animated:true)
+    }
+    private func export(_ kind:UInt32) {
+        guard let bytes=session.export(kind) else { status.text="Export failed";return }
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        do {
+            try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
+            let name=kind==0 ? "character.formwright" : kind==1 ? "character.glb" : "character-rigged.glb"
+            let url=folder.appendingPathComponent(name)
+            try bytes.write(to:url,options:.atomic)
+            exportFolder=folder
+            let picker=UIDocumentPickerViewController(forExporting:[url],asCopy:true)
+            picker.delegate=self
+            present(picker,animated:true)
+        } catch { try? FileManager.default.removeItem(at:folder);status.text="Export failed" }
+    }
+    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { clearExport() }
+    func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
+        if exportFolder != nil { clearExport();status.text="Exported file";return }
+        guard let url=urls.first else { return }
+        let scoped=url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            guard session.open(try ProjectStorage.readBounded(url)) else { status.text="Invalid project; current edits preserved";return }
+            dirty=true;status.text="Project opened; not saved yet";refresh()
+        } catch { status.text="Open failed; current edits preserved" }
+    }
+    private func clearExport() {
+        if let folder=exportFolder { try? FileManager.default.removeItem(at:folder);exportFolder=nil }
+    }
+}

@@ -77,3 +77,21 @@ jobs:
           rustup target add aarch64-linux-android x86_64-linux-android
           python3 -m unittest discover -s mobile/android/scripts -p 'test_*.py'
           mobile/android/scripts/build-test-apk.sh "$RUNNER_TEMP/Formwright-test.apk"
+  ios-metal-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Prepare simulator target and check runtime selection
+        run: |
+          case "$(uname -m)" in
+            arm64) rustup target add aarch64-apple-ios-sim ;;
+            x86_64) rustup target add x86_64-apple-ios ;;
+            *) exit 1 ;;
+          esac
+          python3 -m unittest discover -s mobile/ios/scripts -p 'test_*.py'
+      - name: Build exact app and check simulator Metal pixels
+        run: |
+          mobile/ios/scripts/build-simulator.sh "$RUNNER_TEMP/Formwright.app"
+          python3 mobile/ios/scripts/verify-simulator.py "$RUNNER_TEMP/Formwright.app"
