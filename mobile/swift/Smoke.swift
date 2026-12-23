@@ -330,6 +330,24 @@ import Foundation
         precondition(pose.poseTool(1)==1 && pose.save()==poseInitial)
         precondition(pose.undo()==1 && pose.save()==poseRight)
         precondition(pose.undo()==1 && pose.save()==poseLeft)
+        let gaze=NativeModel()
+        let gazeNeutral=gaze.export(0)!
+        let gazeNeutralMesh=gaze.export(1)!
+        precondition(gaze.set(2,19,300)==1 && gaze.set(2,20,200)==1)
+        let gazeSaved=gaze.export(0)!
+        precondition(gazeSaved.count==107 && gazeSaved.prefix(8)==Data("FWRIGHTE".utf8))
+        precondition(second.restore(gazeSaved) && second.export(0)==gazeSaved)
+        try gazeSaved.write(to:dir.appendingPathComponent("swift-gaze.formwright"))
+        try gaze.export(1)!.write(to:dir.appendingPathComponent("swift-gaze.glb"))
+        try gaze.export(2)!.write(to:dir.appendingPathComponent("swift-gaze-rigged.glb"))
+        let gazeStudio=StudioSession()
+        let initialGazePreview=gazeStudio.preview.data
+        precondition(gazeStudio.open(gazeSaved) && gazeStudio.get(2,19)==300 && gazeStudio.get(2,20)==200)
+        precondition(gazeStudio.preview.data != initialGazePreview)
+        try gazeStudio.preview.data.write(to:dir.appendingPathComponent("swift-gaze.preview"))
+        precondition(gazeStudio.poseTool(1)==1 && gazeStudio.preview.data==initialGazePreview)
+        precondition(gaze.set(2,19,0)==1 && gaze.set(2,20,0)==1)
+        precondition(gaze.export(0)==gazeNeutral && gaze.export(1)==gazeNeutralMesh)
         let face=NativeModel()
         let faceNeutral=face.export(0)!
         precondition(face.set(0,16,1000)==1)

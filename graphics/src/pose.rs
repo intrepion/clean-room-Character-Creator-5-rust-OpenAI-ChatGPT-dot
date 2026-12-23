@@ -1,9 +1,9 @@
-//! Original thirty-five-joint hierarchy and linear blend skinning metadata.
+//! Original thirty-seven-joint hierarchy and linear blend skinning metadata.
 //! The neutral scene is the bind shape. All joint translations are in metres.
 use crate::{add, morph, sub, unit};
 use formwright_engine::{Character, Joint, Morph};
 use std::collections::BTreeMap;
-pub(crate) const NAMES: [&str; 35] = [
+pub(crate) const NAMES: [&str; 37] = [
     "Root",
     "Head",
     "Left shoulder",
@@ -39,10 +39,12 @@ pub(crate) const NAMES: [&str; 35] = [
     "Right middle tip",
     "Right index base",
     "Right index tip",
+    "Left eye",
+    "Right eye",
 ];
-const PARENT: [usize; 35] = [
+const PARENT: [usize; 37] = [
     0, 6, 6, 2, 6, 4, 0, 0, 7, 0, 9, 3, 5, 8, 10, 11, 15, 11, 17, 11, 19, 11, 21, 11, 23, 12, 25,
-    12, 27, 12, 29, 12, 31, 12, 33,
+    12, 27, 12, 29, 12, 31, 12, 33, 1, 1,
 ];
 #[derive(Clone, Copy)]
 pub(crate) struct Weights {
@@ -50,8 +52,8 @@ pub(crate) struct Weights {
     pub values: [f32; 4],
 }
 pub(crate) struct Rig {
-    pub pivots: [[f32; 3]; 35],
-    pub rotations: [[f32; 4]; 35],
+    pub pivots: [[f32; 3]; 37],
+    pub rotations: [[f32; 4]; 37],
     height: f32,
     leg: f32,
     shoulder: f32,
@@ -135,8 +137,8 @@ impl Rig {
             quaternion(0, -radians(c, Joint::LeftAnkleFlex)),
             quaternion(0, -radians(c, Joint::RightAnkleFlex)),
         ];
-        let mut pivots = [[0.; 3]; 35];
-        let mut rotations = [[0., 0., 0., 1.]; 35];
+        let mut pivots = [[0.; 3]; 37];
+        let mut rotations = [[0., 0., 0., 1.]; 37];
         pivots[..15].copy_from_slice(&body_pivots);
         rotations[..15].copy_from_slice(&body_rotations);
         let mut digits = BTreeMap::new();
@@ -194,6 +196,23 @@ impl Rig {
             arm_length,
             digits,
             digit_bounds,
+        }
+    }
+    pub fn with_eyes(mut self, c: &Character, centers: [[f32; 3]; 2]) -> Self {
+        let gaze = spine_quaternion(radians(c, Joint::EyeYaw), -radians(c, Joint::EyePitch));
+        self.pivots[35..].copy_from_slice(&centers);
+        self.rotations[35..].fill(gaze);
+        self
+    }
+    pub fn part_weights(&self, name: &str, p: [f32; 3], n: [f32; 3]) -> Weights {
+        if matches!(name, "Sclera" | "Iris" | "Pupil") {
+            let joint = if p[0] < 0. { 35 } else { 36 };
+            Weights {
+                joints: [joint, 0, 0, 0],
+                values: [1., 0., 0., 0.],
+            }
+        } else {
+            self.weights(anchor(name, p, n))
         }
     }
     fn y(&self, v: f32) -> f32 {
@@ -372,14 +391,15 @@ pub(crate) fn apply_pose(
     parts: &mut [crate::Part],
     c: &Character,
     guides: &[crate::body::DigitGuide],
+    centers: [[f32; 3]; 2],
 ) {
     if Joint::ALL.into_iter().all(|j| c.joint(j) == 0) {
         return;
     }
-    let rig = Rig::new(c, guides);
+    let rig = Rig::new(c, guides).with_eyes(c, centers);
     for part in parts {
         for (p, n) in part.mesh.positions.iter_mut().zip(&mut part.mesh.normals) {
-            let weights = rig.weights(anchor(part.material.name, *p, *n));
+            let weights = rig.part_weights(part.material.name, *p, *n);
             (*p, *n) = rig.skin(*p, *n, weights);
         }
     }

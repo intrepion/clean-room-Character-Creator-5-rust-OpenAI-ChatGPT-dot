@@ -61,7 +61,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         let hands = layout.with_pose_page(3);
-        for (i, j) in Joint::ALL.into_iter().skip(15).enumerate() {
+        for (i, j) in Joint::ALL.into_iter().skip(15).take(4).enumerate() {
             let y = 560. + i as f32 * 24.;
             assert_eq!(
                 hands.command(hands.point(70., y)),
@@ -73,6 +73,24 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
             );
         }
         assert_eq!(hands.command(hands.point(70., 656.)), None);
+        let eyes = layout.with_pose_page(4);
+        for (i, j) in Joint::ALL.into_iter().skip(19).enumerate() {
+            let y = 560. + i as f32 * 24.;
+            assert_eq!(
+                eyes.command(eyes.point(70., y)),
+                Some(Command::ResetJoint(j))
+            );
+            assert_eq!(
+                eyes.command(eyes.point(168., y)),
+                Some(Command::AdjustJoint(j, -150))
+            );
+            assert_eq!(
+                eyes.command(eyes.point(206., y)),
+                Some(Command::AdjustJoint(j, 150))
+            );
+        }
+        assert_eq!(eyes.command(eyes.point(70., 608.)), None);
+
         assert_eq!(cmd(70., 685.), Some(Command::ExportRigged));
         assert_eq!(cmd(40., 369.), Some(Command::Cycle(Appearance::Skin)));
         assert_eq!(cmd(85., 369.), Some(Command::Cycle(Appearance::TopColor)));
@@ -234,8 +252,9 @@ fn fine_mode_changes_hit_values_and_overlay_without_replacing_character() {
             );
         }
         for (i, j) in Joint::ALL.into_iter().enumerate() {
-            let f = fine.with_pose_page(i / 5);
-            let y = 560. + (i % 5) as f32 * 24.;
+            let (page, row) = if i >= 19 { (4, i - 19) } else { (i / 5, i % 5) };
+            let f = fine.with_pose_page(page);
+            let y = 560. + row as f32 * 24.;
             assert_eq!(
                 f.command(f.point(168., y)),
                 Some(Command::AdjustJoint(j, -1))
@@ -427,7 +446,7 @@ fn dirty_reference_and_long_status_fit_fixed_overlay_budget() {
     session.apply(Action::Adjust(Morph::Height, 100));
     session.apply(Action::ToggleComparison);
     let mut vertices = Vec::new();
-    for page in 0..4 {
+    for page in 0..5 {
         let layout = Layout::new([1280, 900]).unwrap().with_pose_page(page);
         for status in [
             "Unsaved changes: F5 to save, F10 to explicitly discard and close",

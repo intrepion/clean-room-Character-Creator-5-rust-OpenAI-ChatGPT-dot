@@ -64,6 +64,12 @@ jobs:
           cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/elbow.formwright target/geometry-ci/elbow.glb
           node graphics/validation/compare_skin.mjs target/geometry-ci/elbow.glb target/geometry-ci/neutral-rigged.glb --edit-left-elbow > target/geometry-ci/import-edit-comparison.json
           cat target/geometry-ci/import-edit-comparison.json
+          cargo run --locked -q -p formwright-headless -- new target/geometry-ci/gaze.formwright
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/gaze.formwright eye-yaw 300
+          cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/gaze.formwright eye-pitch 200
+          cargo run --manifest-path graphics/Cargo.toml --locked --release --example export_character -- target/geometry-ci/gaze.formwright target/geometry-ci/gaze.glb
+          node graphics/validation/compare_skin.mjs target/geometry-ci/gaze.glb target/geometry-ci/neutral-rigged.glb --edit-eye-gaze > target/geometry-ci/import-gaze-comparison.json
+          cat target/geometry-ci/import-gaze-comparison.json
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-arm-raise 600
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright left-elbow-bend 450
           cargo run --locked -q -p formwright-headless -- set-joint target/geometry-ci/variant.formwright head-yaw 300

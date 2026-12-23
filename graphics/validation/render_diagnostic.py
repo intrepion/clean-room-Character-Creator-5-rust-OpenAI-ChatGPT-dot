@@ -154,6 +154,14 @@ if mode == '--eyes':
         draw.text((c*368+12,8),f'Integrated eye | {a}°',fill='white')
     out.save(base/'eye-closeups.png')
     sys.exit(0)
+if mode == '--gaze':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','gaze']):
+        for c,a in enumerate([0,25,45]):
+            out.paste(render(base/(p+'.glb'),a,1.666,2400,0.,.08),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | {a} degrees',fill='white')
+    out.save(base/'eye-gaze.png')
+    sys.exit(0)
 if mode == '--jaw-opening':
     out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for r,p in enumerate(['closed','open']):

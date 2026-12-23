@@ -757,3 +757,30 @@ test('jaw opening reveals an actual interior and saves V13 across reload',async(
   await changedFrame(page,()=>page.locator('[data-reset-morph="20"]').click());
   expect((await download(page,'#project')).equals(neutral)).toBe(true);
 });
+
+test('eye gaze moves both eyes and roundtrips V14 without changing neutral',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const neutral=await download(page,'#project');
+  const neutralGlb=await download(page,'#export');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const straight=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#joint-19').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-20').press('End'));
+  expect((await canvas.screenshot({path:info.outputPath('eye-gaze.png')})).equals(straight)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(107); expect(saved.subarray(0,8).toString()).toBe('FWRIGHTE');
+  await writeFile(info.outputPath('gaze-v14.formwright'),saved);
+  await writeFile(info.outputPath('gaze-v14.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('gaze-v14-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#joint-19')).toHaveValue('300');
+  await expect(page.locator('#joint-20')).toHaveValue('200');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.locator('[data-reset-joint="19"]').click());
+  await changedFrame(page,()=>page.locator('[data-reset-joint="20"]').click());
+  expect((await download(page,'#project')).equals(neutral)).toBe(true);
+  expect((await download(page,'#export')).equals(neutralGlb)).toBe(true);
+});

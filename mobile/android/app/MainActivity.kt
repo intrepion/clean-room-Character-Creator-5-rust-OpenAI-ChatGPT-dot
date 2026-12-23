@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         listOf("Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
             "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
             "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
-            "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl")
+            "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl","Eye yaw","Eye pitch")
             .mapIndexed { i,n -> Field(n,2,i) }
 
     override fun onCreate(state: Bundle?) {
