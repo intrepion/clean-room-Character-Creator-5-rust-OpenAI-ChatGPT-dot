@@ -129,11 +129,13 @@ def pack(uv,charts,px=2048,padding=4):
 def read_cage(path, *, reference=False):
     doc,data=load(path)
     generator=doc['asset']['generator']
-    allowed=('Formwright original standing body pilot',) if reference else ('Formwright original standing body pilot','Formwright editable shape cage')
+    allowed=('Formwright original standing body pilot',) if reference else ('Formwright original standing body pilot','Formwright editable shape cage','Formwright original tinted body cage')
     if generator not in allowed or doc.get('skins'):
         raise ValueError('expected an original unposed body cage')
     mesh,=doc['meshes'];primitive,=mesh['primitives']
-    if set(primitive['attributes'])!={'POSITION','NORMAL','TEXCOORD_0'}:
+    expected={'POSITION','NORMAL','TEXCOORD_0'}
+    if generator=='Formwright original tinted body cage':expected.add('COLOR_0')
+    if set(primitive['attributes'])!=expected:
         raise ValueError('unexpected rest cage attributes')
     def read(index,shape,dtype,component,kind):
         meta,raw=accessor(doc,data,index)
@@ -192,12 +194,17 @@ def export(reference,input_path,output_path):
         new['accessors'].append(item);return index
     def duplicate(index):
         meta,raw=accessor(doc,data,index)
-        if meta['componentType']!=5126 or meta['type'] not in ('VEC2','VEC3'):
+        if meta['componentType']==5126 and meta['type'] in ('VEC2','VEC3'):
+            array=np.frombuffer(raw,dtype='<f4').reshape(-1,{'VEC2':2,'VEC3':3}[meta['type']])
+        elif meta['componentType']==5121 and meta['type']=='VEC4' and meta.get('normalized') is True:
+            array=np.frombuffer(raw,dtype='u1').reshape(-1,4)
+        else:
             raise ValueError('unexpected vertex attribute or target')
-        array=np.frombuffer(raw,dtype='<f4').reshape(-1,{'VEC2':2,'VEC3':3}[meta['type']])
         if len(array)!=len(p):raise ValueError('invalid vertex accessor count')
         return add(array[source],meta,34962)
     primitive['attributes']={'POSITION':duplicate(original['attributes']['POSITION']),'NORMAL':duplicate(original['attributes']['NORMAL']),'TEXCOORD_0':add(coords,{'componentType':5126,'type':'VEC2'},34962),'TEXCOORD_1':duplicate(original['attributes']['TEXCOORD_0'])}
+    if 'COLOR_0' in original['attributes']:
+        primitive['attributes']['COLOR_0']=duplicate(original['attributes']['COLOR_0'])
     primitive['indices']=add(new_indices,{'componentType':5125,'type':'SCALAR'},34963)
     if original.get('targets'):primitive['targets']=[{attr:duplicate(index) for attr,index in target.items()} for target in original['targets']]
     new['buffers']=[{'byteLength':len(binary)}]
