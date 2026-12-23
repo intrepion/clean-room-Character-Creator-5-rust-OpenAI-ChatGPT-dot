@@ -1,0 +1,428 @@
+{
+  "rest": {
+    "before_total": {
+      "Skin palette \u00d7 Fitted top": 320
+    },
+    "after_total": {},
+    "samples": [
+      {
+        "file": "balanced-0.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "balanced-1.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "balanced-2.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "broad-0.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "broad-1.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "broad-2.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "compact-0.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 66
+        },
+        "after": {}
+      },
+      {
+        "file": "compact-1.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 66
+        },
+        "after": {}
+      },
+      {
+        "file": "compact-2.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "longline-0.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 50
+        },
+        "after": {}
+      },
+      {
+        "file": "longline-1.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 50
+        },
+        "after": {}
+      },
+      {
+        "file": "longline-2.glb",
+        "before": {},
+        "after": {}
+      }
+    ]
+  },
+  "pose": {
+    "before_total": {
+      "Skin palette \u00d7 Fitted top": 3214,
+      "Skin palette \u00d7 Skin palette": 162,
+      "Fitted top \u00d7 Fitted top": 114,
+      "Skin palette \u00d7 Fitted bottoms": 1284
+    },
+    "after_total": {
+      "Skin palette \u00d7 Fitted top": 2270,
+      "Skin palette \u00d7 Skin palette": 162,
+      "Fitted top \u00d7 Fitted top": 114,
+      "Skin palette \u00d7 Fitted bottoms": 1284
+    },
+    "samples": [
+      {
+        "file": "arm-0-left-450.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 227
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 207
+        }
+      },
+      {
+        "file": "arm-0-left-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 249,
+          "Skin palette \u00d7 Skin palette": 20,
+          "Fitted top \u00d7 Fitted top": 20
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 229,
+          "Skin palette \u00d7 Skin palette": 20,
+          "Fitted top \u00d7 Fitted top": 20
+        }
+      },
+      {
+        "file": "arm-0-right-450.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 245,
+          "Skin palette \u00d7 Skin palette": 15,
+          "Fitted top \u00d7 Fitted top": 16
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 221,
+          "Skin palette \u00d7 Skin palette": 15,
+          "Fitted top \u00d7 Fitted top": 16
+        }
+      },
+      {
+        "file": "arm-0-right-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 253,
+          "Skin palette \u00d7 Skin palette": 19,
+          "Fitted top \u00d7 Fitted top": 21
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 229,
+          "Skin palette \u00d7 Skin palette": 19,
+          "Fitted top \u00d7 Fitted top": 21
+        }
+      },
+      {
+        "file": "arm-1-left-450.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 227
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 207
+        }
+      },
+      {
+        "file": "arm-1-left-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 249,
+          "Skin palette \u00d7 Skin palette": 20,
+          "Fitted top \u00d7 Fitted top": 20
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 229,
+          "Skin palette \u00d7 Skin palette": 20,
+          "Fitted top \u00d7 Fitted top": 20
+        }
+      },
+      {
+        "file": "arm-1-right-450.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 245,
+          "Skin palette \u00d7 Skin palette": 15,
+          "Fitted top \u00d7 Fitted top": 16
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 221,
+          "Skin palette \u00d7 Skin palette": 15,
+          "Fitted top \u00d7 Fitted top": 16
+        }
+      },
+      {
+        "file": "arm-1-right-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 253,
+          "Skin palette \u00d7 Skin palette": 19,
+          "Fitted top \u00d7 Fitted top": 21
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 229,
+          "Skin palette \u00d7 Skin palette": 19,
+          "Fitted top \u00d7 Fitted top": 21
+        }
+      },
+      {
+        "file": "arm-2-left-450.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 117
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 117
+        }
+      },
+      {
+        "file": "arm-2-left-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 131,
+          "Skin palette \u00d7 Skin palette": 20
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 131,
+          "Skin palette \u00d7 Skin palette": 20
+        }
+      },
+      {
+        "file": "arm-2-right-450.glb",
+        "before": {
+          "Skin palette \u00d7 Skin palette": 15,
+          "Skin palette \u00d7 Fitted top": 119
+        },
+        "after": {
+          "Skin palette \u00d7 Skin palette": 15,
+          "Skin palette \u00d7 Fitted top": 119
+        }
+      },
+      {
+        "file": "arm-2-right-750.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 131,
+          "Skin palette \u00d7 Skin palette": 19
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted top": 131,
+          "Skin palette \u00d7 Skin palette": 19
+        }
+      },
+      {
+        "file": "leg-0-left-0-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-0-left-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106,
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-0-left-300-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-0-left-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106,
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-0-right-0-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-0-right-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 112,
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 112
+        }
+      },
+      {
+        "file": "leg-0-right-300-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-0-right-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 104,
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 104
+        }
+      },
+      {
+        "file": "leg-1-left-0-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-1-left-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106,
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-1-left-300-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-1-left-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106,
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-1-right-0-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-1-right-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 112,
+          "Skin palette \u00d7 Fitted top": 44
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 112
+        }
+      },
+      {
+        "file": "leg-1-right-300-600.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {}
+      },
+      {
+        "file": "leg-1-right-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 104,
+          "Skin palette \u00d7 Fitted top": 52
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 104
+        }
+      },
+      {
+        "file": "leg-2-left-0-600.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "leg-2-left-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-2-left-300-600.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "leg-2-left-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 106
+        }
+      },
+      {
+        "file": "leg-2-right-0-600.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "leg-2-right-0-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 112
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 112
+        }
+      },
+      {
+        "file": "leg-2-right-300-600.glb",
+        "before": {},
+        "after": {}
+      },
+      {
+        "file": "leg-2-right-300-950.glb",
+        "before": {
+          "Skin palette \u00d7 Fitted bottoms": 104
+        },
+        "after": {
+          "Skin palette \u00d7 Fitted bottoms": 104
+        }
+      }
+    ]
+  }
+}
