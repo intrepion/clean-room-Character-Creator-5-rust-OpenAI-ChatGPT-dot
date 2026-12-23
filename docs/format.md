@@ -161,3 +161,14 @@ canonical only when the thigh field is nonzero. Clearing it emits the
 exact appropriate V1–V19 snapshot. Replay header
 `formwright-replay 20 default` permits `morph thigh-girth VALUE`;
 older versions reject the command.
+
+## V21 coiled crop hairstyle
+
+Magic FWRIGHTL, 123 bytes: same full-width layout as V20. The new Hair
+appearance value 4 at offset 60 is canonical only with V21; values 0–3
+continue using their exact existing V1–V20 representation. All 25 shape
+and pose fields and seven appearance values remain independently editable.
+Clearing the new style restores the applicable older canonical format.
+Older magic with value 4 is rejected even with a repaired checksum.
+Replay header `formwright-replay 21 default` permits `appearance hair 4`;
+earlier replay versions reject that value. No project size cap changes.

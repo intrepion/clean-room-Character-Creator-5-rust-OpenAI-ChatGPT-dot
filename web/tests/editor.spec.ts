@@ -1211,3 +1211,35 @@ test('studio lighting changes pixels but not the working character or exports',a
   await changedFrame(page,()=>page.locator('#studio-light').selectOption('0'));
   expect((await canvas.screenshot()).equals(studio)).toBe(true);
 });
+
+test('coiled crop is a fifth original preset and preserves v21 through save, reload and undo', async({page},info)=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const canvas=page.locator('#viewport');
+  const neutral=await canvas.screenshot({path:info.outputPath('before.png')});
+  const original=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#hair').selectOption('4'));
+  const coiled=await canvas.screenshot({path:info.outputPath('coiled.png')});
+  expect(coiled.equals(neutral)).toBe(false);
+  const project=await download(page,'#project');
+  expect(project.length).toBe(123);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHTL');
+  expect(project[60]).toBe(4);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+  expect((await canvas.screenshot()).equals(neutral)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  expect((await canvas.screenshot()).equals(coiled)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#hair')).toHaveValue('4');
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  await writeFile(info.outputPath('coiled.formwright'),project);
+  await writeFile(info.outputPath('coiled.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('coiled-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>page.locator('#hair').selectOption('0'));
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+});

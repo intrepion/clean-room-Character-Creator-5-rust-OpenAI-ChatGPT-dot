@@ -22,6 +22,7 @@ const MAGIC_ARM_GIRTH: &[u8; 8] = b"FWRIGHTH";
 const MAGIC_FOREARM_TWIST: &[u8; 8] = b"FWRIGHTI";
 const MAGIC_HIP_ABDUCTION: &[u8; 8] = b"FWRIGHTJ";
 const MAGIC_THIGH_GIRTH: &[u8; 8] = b"FWRIGHTK";
+const MAGIC_COILED_CROP: &[u8; 8] = b"FWRIGHTL";
 const LEGACY_JOINTS: usize = 19;
 const V14_JOINTS: usize = 21;
 const V18_JOINTS: usize = 23;
@@ -241,7 +242,7 @@ impl Appearance {
         match self {
             Self::Skin => 8,
             Self::Eyes => 6,
-            Self::Hair => 4,
+            Self::Hair => 5,
             Self::Outfit => 3,
             Self::HairColor => 6,
             Self::TopColor | Self::BottomColor => 7,
@@ -522,7 +523,14 @@ impl Character {
         }
     }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
-        let morph_count = self.morph_count();
+        // The added hair discriminant is intentionally not legal in any
+        // legacy format. V21 uses the same full-width bounded layout as V20.
+        let coiled_crop = self.appearance(Appearance::Hair) == 4;
+        let morph_count = if coiled_crop {
+            Morph::ALL.len()
+        } else {
+            self.morph_count()
+        };
         let pose_count = self.pose_count();
         let count = if morph_count > V17_MORPHS {
             Joint::ALL.len()
@@ -535,8 +543,14 @@ impl Character {
         } else {
             self.pose_count()
         };
-        let appearance_count = self.appearance_count();
-        let magic = if morph_count > V17_MORPHS {
+        let appearance_count = if coiled_crop {
+            Appearance::ALL.len()
+        } else {
+            self.appearance_count()
+        };
+        let magic = if coiled_crop {
+            MAGIC_COILED_CROP
+        } else if morph_count > V17_MORPHS {
             MAGIC_THIGH_GIRTH
         } else if count > V18_JOINTS {
             MAGIC_HIP_ABDUCTION
@@ -649,7 +663,9 @@ impl Character {
             PROJECT_V19_BYTES if &bytes[..8] == MAGIC_HIP_ABDUCTION => {
                 (Joint::ALL.len(), V17_MORPHS, Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_THIGH_GIRTH => {
+            PROJECT_BYTES
+                if [&MAGIC_THIGH_GIRTH[..], &MAGIC_COILED_CROP[..]].contains(&&bytes[..8]) =>
+            {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
@@ -692,6 +708,15 @@ impl Character {
                     ))
                     .map_err(|_| Error::InvalidFile)?;
             }
+        }
+        // A fifth-style project requires its own exact magic, and older
+        // values never acquire a redundant V21 representation.
+        let coiled_crop = &bytes[..8] == MAGIC_COILED_CROP;
+        if coiled_crop != (character.appearance(Appearance::Hair) == 4) {
+            return Err(Error::InvalidFile);
+        }
+        if coiled_crop {
+            return Ok(character);
         }
         // Every appended morph version requires a nonzero field in that
         // version; older project encodings keep their minimal pose spelling.

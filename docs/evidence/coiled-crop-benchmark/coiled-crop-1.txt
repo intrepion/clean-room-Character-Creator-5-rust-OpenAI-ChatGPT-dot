@@ -1,0 +1,1 @@
+fixture=coiled-crop fingerprint=c72fd5fca2a517a8 vertices=24007 triangles=44390 static_bytes=1405060 rigged_bytes=1992364

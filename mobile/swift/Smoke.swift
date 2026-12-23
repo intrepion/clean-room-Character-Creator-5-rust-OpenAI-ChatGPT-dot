@@ -515,6 +515,18 @@ import Foundation
         try hair.export(2)!.write(to:dir.appendingPathComponent("swift-hair-color-rigged.glb"))
         try hair.preview()!.data.write(to:dir.appendingPathComponent("swift-hair-color.preview"))
         precondition(hair.undo()==1 && hair.undo()==1 && hair.export(0)==hairOriginal)
+        let coiled=StudioSession()
+        let cropNeutral=coiled.export(0)!
+        precondition(coiled.set(1,2,4)==1 && coiled.text(1,2)=="Coiled crop")
+        let crop=coiled.export(0)!
+        precondition(crop.count==123 && crop.prefix(8)==Data("FWRIGHTL".utf8) && crop[60]==4)
+        try crop.write(to:dir.appendingPathComponent("swift-coiled.formwright"))
+        try coiled.export(1)!.write(to:dir.appendingPathComponent("swift-coiled.glb"))
+        try coiled.export(2)!.write(to:dir.appendingPathComponent("swift-coiled-rigged.glb"))
+        try coiled.preview.data.write(to:dir.appendingPathComponent("swift-coiled.preview"))
+        precondition(second.restore(crop) && second.export(0)==crop)
+        precondition(coiled.set(1,2,0)==1 && coiled.export(0)==cropNeutral)
+        precondition(coiled.undo()==1 && coiled.export(0)==crop)
         let lips=NativeModel()
         let lipsNeutral=lips.export(0)!
         precondition(lips.set(0,17,1000)==1)

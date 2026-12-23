@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 21 default\n".to_vec(),
+        b"formwright-replay 22 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -897,4 +897,50 @@ fn thigh_girth_cli_and_replay_v20() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("thigh.formwright")).unwrap(), prior);
+}
+
+#[test]
+fn fifth_hair_style_cli_and_versioned_replay() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "crop.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("crop.formwright")).unwrap();
+    assert!(
+        run(&dir, &["set-appearance", "crop.formwright", "hair", "4"])
+            .status
+            .success()
+    );
+    let saved = fs::read(dir.0.join("crop.formwright")).unwrap();
+    assert_eq!(&saved[..8], b"FWRIGHTL");
+    assert_eq!(saved.len(), 123);
+    let fingerprint = formwright_engine::Character::decode(&saved)
+        .unwrap()
+        .fingerprint();
+    for v in 1..=21 {
+        fs::write(
+            dir.0.join("crop.replay"),
+            format!("formwright-replay {v} default\nappearance hair 4\n"),
+        )
+        .unwrap();
+        let result = run(&dir, &["replay", "crop.replay"]);
+        assert_eq!(result.status.success(), v == 21, "version {v}");
+        if v == 21 {
+            assert!(
+                String::from_utf8(result.stdout)
+                    .unwrap()
+                    .ends_with(&format!("1 {fingerprint:016x}\n"))
+            );
+        }
+    }
+    assert!(
+        !run(&dir, &["set-appearance", "crop.formwright", "hair", "5"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("crop.formwright")).unwrap(), saved);
+    assert!(
+        run(&dir, &["set-appearance", "crop.formwright", "hair", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("crop.formwright")).unwrap(), neutral);
 }

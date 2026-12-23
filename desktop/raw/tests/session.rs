@@ -677,3 +677,19 @@ fn studio_light_changes_only_presentation_and_survives_framing() {
     assert_eq!(s.character().encode(), before);
     assert!(!s.apply(Action::Undo).redraw);
 }
+
+#[test]
+fn fifth_hair_cycle_wraps_and_undo_restores_new_project() {
+    let mut session = Session::new();
+    let neutral = session.character().encode();
+    for i in 1..=4 {
+        assert!(session.apply(Action::Cycle(Appearance::Hair)).geometry);
+        assert_eq!(session.character().appearance(Appearance::Hair), i);
+    }
+    let saved = session.character().encode();
+    assert_eq!(&saved[..8], b"FWRIGHTL");
+    assert!(session.apply(Action::Cycle(Appearance::Hair)).geometry);
+    assert_eq!(session.character().encode(), neutral);
+    assert!(session.apply(Action::Undo).geometry);
+    assert_eq!(session.character().encode(), saved);
+}
