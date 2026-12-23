@@ -188,7 +188,7 @@ fn leg(
                 root.extend((cuts[i]..=cuts[i + 1]).rev().map(bottom));
                 let anatomical = if sign < 0. { i } else { 4 - i };
                 let length = [0.052, 0.047, 0.041, 0.037, 0.034][anatomical] * mass;
-                let width = [0.0113, 0.0090, 0.0086, 0.0080, 0.0076][anatomical] * mass * hip;
+                let width = [0.0105, 0.0083, 0.0086, 0.0080, 0.0076][anatomical] * mass * hip;
                 let depth = [0.012, 0.0102, 0.0095, 0.0086, 0.0078][anatomical] * mass;
                 let spread = 0.09 * (1. - i as f32 * 0.5);
                 let direction = unit([spread, -0.06, 1.]);
