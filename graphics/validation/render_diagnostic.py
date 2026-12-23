@@ -154,6 +154,14 @@ if mode == '--eyes':
         draw.text((c*368+12,8),f'Integrated eye | {a}°',fill='white')
     out.save(base/'eye-closeups.png')
     sys.exit(0)
+if mode == '--cheek-fold':
+    out=Image.new('RGB',(4*368,3*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,val in enumerate([0,1000,-1000]):
+        for c,(p,a) in enumerate([('before',0),('after',0),('before',32),('after',32)]):
+            out.paste(render(base/(f'{p}-{val}.glb'),a,1.612,3600,0.,.085),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | smile {val} | {a} degrees',fill='white')
+    out.save(base/'cheek-fold.png')
+    sys.exit(0)
 if mode == '--hair-part':
     out=Image.new('RGB',(4*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for r,style in enumerate([1,2]):

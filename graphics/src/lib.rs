@@ -114,7 +114,21 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
-    let features = philtrum+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
+    // The cheek-to-mouth transition is a shallow paired nasolabial
+    // crease curving outward from the nasal ala toward each mouth corner.
+    // The endpoints taper into the continuous surface. A smile deepens
+    // the crease; nose and mouth widths move the corresponding ends.
+    let cheek_fold = if (1.594..=1.626).contains(&y) {
+        let t = ((1.626 - y) / 0.032).clamp(0., 1.);
+        let line = nose_w * 1.27 * (1. - t) + 0.039 * mouth_scale * t;
+        let fade = (PI * t).sin().powi(2);
+        let depth = (0.0046 + 0.0014 * smile) * g(yaw, line, 0.0044);
+        let rim = 0.0012 * g(yaw, line + 0.0085, 0.0055);
+        (rim - depth) * fade
+    } else {
+        0.
+    };
+    let features = philtrum+cheek_fold+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses
