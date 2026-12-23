@@ -188,3 +188,18 @@ fn neutral_pinna_projection_stays_close_to_the_head_silhouette() {
         .fold(0., f32::max);
     assert!(side < 0.094, "ear-to-ear half breadth {side}");
 }
+
+#[test]
+fn philtral_columns_surround_a_shallow_central_groove() {
+    // Ring 41 passes through the concave area between nose and upper lip.
+    // The original continuous atlas has its forward meridian at side 48.
+    let mesh = bust(&Character::default());
+    let row = &mesh.positions[41 * 97..42 * 97];
+    let center = row[48][2];
+    for sign in [-1isize, 1] {
+        let ridge = row[(48 + sign) as usize][2];
+        let outer = row[(48 + 3 * sign) as usize][2];
+        assert!(ridge > center + 0.001, "ridge {ridge}, groove {center}");
+        assert!(ridge > outer + 0.001, "ridge {ridge}, outer {outer}");
+    }
+}

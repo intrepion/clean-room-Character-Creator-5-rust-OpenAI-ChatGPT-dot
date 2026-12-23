@@ -102,7 +102,18 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.004 * smile * g(yaw, 0.048, 0.022) * g(y, 1.625, 0.024)
     };
-    let features = 0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
+    // The upper lip meets the underside of the nose through paired
+    // philtral ridges and a shallow central groove, not a flat cylinder.
+    // Keep this local to the face, with soft tapered ends; the narrow
+    // relief follows mouth width and the shared expression curve.
+    let philtrum = if (1.594..=1.625).contains(&y) {
+        let ridge = 0.0048 * mouth_scale;
+        let fade = g(lip_y, 1.609, 0.006);
+        (0.0025 * g(yaw, ridge, 0.0038) - 0.0016 * g(x, 0., 0.0032)) * fade
+    } else {
+        0.
+    };
+    let features = philtrum+0.015*g(x,0.0,nose_w*0.78)*g(y,1.651,0.029)*projection // nasal bridge
         +0.018*g(x,0.0,nose_w)*g(y,1.631,0.011)*projection // nasal tip
         +0.007*g(yaw,nose_w,0.008)*g(y,1.623,0.008)*projection // alae
         -0.006*g(yaw,nose_w*0.70,0.0045)*g(y,1.6195,0.0045)*projection // paired nasal base recesses

@@ -378,3 +378,7 @@ Median of batch medians for neutral scene construction: 3.886 → 3.938 ms
 (+1.4%); common scene: 4.979 → 5.041 ms (+1.3%). These are about 0.06 ms
 of extra CPU work, with no additional topology or dependency. This is
 not a GPU or per-frame measurement. [Raw runs](evidence/smile-benchmark/).
+
+## Philtral relief
+
+Three serial alternating release runs on the same host, 120 samples/operation. Median of batch medians: neutral scene 3.911 → 3.973 ms (+1.6%); common scene 4.979 → 4.934 ms (-0.9%). No topology or dependency changes. [Raw results](evidence/philtrum-benchmark/).
