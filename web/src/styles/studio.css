@@ -10,6 +10,7 @@ canvas{display:block;width:100%;flex:1;min-height:0;touch-action:none;outline:no
 canvas:focus-visible{outline:3px solid #88e8e0;outline-offset:-3px}
 .hint{padding:.55rem 1rem;background:#141c27;margin:0}
 .camera{display:flex;gap:.5rem;padding:.55rem;background:#141c27;justify-content:center;flex-wrap:wrap}
+.camera select{width:auto;margin:0;max-width:100%}
 .panel{background:#171f2a;border-left:3px solid #72c9c2;padding:.85rem;overflow:auto}
 fieldset{margin:0 0 .85rem;padding:.7rem;border:1px solid #354552;border-radius:5px;min-width:0}
 legend{color:#a8e6dd;font-weight:650;letter-spacing:.025em;padding:0 .35rem}
