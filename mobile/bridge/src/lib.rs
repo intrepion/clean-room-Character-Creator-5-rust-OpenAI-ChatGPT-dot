@@ -253,8 +253,24 @@ pub unsafe extern "C" fn fw_export(model: *const Model, kind: u32) -> *mut Blob 
     bytes.map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))
 }
 
+/// Export an unposed fixed-index rest cage with two targets for a shape field.
 /// # Safety
-/// Null or a live blob returned by fw_export. Pointer is valid until blob is freed.
+/// Null or a live model, with no concurrent access. The result is independently owned.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_export_cage(model: *const Model, index: u32) -> *mut Blob {
+    // SAFETY: caller guarantees a live read-only handle.
+    let Some(model) = (unsafe { model.as_ref() }) else {
+        return ptr::null_mut();
+    };
+    let Some(&field) = Morph::ALL.get(index as usize) else {
+        return ptr::null_mut();
+    };
+    formwright_geometry::body_morph_glb(model.0.character(), field)
+        .map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))
+}
+
+/// # Safety
+/// Null or a live blob returned by fw_export or fw_export_cage. Pointer is valid until blob is freed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_blob_data(blob: *const Blob) -> *const u8 {
     // SAFETY: caller guarantees live ownership.
@@ -262,7 +278,7 @@ pub unsafe extern "C" fn fw_blob_data(blob: *const Blob) -> *const u8 {
 }
 
 /// # Safety
-/// Null or a live blob returned by fw_export.
+/// Null or a live blob returned by fw_export or fw_export_cage.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_blob_len(blob: *const Blob) -> usize {
     // SAFETY: caller guarantees live ownership.
@@ -270,7 +286,7 @@ pub unsafe extern "C" fn fw_blob_len(blob: *const Blob) -> usize {
 }
 
 /// # Safety
-/// Null or a live uniquely owned blob returned by fw_export. Free exactly once.
+/// Null or a live uniquely owned blob returned by fw_export or fw_export_cage. Free exactly once.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_blob_free(blob: *mut Blob) {
     if !blob.is_null() {

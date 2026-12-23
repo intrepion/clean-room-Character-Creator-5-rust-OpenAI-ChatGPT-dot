@@ -34,6 +34,7 @@ if [[ "$mode" == kotlin || "$mode" == both ]]; then
     -jar "$out/kotlin-smoke.jar" "$out"
 fi
 if [[ "$mode" == both ]]; then
+  for field in JawWidth ThighGirth; do cmp "$out/swift-$field.cage.glb" "$out/kotlin-$field.cage.glb"; done
   for extension in formwright glb preview; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
   cmp "$out/swift-rigged.glb" "$out/kotlin-rigged.glb"
   cmp "$out/swift-v6.formwright" "$out/kotlin-v6.formwright"

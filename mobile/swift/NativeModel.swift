@@ -35,7 +35,11 @@ final class NativeModel {
     }
     func preview() -> PreviewPacket? { export(3).flatMap(PreviewPacket.init) }
     func export(_ kind: UInt32) -> Data? {
-        guard let blob = fw_export(model, kind) else { return nil }
+        return copyBlob(fw_export(model, kind))
+    }
+    func exportCage(_ index: UInt32) -> Data? { copyBlob(fw_export_cage(model, index)) }
+    private func copyBlob(_ value: OpaquePointer?) -> Data? {
+        guard let blob = value else { return nil }
         defer { fw_blob_free(blob) }
         guard let bytes = fw_blob_data(blob) else { return nil }
         return Data(bytes: bytes, count: fw_blob_len(blob))

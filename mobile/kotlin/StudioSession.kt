@@ -104,6 +104,7 @@ class StudioSession : AutoCloseable {
     fun undo(): Int = update(model.undo())
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)
+    fun exportCage(index: Int): ByteArray? = model.exportCage(index)
     fun save(): ByteArray = checkNotNull(model.export(0))
     private var baseline=save()
     fun hasUnsavedEdits(): Boolean = !save().contentEquals(baseline)

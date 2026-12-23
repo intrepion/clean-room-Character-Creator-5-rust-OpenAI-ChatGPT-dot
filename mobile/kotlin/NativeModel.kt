@@ -22,6 +22,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
     @Synchronized fun preview(): PreviewPacket? = save(live(), 3)?.let(PreviewPacket::takeOwnership)
     @Synchronized fun export(kind: Int): ByteArray? = save(live(), kind)
+    @Synchronized fun exportCage(index: Int): ByteArray? = saveCage(live(), index)
     @Synchronized override fun close() {
         if (model != 0L) {
             destroy(model)
@@ -44,6 +45,7 @@ class NativeModel : AutoCloseable {
     private external fun step(handle: Long, redo: Boolean): Int
     private external fun load(handle: Long, bytes: ByteArray): Int
     private external fun save(handle: Long, kind: Int): ByteArray?
+    private external fun saveCage(handle: Long, index: Int): ByteArray?
 
     companion object {
         init { System.loadLibrary("formwright_jni") }

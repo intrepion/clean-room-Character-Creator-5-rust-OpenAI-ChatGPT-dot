@@ -110,6 +110,7 @@ final class StudioSession {
     @discardableResult func redo() -> Int32 { update(model.redo()) }
     func save() -> Data { model.export(0)! }
     func export(_ kind: UInt32) -> Data? { model.export(kind) }
+    func exportCage(_ index: UInt32) -> Data? { model.exportCage(index) }
     func open(_ bytes: Data) -> Bool {
         guard model.restore(bytes) else { return false }
         refresh()
