@@ -100,14 +100,22 @@ pub fn save(path: &Path, expected: Option<&Character>, character: &Character) ->
     result?;
     check_expected(path, expected)?;
     if expected.is_none() {
-        // Atomic create-if-absent; never overwrite a destination created during staging.
-        match fs::hard_link(&staging_path, path) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(Error::Conflict),
-            Err(error) => Err(error.into()),
-        }
+        publish_new(&staging_path, path)
     } else {
         fs::rename(&staging_path, path)?;
         Ok(())
     }
 }
+
+// Atomic create-if-absent; never overwrite a destination created during staging.
+fn publish_new(staging: &Path, destination: &Path) -> Result<(), Error> {
+    match fs::hard_link(staging, destination) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(Error::Conflict),
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/private/publication.rs"]
+mod publication_tests;

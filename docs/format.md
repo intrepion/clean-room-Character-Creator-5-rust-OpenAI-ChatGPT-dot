@@ -56,3 +56,20 @@ checksum over the preceding 85 bytes. Hair color IDs: 0 style default,
 the color override is nonzero. Resetting to 0 returns the exact v1–v7
 format appropriate to the rest of the character. Replay v8 permits
 `appearance hair-color VALUE`; older replay versions reject it.
+
+## Publication failure regression evidence
+
+The final create-if-absent hard-link operation has a deliberately small
+private helper so its exact filesystem error handling is testable without
+a timing-dependent non-cooperating-writer race. A test pre-creates an
+independent destination and asserts `Conflict`, both files preserved.
+A missing destination parent reproduces a different OS error and returns
+`Io`; successful publication preserves the exact staged bytes. The actual
+save path calls this helper after its existing second optimistic check.
+No lock, validation, atomicity or format behavior changed. This is not an
+assertion that arbitrary external filesystem mutations are impossible.
+
+All three core production components now achieve full measured line and
+branch coverage: engine 305/305 and 70/70; CLI 101/101 and 38/38; storage
+76/76 and 12/12. Regression floors only increased. The real CLI save/reopen
+checks and canonical replay fingerprints are unchanged.
