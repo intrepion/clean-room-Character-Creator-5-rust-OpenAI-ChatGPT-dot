@@ -338,6 +338,7 @@ fn morph_label(m: Morph) -> &'static str {
         Morph::ArmLength => "ARM LENGTH",
         Morph::ChestDepth => "CHEST DEPTH",
         Morph::JawOpening => "JAW OPEN",
+        Morph::LidClosure => "LID CLOSE",
         Morph::EyeOpening => "EYE OPENING",
     }
 }

@@ -617,7 +617,7 @@ fn authored_shape_regions_are_complete_and_stable() {
             .into_iter()
             .filter(|m| m.region() == ShapeRegion::Face)
             .count(),
-        13
+        14
     );
 }
 
@@ -783,4 +783,55 @@ fn gaze_v14_extension_is_minimal_and_checks_values_even_with_valid_hash() {
     }
     editor.apply(Command::SetJoint(Joint::EyeYaw, 0)).unwrap();
     assert_eq!(editor.character().encode(), v13);
+}
+
+#[test]
+fn lid_closure_v15_is_canonical_with_and_without_gaze() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, 1001))
+            .is_err()
+    );
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, 1000))
+            .unwrap()
+    );
+    let closed = editor.character().encode();
+    assert_eq!(&closed[..8], b"FWRIGHTF");
+    assert_eq!(closed.len(), 109);
+    assert_eq!(
+        Character::decode(&closed).unwrap().morph(Morph::LidClosure),
+        1000
+    );
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), neutral);
+    assert!(editor.apply(Command::SetJoint(Joint::EyeYaw, 200)).unwrap());
+    let gaze = editor.character().encode();
+    assert_eq!(&gaze[..8], b"FWRIGHTE");
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, -1000))
+            .unwrap()
+    );
+    let both = editor.character().encode();
+    let decoded = Character::decode(&both).unwrap();
+    assert_eq!(decoded.joint(Joint::EyeYaw), 200);
+    assert_eq!(decoded.morph(Morph::LidClosure), -1000);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), gaze);
+    let mut wrong_magic = closed.clone();
+    wrong_magic[7] = b'G';
+    assert!(Character::decode(&wrong_magic).is_err());
+    let mut invalid = closed;
+    invalid[50..52].copy_from_slice(&0i16.to_le_bytes());
+    let end = invalid.len() - 8;
+    let hash = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
+        (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+    });
+    invalid[end..].copy_from_slice(&hash.to_le_bytes());
+    assert!(Character::decode(&invalid).is_err());
 }

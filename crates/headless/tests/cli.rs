@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 15 default\n".to_vec(),
+        b"formwright-replay 16 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -630,4 +630,44 @@ fn eye_gaze_cli_and_replay_version_14() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("gaze.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn lid_closure_cli_and_replay_v15() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "blink.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("blink.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "blink.formwright", "lid-closure", "1000"]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(dir.0.join("blink.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHTF");
+    assert_eq!(bytes.len(), 109);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "blink.formwright"]).stdout)
+            .unwrap()
+            .contains("lid-closure=1000")
+    );
+    for v in [14, 15] {
+        fs::write(
+            dir.0.join("blink.replay"),
+            format!("formwright-replay {v} default\nmorph lid-closure 1000\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "blink.replay"]).status.success(),
+            v == 15
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "blink.formwright", "lid-closure", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("blink.formwright")).unwrap(), neutral);
 }

@@ -58,6 +58,10 @@ jobs:
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}.formwright" "$out/${{ matrix.mode }}.preview"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-gaze.preview" "$out/${{ matrix.mode }}-gaze.glb"
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-gaze.formwright" "$out/${{ matrix.mode }}-gaze.preview"
+          node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-blink.glb" "$out/${{ matrix.mode }}-blink-rigged.glb"
+          node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-blink.glb" "$out/${{ matrix.mode }}-blink-rigged.glb"
+          node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-blink.preview" "$out/${{ matrix.mode }}-blink.glb"
+          mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-blink.formwright" "$out/${{ matrix.mode }}-blink.preview"
       - name: Install software GLES on ephemeral hosted Linux runner
         if: matrix.mode == 'kotlin'
         run: sudo apt-get update && sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri

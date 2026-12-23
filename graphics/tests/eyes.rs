@@ -1580,3 +1580,94 @@ fn eye_gaze_rotates_both_globes_without_moving_face_or_lids() {
         );
     }
 }
+
+#[test]
+fn lid_closure_covers_pupils_and_keeps_globes_and_outer_lid_attached() {
+    for amount in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        for m in [Morph::EyeSpacing, Morph::EyeOpening, Morph::HeadWidth] {
+            editor.apply(Command::SetMorph(m, amount)).unwrap();
+        }
+        let open = character_scene(editor.character()).unwrap();
+        let original = character_glb(editor.character()).unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, 1000))
+            .unwrap();
+        let closed = character_scene(editor.character()).unwrap();
+        let op = &part(&open.parts, "Pupil").mesh;
+        let cp = &part(&closed.parts, "Pupil").mesh;
+        assert_eq!(op.positions, cp.positions);
+        let lids = &part(&closed.parts, "Eyelid skin").mesh;
+        let open_lids = &part(&open.parts, "Eyelid skin").mesh;
+        // The pupil poles and all anterior pupil vertices sit behind lid skin.
+        for p in &cp.positions {
+            assert!(
+                front_z(lids, p[0], p[1]) >= p[2] + 0.00001,
+                "uncovered pupil at {p:?}, shape {amount}"
+            );
+        }
+        let stride = 49;
+        let half = lids.positions.len() / 2;
+        for side in 0..2 {
+            let offset = side * half;
+            assert_eq!(
+                &lids.positions[offset + half - stride..offset + half],
+                &open_lids.positions[offset + half - stride..offset + half]
+            );
+        }
+        for name in ["Skin palette", "Sclera", "Iris"] {
+            assert_eq!(
+                part(&open.parts, name).mesh.positions,
+                part(&closed.parts, name).mesh.positions
+            );
+        }
+        assert_ne!(
+            part(&open.parts, "Upper lashes").mesh.positions,
+            part(&closed.parts, "Upper lashes").mesh.positions
+        );
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, 0))
+            .unwrap();
+        assert_eq!(character_glb(editor.character()).unwrap(), original);
+    }
+}
+
+#[test]
+fn blink_moves_upper_lid_farther_and_closed_lids_cover_turned_eyes() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let open = character_scene(editor.character()).unwrap();
+    for (value, sign) in [(-1000, -1.), (500, 1.), (1000, 1.)] {
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, value))
+            .unwrap();
+        let edited = character_scene(editor.character()).unwrap();
+        let a = &part(&open.parts, "Eyelid skin").mesh.positions;
+        let b = &part(&edited.parts, "Eyelid skin").mesh.positions;
+        for offset in [0, a.len() / 2] {
+            let upper = sign * (a[offset + 12][1] - b[offset + 12][1]);
+            let lower = sign * (b[offset + 36][1] - a[offset + 36][1]);
+            assert!(
+                upper > 0. && lower > 0. && upper > lower,
+                "movement at {value}: {upper}/{lower}"
+            );
+        }
+    }
+    for yaw in [-300, 300] {
+        editor.apply(Command::SetJoint(Joint::EyeYaw, yaw)).unwrap();
+        editor
+            .apply(Command::SetJoint(Joint::EyePitch, 200))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let lid = &part(&scene.parts, "Eyelid skin").mesh;
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        for name in ["Iris", "Pupil"] {
+            for p in &part(&scene.parts, name).mesh.positions {
+                assert!(
+                    front_z(lid, p[0], p[1]).max(front_z(skin, p[0], p[1])) >= p[2],
+                    "{name} exposed {p:?}"
+                );
+            }
+        }
+    }
+}

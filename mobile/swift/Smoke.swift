@@ -112,11 +112,23 @@ import Foundation
         try jaw.preview.data.write(to:dir.appendingPathComponent("swift-jaw.preview"))
         precondition(jaw.open(jawSaved) && jaw.get(0,20)==1000)
         precondition(jaw.set(0,20,-1000)==1 && jaw.set(0,20,0)==1 && jaw.save()==originalJaw)
+        let blink=StudioSession()
+        let openBlink=blink.save(), openBlinkPreview=blink.preview.data
+        precondition(blink.set(0,21,1000)==1)
+        let blinkSaved=blink.save()
+        precondition(blinkSaved.count==109 && blinkSaved.prefix(8)==Data("FWRIGHTF".utf8))
+        precondition(blink.preview.data != openBlinkPreview)
+        try blinkSaved.write(to:dir.appendingPathComponent("swift-blink.formwright"))
+        try blink.export(1)!.write(to:dir.appendingPathComponent("swift-blink.glb"))
+        try blink.export(2)!.write(to:dir.appendingPathComponent("swift-blink-rigged.glb"))
+        try blink.preview.data.write(to:dir.appendingPathComponent("swift-blink.preview"))
+        precondition(blink.open(blinkSaved) && blink.get(0,21)==1000)
+        precondition(blink.set(0,21,0)==1 && blink.save()==openBlink && blink.preview.data==openBlinkPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
-        let bodyIndices=(0..<21).filter { regions.morphRegion(UInt32($0))==0 }
+        let bodyIndices=(0..<22).filter { regions.morphRegion(UInt32($0))==0 }
         precondition(bodyIndices==[0,1,2,3,10,11,18,19])
-        precondition((0..<21).filter { regions.morphRegion(UInt32($0))==1 }.count==13)
+        precondition((0..<22).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!

@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./21))
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./22))
 SHAPE
 )
     click "$x" "$y"
@@ -137,6 +137,28 @@ python3 - "$d/test.formwright" <<'JAW'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 JAW
+# The appended lid closure is a separate signed expression field.
+if [[ "$panel_mode" == panel ]]; then
+    for _ in $(seq 1 10); do shape_click 206 21; done
+else
+    key Tab
+    for _ in $(seq 1 10); do key equal; done
+fi
+window | grep 'LidClosure: 1000'
+grim "$d/blink.png"
+key F5
+cp "$d/test.formwright" "$d/blink-v15.formwright"
+python3 - "$d/test.formwright" <<'BLINK'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==109 and b[:8]==b'FWRIGHTF' and struct.unpack_from('<h',b,50)==(1000,)
+BLINK
+for _ in $(seq 1 10); do key z; done
+grim "$d/blink-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'BLINK'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+BLINK
 # Fifth pose page controls only eye gaze; undo restores identical neutral.
 for _ in 1 2 3 4; do
     if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
@@ -504,6 +526,11 @@ gaze=Image.open(d/'eye-gaze.png').convert('RGB').crop((0,0,900,h))
 gaze_undo=Image.open(d/'eye-gaze-undo.png').convert('RGB').crop((0,0,900,h))
 assert gaze.tobytes()!=frame['face'].tobytes()
 assert gaze_undo.tobytes()==frame['face'].tobytes()
+blink=Image.open(d/'blink.png').convert('RGB').crop((0,0,900,h))
+blink_undo=Image.open(d/'blink-undo.png').convert('RGB').crop((0,0,900,h))
+assert blink.tobytes()!=frame['face'].tobytes()
+assert blink_undo.tobytes()==frame['face'].tobytes()
+
 
 hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}
 for name,pixels in hands.items():

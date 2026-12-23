@@ -80,6 +80,17 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--blink"] {
+        let mut editor = Editor::default();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        for (fixture, value) in [("alert", -1000), ("half-closed", 500), ("closed", 1000)] {
+            editor
+                .apply(Command::SetMorph(Morph::LidClosure, value))
+                .unwrap();
+            run(fixture, editor.character());
+        }
+        return;
+    }
     if args.as_slice() == ["--jaw"] {
         let mut editor = Editor::default();
         println!("fixture,operation,samples,median_ns,p95_ns");
@@ -118,7 +129,7 @@ fn main() {
         [] => false,
         [flag] if flag == "--common" => true,
         _ => {
-            eprintln!("usage: benchmark_scene [--common|--tank|--colors|--jaw]");
+            eprintln!("usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink]");
             std::process::exit(2);
         }
     };
