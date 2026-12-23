@@ -38,7 +38,7 @@ final class ProjectStorage {
             guard session.open(try Self.readBounded(url)) else {
                 blocked=true;return .protected
             }
-            blocked=false;return .loaded
+            session.markSaved();blocked=false;return .loaded
         } catch {
             if Self.isMissingPath(url) {
                 blocked=false;return .missing
@@ -51,6 +51,7 @@ final class ProjectStorage {
         guard !blocked else { return false }
         do {
             try session.save().write(to:url,options:.atomic)
+            session.markSaved()
             return true
         } catch { return false }
     }
