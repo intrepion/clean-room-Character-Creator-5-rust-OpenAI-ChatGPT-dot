@@ -522,3 +522,47 @@ fn face_framing_target_tracks_actual_pupils_after_morphing_and_posing() {
         }
     }
 }
+
+#[test]
+fn exposed_limb_tints_add_local_warmth_without_baking_lights_or_pose() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    editor
+        .apply(Command::SetAppearance(Appearance::Outfit, 2))
+        .unwrap();
+    let scene = character_scene(editor.character()).unwrap();
+    let skin = part(&scene.parts, "Skin palette");
+    let colors = skin.tints.as_ref().unwrap();
+    for side in [-1., 1.] {
+        let warmest = |region: fn([f32; 3]) -> bool| {
+            skin.mesh
+                .positions
+                .iter()
+                .zip(colors)
+                .filter(|(p, _)| p[0] * side > 0. && region(p.map(f32::abs)))
+                .map(|(_, c)| c[0] - c[1])
+                .max()
+                .unwrap()
+        };
+        assert!(warmest(|p| (0.46..0.54).contains(&p[1]) && p[0] < 0.16) >= 5);
+        assert!(warmest(|p| (1.06..1.13).contains(&p[1]) && p[0] > 0.21) >= 5);
+        assert!(warmest(|p| (0.74..0.87).contains(&p[1]) && p[0] > 0.28) >= 5);
+        assert_eq!(warmest(|p| (0.24..0.29).contains(&p[1]) && p[0] < 0.17), 0);
+    }
+    editor
+        .apply(Command::SetJoint(Joint::LeftKneeBend, 350))
+        .unwrap();
+    let posed = character_scene(editor.character()).unwrap();
+    assert_eq!(
+        part(&posed.parts, "Skin palette").tints.as_ref(),
+        Some(colors)
+    );
+    editor
+        .apply(Command::SetAppearance(Appearance::Skin, 7))
+        .unwrap();
+    let recolored = character_scene(editor.character()).unwrap();
+    assert_eq!(
+        part(&recolored.parts, "Skin palette").tints.as_ref(),
+        Some(colors)
+    );
+}
