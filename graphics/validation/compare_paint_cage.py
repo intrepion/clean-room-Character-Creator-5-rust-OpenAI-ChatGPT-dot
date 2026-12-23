@@ -7,7 +7,7 @@ from compare_added_toenails import accessor, load
 def read(doc,data,idx):
     meta,raw=accessor(doc,data,idx)
     count={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[meta['type']]
-    dtype={5126:'<f4',5125:'<u4',5121:'u1'}[meta['componentType']]
+    dtype={5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[meta['componentType']]
     return np.frombuffer(raw,dtype=dtype).reshape(-1,count)
 
 

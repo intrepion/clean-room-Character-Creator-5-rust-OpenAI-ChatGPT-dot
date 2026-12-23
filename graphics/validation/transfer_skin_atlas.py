@@ -1,7 +1,8 @@
 """Experimental transfer of rest-cage painting coordinates to a cut skin mesh.
 
 This tool targets the original exported static character and its corresponding
-unposed painted cage. It never modifies the normal editor exports.
+unposed painted cage, including the bind mesh of a rigged character.
+It never modifies the normal editor exports.
 """
 from collections import defaultdict
 import itertools
@@ -114,11 +115,18 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
     from compare_paint_cage import compare
     compare(tinted_path,paint_path)
     tinted,tdata=load(tinted_path);paint,pdata=load(paint_path);scene,sdata=load(scene_path)
-    if scene['asset']['generator']!='Formwright connected digit pilot' or scene.get('skins') or scene.get('textures') or len(scene['meshes'])!=1:
-        raise ValueError('expected original static character')
+    rigged=scene['asset']['generator']=='Formwright original skeleton'
+    if (scene['asset']['generator'] not in ('Formwright connected digit pilot','Formwright original skeleton')
+            or bool(scene.get('skins'))!=rigged or (rigged and len(scene['skins'])!=1)
+            or scene.get('textures') or len(scene['meshes'])!=1):
+        raise ValueError('expected original static or rigged character')
     t,=tinted['meshes'][0]['primitives'];p,=paint['meshes'][0]['primitives']
+    if any(p.get('targets') for p in scene['meshes'][0]['primitives']):
+        raise ValueError('expression targets require explicit transfer support')
     s=scene['meshes'][0]['primitives'][0]
-    if set(s['attributes'])!={'POSITION','NORMAL','TEXCOORD_0','COLOR_0'} or scene['materials'][s['material']]!=tinted['materials'][t['material']]:
+    expected={'POSITION','NORMAL','TEXCOORD_0','COLOR_0'}
+    if rigged:expected|={'JOINTS_0','WEIGHTS_0'}
+    if set(s['attributes'])!=expected or scene['materials'][s['material']]!=tinted['materials'][t['material']]:
         raise ValueError('skin layout or palette mismatch')
     def geometry(doc,data,pr):
         return [read_primitive(doc,data,pr,a) for a in ('POSITION','TEXCOORD_0')]+[read_primitive(doc,data,pr,'indices').reshape(-1,3)]
@@ -129,12 +137,13 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
     # Compactly rebuild only referenced accessors; all the other material
     # primitives keep their original bytes and metadata.
     new=copy.deepcopy(scene)
-    new['asset']['generator']='Formwright experimental character skin atlas'
+    new['asset']['generator']='Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas'
     new['accessors']=[];new['bufferViews']=[];binary=bytearray()
     def add(raw,meta,target):
         binary.extend(bytes((-len(binary))%4));start=len(binary);binary.extend(raw)
         index=len(new['accessors']);view=len(new['bufferViews'])
-        new['bufferViews'].append({'buffer':0,'byteOffset':start,'byteLength':len(raw),'target':target})
+        new['bufferViews'].append({'buffer':0,'byteOffset':start,'byteLength':len(raw)})
+        if target is not None:new['bufferViews'][-1]['target']=target
         new['accessors'].append({**meta,'bufferView':view})
         return index
     def append_array(array,meta,target):
@@ -156,6 +165,9 @@ def transfer(tinted_path,paint_path,scene_path,output_path):
             dst['attributes']['TEXCOORD_0']=append_array(coords,{'componentType':5126,'type':'VEC2'},34962)
             dst['indices']=append_array(indices,meta,34963)
         else:dst['indices']=add(raw,meta,34963)
+    if rigged:
+        meta,raw=accessor(scene,sdata,scene['skins'][0]['inverseBindMatrices'])
+        new['skins'][0]['inverseBindMatrices']=add(raw,meta,None)
     new['buffers']=[{'byteLength':len(binary)}]
     payload=json.dumps(new,separators=(',',':'),ensure_ascii=True).encode();payload+=b' '*((-len(payload))%4)
     binary.extend(bytes((-len(binary))%4));length=28+len(payload)+len(binary)

@@ -73,6 +73,43 @@ def seed_vertex_footprints(image, covered, uv, linear):
     return seeded
 
 
+def complete_triangle_footprints(image, covered, uv, indices, linear):
+    """Fill remaining bilinear footprints for arbitrary points on thin faces.
+
+    A bilinear sample uses centers at distance at most sqrt(2) texels.
+    Preserve every existing texel; interpolate missing ones at the closest
+    point on the source triangle. The atlas's minimum gutter is eight texels.
+    """
+    size=covered.shape[0];new_texels=0
+    for ids in indices:
+        t=uv[ids].astype(np.float64)*size
+        low=np.maximum(np.floor(t.min(axis=0)-1.5).astype(int),0)
+        high=np.minimum(np.ceil(t.max(axis=0)+1.5).astype(int),size-1)
+        region=covered[low[1]:high[1]+1,low[0]:high[0]+1]
+        yy,xx=np.nonzero(~region)
+        if not len(xx):continue
+        q=np.column_stack([xx+low[0]+.5,yy+low[1]+.5])
+        a=t[1]-t[0];b=t[2]-t[0];d=q-t[0];det=a[0]*b[1]-a[1]*b[0]
+        w1=(d[:,0]*b[1]-d[:,1]*b[0])/det
+        w2=(a[0]*d[:,1]-a[1]*d[:,0])/det
+        weights=np.column_stack([1-w1-w2,w1,w2])
+        inside=(weights>=0).all(axis=1)
+        distance=np.where(inside,0.,np.inf)
+        pigment=weights@linear[ids]
+        for i,j in ((0,1),(1,2),(2,0)):
+            edge=t[j]-t[i]
+            fraction=np.clip((q-t[i])@edge/(edge@edge),0,1)
+            nearest=t[i]+fraction[:,None]*edge
+            candidate=((q-nearest)**2).sum(axis=1)
+            update=candidate<distance
+            distance[update]=candidate[update]
+            pigment[update]=linear[ids[i]]+(linear[ids[j]]-linear[ids[i]])*fraction[update,None]
+        take=distance<=2.+1e-8
+        x=xx[take]+low[0];y=yy[take]+low[1]
+        image[y,x]=pigment[take];covered[y,x]=True;new_texels+=int(take.sum())
+    return new_texels
+
+
 def dilate(image,covered,padding=PADDING):
     """Fill only unoccupied texels, preserving the original bake exactly."""
     h,w=covered.shape
@@ -104,13 +141,14 @@ def read_tinted_paint(path):
     return doc,data,uv,indices,rgba[:,:3].astype(np.float64)/255.*factor[:3]
 
 
-def bake(input_path,output_path,preview_path=None):
+def bake(input_path,output_path,preview_path=None,complete_footprints=False):
     if Path(output_path).exists() or (preview_path and (Path(preview_path).exists() or Path(preview_path).resolve()==Path(output_path).resolve())):
         raise FileExistsError("output GLB or preview path already exists")
     doc,data,uv,idx,linear=read_tinted_paint(input_path)
     image,mask,empty=rasterize(uv,idx,linear)
     if empty:raise ValueError(f'{empty} UV triangles had no texel centers')
     original=int(mask.sum());seeded=seed_vertex_footprints(image,mask,uv,linear);image,mask=dilate(image,mask)
+    triangle_seeded=complete_triangle_footprints(image,mask,uv,idx,linear) if complete_footprints else 0
     pixel=np.zeros((SIZE,SIZE,4),dtype=np.uint8)
     pixel[:,:,:3]=np.rint(linear_to_srgb(image)*255.).astype(np.uint8)
     pixel[:,:,3]=np.where(mask,255,0)
@@ -139,8 +177,8 @@ def bake(input_path,output_path,preview_path=None):
     with Path(output_path).open('xb') as f:f.write(result)
     if preview_path:
         with Path(preview_path).open('xb') as f:f.write(png)
-    return {'size':SIZE,'triangles':len(idx),'uncovered_triangles':empty,'painted_texels':original,'vertex_seed_texels':seeded,'padded_texels':int(mask.sum()),'png_bytes':len(png),'glb_bytes':len(result)}
+    return {'size':SIZE,'triangles':len(idx),'uncovered_triangles':empty,'painted_texels':original,'vertex_seed_texels':seeded,'padded_texels':int(mask.sum()),'triangle_seed_texels':triangle_seeded,'png_bytes':len(png),'glb_bytes':len(result)}
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tinted_paint_cage',type=Path);parser.add_argument('output_glb',type=Path);parser.add_argument('--preview',type=Path);args=parser.parse_args();print(json.dumps(bake(args.tinted_paint_cage,args.output_glb,args.preview)))
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('tinted_paint_cage',type=Path);parser.add_argument('output_glb',type=Path);parser.add_argument('--preview',type=Path);parser.add_argument('--complete-footprints',action='store_true');args=parser.parse_args();print(json.dumps(bake(args.tinted_paint_cage,args.output_glb,args.preview,args.complete_footprints)))
