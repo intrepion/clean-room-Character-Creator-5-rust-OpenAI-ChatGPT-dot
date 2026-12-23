@@ -54,7 +54,7 @@ python3 scripts/serve.py 4368
 
 Open http://127.0.0.1:4368/ in a browser. Use the labeled shape sliders,
 skin/eye/hair/outfit selectors, pose sliders, orbit/zoom controls, undo/redo and local save. Download a
-canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md).
+canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md). Hold Shift while using a slider’s arrow keys for [fine editing](docs/browser-precision.md).
 The WebGPU backend is experimental with a checked startup probe and verified WebGL2 fallback; WebGL2 is the default. See [GPU recovery evidence](docs/browser-webgpu-fallback.md). Offline installation and portable project opening are verified locally. The same static build is deployed to GitHub Pages after browser checks pass. See [offline and update behavior](docs/browser-offline-pilot.md).
 
 ## Native mobile editing bridge
