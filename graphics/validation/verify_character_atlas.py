@@ -11,7 +11,13 @@ from compare_paint_cage import read
 
 def verify(original,painted,cage):
     old,a=load(original);new,b=load(painted);ref,c=load(cage)
-    assert new['asset']['generator']=='Formwright experimental character skin atlas'
+    rigged=bool(old.get('skins'))
+    assert new['asset']['generator']==('Formwright experimental rigged character skin atlas' if rigged else 'Formwright experimental character skin atlas')
+    assert bool(new.get('skins'))==rigged
+    if rigged:
+        x,=old['skins'];y,=new['skins']
+        assert {k:v for k,v in x.items() if k!='inverseBindMatrices'}=={k:v for k,v in y.items() if k!='inverseBindMatrices'}
+        assert accessor(old,a,x['inverseBindMatrices'])==accessor(new,b,y['inverseBindMatrices'])
     for k in ('scene','scenes','nodes','materials'):assert old[k]==new[k],k
     before=old['meshes'][0]['primitives'];after=new['meshes'][0]['primitives'];p=ref['meshes'][0]['primitives'][0]
     assert len(before)==len(after)

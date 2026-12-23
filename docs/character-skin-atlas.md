@@ -81,3 +81,5 @@ python3 graphics/validation/verify_textured_character.py \
 Existing files are never overwritten. The tools reuse the prior
 development-only numerical and image dependencies; no additional
 shipping dependencies or release-gate changes are introduced.
+
+The [rigged character variant](rigged-character-skin.md) extends the same transfer to the authored joint hierarchy with original bind weights and a matching texture.

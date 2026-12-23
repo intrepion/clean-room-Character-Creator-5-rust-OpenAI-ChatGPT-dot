@@ -61,10 +61,11 @@ def attach(original_path,atlas_path,cage_path,baked_path,output):
     image,=baked['images'];view=baked['bufferViews'][image['bufferView']]
     png=bdata[view['byteOffset']:view['byteOffset']+view['byteLength']]
     result=sample_skin(atlas,data,skin,png)
-    new=copy.deepcopy(atlas);new['asset']['generator']='Formwright experimental textured character skin'
+    new=copy.deepcopy(atlas);rigged=bool(atlas.get('skins'))
+    new['asset']['generator']='Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin'
     new_skin=new['meshes'][0]['primitives'][0]
     removed=new_skin['attributes'].pop('COLOR_0')
-    # The static character has no other accessor references. Remove just the
+    # Remove just the
     # old skin color accessor and compact views without touching other bytes.
     new['accessors']=[];new['bufferViews']=[];binary=bytearray();mapping={}
     for i,meta in enumerate(atlas['accessors']):
@@ -78,6 +79,7 @@ def attach(original_path,atlas_path,cage_path,baked_path,output):
     for primitive in new['meshes'][0]['primitives']:
         primitive['attributes']={name:mapping[i] for name,i in primitive['attributes'].items()}
         primitive['indices']=mapping[primitive['indices']]
+    if rigged:new['skins'][0]['inverseBindMatrices']=mapping[atlas['skins'][0]['inverseBindMatrices']]
     binary.extend(bytes((-len(binary))%4));offset=len(binary);binary.extend(png)
     new['bufferViews'].append({'buffer':0,'byteOffset':offset,'byteLength':len(png)})
     new['images']=[{'bufferView':len(new['bufferViews'])-1,'mimeType':'image/png'}]

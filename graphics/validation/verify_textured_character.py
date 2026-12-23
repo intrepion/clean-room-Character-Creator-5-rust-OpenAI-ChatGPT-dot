@@ -7,7 +7,13 @@ from attach_character_skin import sample_skin
 
 def verify(atlas_path,baked_path,textured_path):
     old,a=load(atlas_path);cage,c=load(baked_path);new,b=load(textured_path)
-    assert new['asset']['generator']=='Formwright experimental textured character skin'
+    rigged=bool(old.get('skins'))
+    assert new['asset']['generator']==('Formwright experimental textured rigged character skin' if rigged else 'Formwright experimental textured character skin')
+    assert bool(new.get('skins'))==rigged
+    if rigged:
+        x,=old['skins'];y,=new['skins']
+        assert {k:v for k,v in x.items() if k!='inverseBindMatrices'}=={k:v for k,v in y.items() if k!='inverseBindMatrices'}
+        assert accessor(old,a,x['inverseBindMatrices'])==accessor(new,b,y['inverseBindMatrices'])
     for k in ('scene','scenes','nodes'):assert old[k]==new[k],k
     x=old['meshes'][0]['primitives'];y=new['meshes'][0]['primitives']
     assert len(x)==len(y)
