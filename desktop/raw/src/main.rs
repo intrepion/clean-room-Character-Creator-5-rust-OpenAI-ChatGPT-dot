@@ -1,6 +1,6 @@
 //! Native viewport with raw-wgpu character editor overlay.
 use formwright_desktop::{
-    Action, Session,
+    Action, Session, ViewAngle,
     panel::{self, Command as PanelCommand, Layout},
 };
 use formwright_engine::{Appearance, Joint, Morph};
@@ -31,6 +31,7 @@ struct PanelKey {
     character: formwright_engine::Character,
     comparing: bool,
     inspection: formwright_render::Inspection,
+    angle: Option<ViewAngle>,
     orthographic: bool,
     selected: Morph,
     pose_page: usize,
@@ -126,6 +127,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && k.dirty == dirty
                 && k.comparing == view.session.is_comparing()
                 && k.inspection == view.session.inspection()
+                && k.angle == view.session.view_angle()
                 && k.orthographic == view.session.orthographic()
                 && k.status == view.status
         }) {
@@ -160,6 +162,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 dirty,
                 comparing: view.session.is_comparing(),
                 inspection: view.session.inspection(),
+                angle: view.session.view_angle(),
                 orthographic: view.session.orthographic(),
                 status: view.status.into(),
             });
@@ -429,6 +432,7 @@ impl App {
             PanelCommand::FrameHand(left) => self.action(Action::FrameHand(left)),
             PanelCommand::FrameFoot(left) => self.action(Action::FrameFoot(left)),
             PanelCommand::ToggleProjection => self.action(Action::ToggleProjection),
+            PanelCommand::CycleAngle => self.action(Action::CycleAngle),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
         }
     }
@@ -500,6 +504,7 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("u") => Action::FrameFoot(true),
             Key::Character(c) if c.eq_ignore_ascii_case("i") => Action::FrameFoot(false),
             Key::Character(c) if c.eq_ignore_ascii_case("o") => Action::ToggleProjection,
+            Key::Character(c) if c.eq_ignore_ascii_case("v") => Action::CycleAngle,
             Key::Character(c) if c.eq_ignore_ascii_case("t") => Action::Cycle(Appearance::TopColor),
             Key::Character(c) if c.eq_ignore_ascii_case("l") => {
                 Action::Cycle(Appearance::BottomColor)

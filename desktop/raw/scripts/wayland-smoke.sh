@@ -165,6 +165,13 @@ grim "$d/reload-restored.png"
 cmp "$d/test.formwright" "$d/reload-original.formwright"
 if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
 grim "$d/orthographic.png"
+for angle in left back right front; do
+    if [[ "$panel_mode" == panel ]]; then click 110 750; else key v; fi
+    grim "$d/angle-$angle.png"
+done
+key Up
+if [[ "$panel_mode" == panel ]]; then click 110 750; else key v; fi
+grim "$d/angle-free-reset.png"
 if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
 grim "$d/perspective-return.png"
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
@@ -619,6 +626,14 @@ ortho=Image.open(d/'orthographic.png').convert('RGB').crop((0,0,900,h))
 perspective=Image.open(d/'perspective-return.png').convert('RGB').crop((0,0,900,h))
 assert ortho.tobytes()!=frame['front'].tobytes()
 assert perspective.tobytes()==frame['front'].tobytes()
+angles={name:Image.open(d/('angle-'+name+'.png')).convert('RGB') for name in ('left','back','right','front','free-reset')}
+view_pixels=lambda im:im.crop((0,0,900,h)).tobytes()
+assert len({view_pixels(angles[name]) for name in ('left','back','right','front')})==4
+assert view_pixels(angles['front'])==view_pixels(angles['free-reset'])==ortho.tobytes()
+# Expect the cached panel's angle label to follow the camera as well.
+angle_label=lambda im:im.crop((w-175,h-24,w-99,h-2)).tobytes()
+assert len({angle_label(angles[name]) for name in ('left','back','right','front')})==4
+assert angle_label(angles['front'])==angle_label(angles['free-reset'])
 # The GPU overlay is cached separately: the toggle must visibly change
 # its status label, not merely render the correct scene behind it.
 # Exclude the separate save/reload status line below the projection button.

@@ -469,3 +469,31 @@ fn dirty_reference_and_long_status_fit_fixed_overlay_budget() {
         }
     }
 }
+
+#[test]
+fn exact_view_control_is_visible_and_changes_with_free_orbit() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    assert_eq!(
+        layout.command(layout.point(110., 750.)),
+        Some(Command::CycleAngle)
+    );
+    let mut vertices = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    let front = vertices.clone();
+    for _ in 0..3 {
+        let prior = vertices.clone();
+        s.apply(Action::CycleAngle);
+        build(layout, &s, Morph::Height, "READY", &mut vertices);
+        assert_ne!(vertices, prior);
+        assert_ne!(vertices, front);
+    }
+    s.apply(Action::Orbit(0.2, 0.));
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_ne!(vertices, front);
+    s.apply(Action::CycleAngle);
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_eq!(vertices, front);
+    assert!(vertices.len() <= 160_000);
+}

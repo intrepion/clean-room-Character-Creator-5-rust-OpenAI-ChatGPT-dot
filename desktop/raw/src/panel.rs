@@ -1,6 +1,6 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
-use crate::Session;
+use crate::{Session, ViewAngle};
 use formwright_engine::{Appearance, Joint, Morph, ProportionPreset, ShapeRegion};
 
 const W: f32 = 224.;
@@ -89,6 +89,7 @@ pub enum Command {
     FrameHand(bool),
     FrameFoot(bool),
     ToggleProjection,
+    CycleAngle,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -130,8 +131,9 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
     f(Rect::new(146., 706., 70., 16.), Command::ToggleProjection);
-    f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
-    f(Rect::new(114., 742., 102., 16.), Command::ToggleComparison);
+    f(Rect::new(8., 742., 64., 16.), Command::MarkReference);
+    f(Rect::new(76., 742., 64., 16.), Command::CycleAngle);
+    f(Rect::new(144., 742., 72., 16.), Command::ToggleComparison);
     for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
         f(
             Rect::new(8. + 53. * i as f32, 36., 49., 16.),
@@ -599,18 +601,32 @@ pub fn build(
                     TEXT,
                     7,
                 ),
-                Command::MarkReference => c.text(r.x + 3., r.y + 4., "SET REF / F8", 1., TEXT, 15),
+                Command::MarkReference => c.text(r.x + 3., r.y + 4., "REF/F8", 1., TEXT, 10),
                 Command::ToggleComparison => c.text(
                     r.x + 3.,
                     r.y + 4.,
                     if session.is_comparing() {
-                        "CURRENT / F9"
+                        "CURRENT/F9"
                     } else {
-                        "COMPARE / F9"
+                        "COMPARE/F9"
                     },
                     1.,
                     TEXT,
                     15,
+                ),
+                Command::CycleAngle => c.text(
+                    r.x + 3.,
+                    r.y + 4.,
+                    match session.view_angle() {
+                        Some(ViewAngle::Front) => "FRONT/V",
+                        Some(ViewAngle::Left) => "LEFT/V",
+                        Some(ViewAngle::Back) => "BACK/V",
+                        Some(ViewAngle::Right) => "RIGHT/V",
+                        None => "ORBIT/V",
+                    },
+                    1.,
+                    TEXT,
+                    10,
                 ),
                 Command::Undo => c.button_text(r, "UNDO / Z"),
                 Command::Redo => c.button_text(r, "REDO / Y"),

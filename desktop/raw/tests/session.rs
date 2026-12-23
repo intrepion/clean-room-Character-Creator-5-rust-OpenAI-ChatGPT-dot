@@ -504,3 +504,39 @@ fn recovery_copy_has_a_bounded_collision_search() {
         );
     }
 }
+
+#[test]
+fn exact_camera_views_cycle_without_model_changes() {
+    use formwright_desktop::ViewAngle;
+    let mut s = Session::new();
+    let initial = s.character().encode();
+    s.apply(Action::FrameFace(true));
+    s.apply(Action::ToggleProjection);
+    s.apply(Action::Zoom(-0.25));
+    let front = s.camera();
+    assert_eq!(s.view_angle(), Some(ViewAngle::Front));
+    for (angle, yaw) in [
+        (ViewAngle::Left, std::f32::consts::FRAC_PI_2),
+        (ViewAngle::Back, std::f32::consts::PI),
+        (ViewAngle::Right, 3. * std::f32::consts::FRAC_PI_2),
+        (ViewAngle::Front, 0.),
+    ] {
+        let change = s.apply(Action::CycleAngle);
+        assert!(change.redraw && !change.geometry);
+        assert_eq!(s.view_angle(), Some(angle));
+        assert_eq!(s.camera().yaw, yaw);
+        assert_eq!(s.camera().pitch, 0.);
+        assert_eq!(s.camera().distance, front.distance);
+        assert_eq!(s.camera().target_y, front.target_y);
+        assert!(s.orthographic());
+    }
+    s.apply(Action::Orbit(0.15, 0.2));
+    assert_eq!(s.view_angle(), None);
+    s.apply(Action::CycleAngle);
+    assert_eq!(s.camera(), front);
+    assert!(!s.dirty() && !s.apply(Action::Undo).geometry);
+    assert_eq!(s.character().encode(), initial);
+    s.apply(Action::CycleAngle);
+    s.apply(Action::FrameFace(false));
+    assert_eq!(s.view_angle(), Some(ViewAngle::Front));
+}
