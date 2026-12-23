@@ -59,6 +59,16 @@ fn join_torso(mesh: &mut Mesh, lower: u32, upper: u32, row: usize) {
         mesh.indices.extend([a, b, c, b, d, c]);
     }
 }
+// Medial longitudinal arch with lower heel and forefoot support pads.
+// Positions are in the neutral foot atlas; the final height morph and
+// leg-length transform apply consistently to the entire connected mesh.
+fn plantar_height(x: f32, z: f32, sign: f32, hip: f32, mass: f32) -> f32 {
+    let medial = ((0.102 * hip - sign * x) / (0.043 * mass * hip)).clamp(-1., 1.);
+    let arch = 0.030 * g(z, 0.045, 0.043) * (0.12 + 0.88 * (0.5 + 0.5 * medial).powi(2));
+    let heel_pad = 0.006 * g(z, -0.032, 0.029);
+    let forefoot_pad = 0.006 * g(z, 0.110, 0.026);
+    0.015 + arch - heel_pad - forefoot_pad
+}
 fn leg(
     mesh: &mut Mesh,
     boundary: &[u32],
@@ -120,11 +130,20 @@ fn leg(
                 };
                 (rx * mass * hip * c, cz + rz * mass * s + relief)
             };
-            let y = if row == 11 && front <= 21 { 0.043 } else { y };
+            let x = sign * cx * hip + dx;
+            let nominal_y = if row == 11 && front <= 21 { 0.043 } else { y };
+            let y = if row == 12 && front > 21 {
+                // Keep the forefoot/toe socket edge exact while the
+                // medial waist rises and the heel rounds toward the floor.
+                let blend = ((0.139 - z) / 0.035).clamp(0., 1.);
+                y + blend * (plantar_height(x, z, sign, hip, mass) - y)
+            } else {
+                nominal_y
+            };
             next.push(push(
                 mesh,
-                [sign * cx * hip + dx, y * height, z],
-                [j as f32 / count as f32, y / 1.8],
+                [x, y * height, z],
+                [j as f32 / count as f32, nominal_y / 1.8],
             ));
         }
         if row == 12 {
@@ -184,14 +203,35 @@ fn leg(
         }
         prev = next;
     }
+    // An inner plantar ring samples the arch and pads rather than
+    // stretching every perimeter vertex straight to a single flat fan.
+    // All original toe sockets and distal nail anchors remain exact.
+    let center_x = sign * LEG[LEG.len() - 1][1] * hip;
+    let center_z = 0.045;
+    let mut inner = Vec::with_capacity(count);
+    for (j, &id) in prev.iter().enumerate() {
+        let p = mesh.positions[id as usize];
+        let x = center_x + (p[0] - center_x) * 0.55;
+        let z = center_z + (p[2] - center_z) * 0.55;
+        inner.push(push(
+            mesh,
+            [x, plantar_height(x, z, sign, hip, mass) * height, z],
+            [j as f32 / count as f32, 0.004],
+        ));
+    }
+    join(mesh, &prev, &inner);
     let cap = push(
         mesh,
-        [sign * LEG[LEG.len() - 1][1] * hip, 0.015 * height, 0.045],
+        [
+            center_x,
+            plantar_height(center_x, center_z, sign, hip, mass) * height,
+            center_z,
+        ],
         [0.5, 0.0],
     );
-    for j in 0..prev.len() {
+    for j in 0..inner.len() {
         mesh.indices
-            .extend([cap, prev[j], prev[(j + 1) % prev.len()]]);
+            .extend([cap, inner[j], inner[(j + 1) % inner.len()]]);
     }
 }
 fn recalculate_normals(mesh: &mut Mesh, seams: &[(usize, usize)]) {
