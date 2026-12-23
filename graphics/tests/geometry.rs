@@ -235,3 +235,22 @@ fn body_fullness_changes_lower_cheek_not_bony_ridge_or_atlas() {
         assert!(dz(42) > 3. * dz(48), "upper cheek change {}", dz(48));
     }
 }
+
+#[test]
+fn lower_jaw_has_a_distinct_bilateral_angle_and_taper_under_it() {
+    let mesh = bust(&Character::default());
+    for sign in [-1isize, 1] {
+        // Lateral/posterior jaw, not the midline chin. The angle projects
+        // from the underlying profile toward both sides under the ears.
+        let x = |r: usize| sign as f32 * mesh.positions[r * 97 + (48 + sign * 24) as usize][0];
+        let angle = x(33) - (x(30) + x(36)) * 0.5;
+        assert!(
+            angle > 0.003,
+            "mandibular angle {angle}; profile {} {} {}",
+            x(30),
+            x(33),
+            x(36)
+        );
+        assert!(x(33) > x(29) + 0.008, "underjaw must taper into neck");
+    }
+}
