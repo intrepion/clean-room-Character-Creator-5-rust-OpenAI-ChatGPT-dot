@@ -1128,3 +1128,65 @@ fn thigh_girth_is_independent_and_roundtrips_after_legacy_pose() {
     e.apply(Command::SetMorph(field, 0)).unwrap();
     assert_eq!(e.character().encode(), prior);
 }
+
+#[test]
+fn face_presets_edit_only_structural_face_fields_as_one_undo_step() {
+    use formwright_engine::{FacePreset, Joint, ShapeRegion};
+    let mut editor = Editor::default();
+    for field in Morph::ALL {
+        // Nonzero starting values exercise selective preservation and reset.
+        assert!(editor.apply(Command::SetMorph(field, 100)).unwrap());
+    }
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Skin, 3))
+            .unwrap()
+    );
+    assert!(
+        editor
+            .apply(Command::SetJoint(Joint::LeftElbowBend, 400))
+            .unwrap()
+    );
+    let before = editor.character().clone();
+    for preset in FacePreset::ALL {
+        assert!(editor.apply_face_preset(preset));
+        let after = editor.character().clone();
+        for field in Morph::ALL {
+            if field.region() == ShapeRegion::Body
+                || matches!(field, Morph::Smile | Morph::JawOpening | Morph::LidClosure)
+            {
+                assert_eq!(before.morph(field), after.morph(field), "{field:?}");
+            }
+        }
+        for kind in Appearance::ALL {
+            assert_eq!(before.appearance(kind), after.appearance(kind));
+        }
+        for joint in Joint::ALL {
+            assert_eq!(before.joint(joint), after.joint(joint));
+        }
+        assert!(!editor.apply_face_preset(preset));
+        assert!(editor.undo());
+        assert_eq!(editor.character(), &before);
+        assert!(editor.redo());
+        assert_eq!(editor.character(), &after);
+        assert_eq!(Character::decode(&after.encode()).unwrap(), after);
+        assert!(editor.undo());
+    }
+    // Applying current neutral face must not destroy an available redo.
+    let mut neutral = Editor::default();
+    assert!(neutral.apply_face_preset(FacePreset::Angular));
+    assert!(neutral.undo());
+    assert!(!neutral.apply_face_preset(FacePreset::Neutral));
+    assert!(neutral.redo());
+    assert!(neutral.mark_reference());
+    assert!(
+        neutral
+            .apply(Command::SetMorph(Morph::Height, 100))
+            .unwrap()
+    );
+    assert!(neutral.toggle_comparison());
+    assert!(!neutral.apply_face_preset(FacePreset::Angular));
+    assert!(neutral.is_comparing());
+    assert!(neutral.apply_face_preset(FacePreset::Soft));
+    assert!(!neutral.is_comparing());
+}

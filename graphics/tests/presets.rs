@@ -42,3 +42,61 @@ fn every_starting_shape_has_distinct_valid_scene_for_each_outfit() {
     assert!(dimensions[3].0 < dimensions[0].0 - 0.03);
     assert!(dimensions[2].1 > dimensions[0].1 + 0.01);
 }
+
+#[test]
+fn distinct_face_presets_keep_rest_cage_topology_and_export() {
+    use formwright_engine::FacePreset;
+    use formwright_geometry::{character_glb, rigged_character_glb, standing_body};
+    let default = standing_body(&formwright_engine::Character::default());
+    let mut cages = Vec::new();
+    for preset in FacePreset::ALL {
+        let mut editor = formwright_engine::Editor::default();
+        editor.apply_face_preset(preset);
+        let character = editor.character();
+        let cage = standing_body(character);
+        assert_eq!(cage.indices, default.indices);
+        assert_eq!(cage.uvs, default.uvs);
+        assert!(cage.positions.iter().flatten().all(|v| v.is_finite()));
+        assert!(cages.iter().all(|prior| prior != &cage.positions));
+        cages.push(cage.positions);
+        assert!(character_glb(character).is_some());
+        assert!(rigged_character_glb(character).is_some());
+    }
+}
+
+#[test]
+fn face_presets_attach_hair_and_outfits_under_compound_edits() {
+    use formwright_engine::{Appearance, Command, Editor, FacePreset, Joint, Morph};
+    use formwright_geometry::character_scene;
+    for preset in FacePreset::ALL {
+        for hair in 0..Appearance::Hair.count() {
+            for outfit in 0..Appearance::Outfit.count() {
+                let mut editor = Editor::default();
+                for command in [
+                    Command::SetMorph(Morph::Height, 600),
+                    Command::SetMorph(Morph::ChestDepth, -450),
+                    Command::SetMorph(Morph::JawOpening, 350),
+                    Command::SetMorph(Morph::LidClosure, 250),
+                    Command::SetJoint(Joint::HeadYaw, 200),
+                    Command::SetJoint(Joint::LeftElbowBend, 400),
+                    Command::SetAppearance(Appearance::Hair, hair),
+                    Command::SetAppearance(Appearance::Outfit, outfit),
+                ] {
+                    editor.apply(command).unwrap();
+                }
+                editor.apply_face_preset(preset);
+                let scene =
+                    character_scene(editor.character()).expect("valid compound face preset");
+                for part in &scene.parts {
+                    assert!(part.mesh.positions.iter().flatten().all(|v| v.is_finite()));
+                    assert!(
+                        part.mesh
+                            .indices
+                            .iter()
+                            .all(|&i| (i as usize) < part.mesh.positions.len())
+                    );
+                }
+            }
+        }
+    }
+}

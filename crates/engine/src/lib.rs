@@ -183,6 +183,39 @@ impl ProportionPreset {
         }
     }
 }
+/// Editable structural face starting points, independent of body and expression.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FacePreset {
+    Neutral,
+    Soft,
+    Angular,
+    Narrow,
+}
+impl FacePreset {
+    pub const ALL: [Self; 4] = [Self::Neutral, Self::Soft, Self::Angular, Self::Narrow];
+    const FIELDS: [Morph; 11] = [
+        Morph::HeadWidth,
+        Morph::JawWidth,
+        Morph::NoseWidth,
+        Morph::EyeSpacing,
+        Morph::BrowHeight,
+        Morph::ChinDepth,
+        Morph::NoseProjection,
+        Morph::MouthWidth,
+        Morph::EarProjection,
+        Morph::EyeOpening,
+        Morph::LipFullness,
+    ];
+    fn values(self) -> [i16; Self::FIELDS.len()] {
+        match self {
+            Self::Neutral => [0; Self::FIELDS.len()],
+            Self::Soft => [350, -350, -150, 250, 100, -300, -250, 250, 0, 150, 450],
+            Self::Angular => [100, 600, 250, -200, -150, 500, 400, 150, -100, -100, -250],
+            Self::Narrow => [-400, -450, -450, -200, 350, 200, 500, -250, 300, 200, -100],
+        }
+    }
+}
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Appearance {
@@ -684,7 +717,17 @@ impl Editor {
     }
     /// Replace only shape parameters as one undoable edit. No-op preserves redo.
     pub fn apply_preset(&mut self, preset: ProportionPreset) -> bool {
-        let morphs = preset.morphs();
+        self.replace_morphs(preset.morphs())
+    }
+    /// Replace structural face parameters only; preserve expression and body.
+    pub fn apply_face_preset(&mut self, preset: FacePreset) -> bool {
+        let mut morphs = self.character.morphs;
+        for (field, value) in FacePreset::FIELDS.into_iter().zip(preset.values()) {
+            morphs[field as usize] = value;
+        }
+        self.replace_morphs(morphs)
+    }
+    fn replace_morphs(&mut self, morphs: [i16; Morph::ALL.len()]) -> bool {
         if self.character.morphs == morphs {
             return false;
         }

@@ -289,6 +289,9 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){
     button.addEventListener('click',()=>{model.preset(Number(button.dataset.preset));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-face-preset]')){
+    button.addEventListener('click',()=>{model.face_preset(Number(button.dataset.facePreset));update();});
+  }
   field('mirror-pose').addEventListener('click',()=>{model.mirror_pose();update();});
   field('reset-pose').addEventListener('click',()=>{model.reset_pose();update();});
   field('mark-reference').addEventListener('click',()=>{model.mark_reference();update('Reference set');});
