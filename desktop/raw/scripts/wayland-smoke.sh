@@ -217,6 +217,22 @@ PY2
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"
 fi
+cp "$d/test.formwright" "$d/ref-original.formwright"
+grim "$d/ref-current.png"
+if [[ "$panel_mode" == panel ]]; then click 40 750; click 206 77; else key F8; key equal; fi
+grim "$d/ref-edited.png"
+if [[ "$panel_mode" == panel ]]; then click 150 750; else key F9; fi
+window | grep 'REFERENCE VIEW'
+grim "$d/ref-preview.png"
+key F5
+python3 - "$d/test.formwright" <<'REF'
+import struct,sys
+assert struct.unpack_from('<h',open(sys.argv[1],'rb').read(),8)==(200,)
+REF
+key z
+key F5
+cmp "$d/ref-original.formwright" "$d/test.formwright"
+grim "$d/ref-undo.png"
 close
 python3 - "$d" <<'PY'
 import sys
@@ -234,6 +250,9 @@ for name, frame in frames.items():
 w,h=frames['outfit'].size
 assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0,0,900,h)).tobytes()
 assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,900,h)).tobytes()
+ref={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('ref-current','ref-edited','ref-preview','ref-undo')}
+assert ref['ref-current']==ref['ref-preview']==ref['ref-undo']
+assert ref['ref-current']!=ref['ref-edited']
 for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','tank'),('outfit','hair'),('hair','posed'),('posed','lower-pose'),('lower-pose','distal-pose'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])
     assert sum(pixel != (0,0,0) for pixel in diff.getdata()) > 1000, (a,b)

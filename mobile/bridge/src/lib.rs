@@ -98,6 +98,23 @@ pub unsafe extern "C" fn fw_preset(model: *mut Model, index: u32) -> i32 {
 
 /// # Safety
 /// Null or a live model, with exclusive access for this call.
+/// Operation 0 marks, 1 toggles, 2 queries comparison. Unknown operations fail.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_reference(model: *mut Model, operation: u32) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    match operation {
+        0 => i32::from(model.0.mark_reference()),
+        1 => i32::from(model.0.toggle_comparison()),
+        2 => i32::from(model.0.is_comparing()),
+        _ => -1,
+    }
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_undo(model: *mut Model) -> i32 {
     // SAFETY: caller guarantees exclusive access.
@@ -145,7 +162,7 @@ pub unsafe extern "C" fn fw_export(model: *const Model, kind: u32) -> *mut Blob 
         0 => Some(c.encode()),
         1 => formwright_geometry::character_glb(c),
         2 => formwright_geometry::rigged_character_glb(c),
-        3 => preview::character_packet(c),
+        3 => preview::character_packet(model.0.display_character()),
         _ => None,
     };
     bytes.map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))

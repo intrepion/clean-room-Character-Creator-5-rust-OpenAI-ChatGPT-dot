@@ -27,6 +27,7 @@ struct PanelView<'a> {
 struct PanelKey {
     size: [u32; 2],
     character: formwright_engine::Character,
+    comparing: bool,
     selected: Morph,
     pose_page: usize,
     dirty: bool,
@@ -115,6 +116,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && k.selected == view.selected
                 && k.pose_page == view.pose_page
                 && k.dirty == dirty
+                && k.comparing == view.session.is_comparing()
                 && k.status == view.status
         }) {
             let layout = Layout::new(view.size)
@@ -142,6 +144,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 selected: view.selected,
                 pose_page: view.pose_page,
                 dirty,
+                comparing: view.session.is_comparing(),
                 status: view.status.into(),
             });
         }
@@ -222,7 +225,7 @@ impl Gpu {
         Ok(gpu)
     }
     fn upload(device: &wgpu::Device, session: &Session) -> Result<Uploaded, String> {
-        let scene = character_scene(session.character()).ok_or("Invalid scene")?;
+        let scene = character_scene(session.display_character()).ok_or("Invalid scene")?;
         let prepared = prepare(&scene).ok_or("Invalid render mesh")?;
         Ok(Uploaded::new(device, &prepared))
     }
@@ -325,7 +328,7 @@ impl App {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
             w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
-                if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
+                if self.session.is_comparing() && self.session.dirty() { "REFERENCE VIEW * " } else if self.session.is_comparing() { "REFERENCE VIEW " } else if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
     }
@@ -344,6 +347,10 @@ impl App {
                 }
             }
             self.status.clear();
+            self.title();
+        }
+        if matches!(action, Action::MarkReference) && change.redraw {
+            self.status = "Reference set".into();
             self.title();
         }
         if change.redraw
@@ -388,6 +395,8 @@ impl App {
             PanelCommand::AdjustJoint(j, n) => self.action(Action::AdjustJoint(j, n)),
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
             PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
+            PanelCommand::MarkReference => self.action(Action::MarkReference),
+            PanelCommand::ToggleComparison => self.action(Action::ToggleComparison),
             PanelCommand::Undo => self.action(Action::Undo),
             PanelCommand::Redo => self.action(Action::Redo),
             PanelCommand::Save => self.key(&Key::Named(NamedKey::F5), ev),
@@ -402,6 +411,8 @@ impl App {
             Key::Named(NamedKey::ArrowRight) => Action::Orbit(0.15, 0.),
             Key::Named(NamedKey::ArrowUp) => Action::Orbit(0., 0.1),
             Key::Named(NamedKey::ArrowDown) => Action::Orbit(0., -0.1),
+            Key::Named(NamedKey::F8) => Action::MarkReference,
+            Key::Named(NamedKey::F9) => Action::ToggleComparison,
             Key::Named(NamedKey::PageUp) => Action::Zoom(-0.25),
             Key::Named(NamedKey::PageDown) => Action::Zoom(0.25),
             Key::Character(c) if matches!(c.as_str(), "=" | "+") => {

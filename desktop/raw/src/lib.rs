@@ -13,6 +13,8 @@ pub enum Action {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    MarkReference,
+    ToggleComparison,
     Undo,
     Redo,
     Orbit(f32, f32),
@@ -45,6 +47,12 @@ impl Session {
     }
     pub fn character(&self) -> &Character {
         self.editor.character()
+    }
+    pub fn display_character(&self) -> &Character {
+        self.editor.display_character()
+    }
+    pub fn is_comparing(&self) -> bool {
+        self.editor.is_comparing()
     }
     pub fn camera(&self) -> Camera {
         self.camera
@@ -82,6 +90,15 @@ impl Session {
                     .expect("bounded palette")
             }
             Action::Preset(preset) => self.editor.apply_preset(preset),
+            Action::MarkReference => {
+                let was_comparing = self.editor.is_comparing();
+                let changed = self.editor.mark_reference();
+                return Change {
+                    redraw: changed,
+                    geometry: was_comparing,
+                };
+            }
+            Action::ToggleComparison => self.editor.toggle_comparison(),
             Action::Undo => self.editor.undo(),
             Action::Redo => self.editor.redo(),
             Action::Orbit(yaw, pitch) => {

@@ -39,6 +39,8 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         {joints.map(([name,min,max],i)=><div class="shape"><label for={`joint-${i}`}>{name}</label><input id={`joint-${i}`} type="range" min={min} max={max} step="50" value="0" data-joint={i}/><output for={`joint-${i}`} id={`pose-value-${i}`}>0°</output></div>)}
       </fieldset>
       <fieldset><legend>Project</legend>
+        <div class="actions"><button type="button" id="mark-reference">Set reference</button><button type="button" id="compare" aria-pressed="false">Compare</button></div>
+        <p id="comparison-state" role="status">Working view</p>
         <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="export-rigged">Export rigged GLB</button><button type="button" id="project">Download project</button></div>
         <label for="import-file" class="import-label">Open a project file</label>
         <input id="import-file" type="file" accept=".formwright,application/octet-stream" />

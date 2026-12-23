@@ -285,3 +285,33 @@ test('proportion presets preserve appearance and pose and undo as one edit',asyn
   await changedFrame(page,()=>page.locator('#redo').click());
   expect((await download(page,'#project')).equals(after)).toBe(true);
 });
+
+test('reference preview preserves working save and export and exact return frame',async({page})=>{
+  await load(page,'./');
+  const canvas=page.locator('#viewport');
+  const before=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#morph-0').press('End'));
+  const edited=await canvas.screenshot();
+  const working=await download(page,'#project');
+  const exportWorking=await download(page,'#export');
+  expect(edited.equals(before)).toBe(false);
+  await changedFrame(page,()=>page.locator('#compare').click());
+  await expect(page.locator('#comparison-state')).toContainText('Reference view');
+  expect((await canvas.screenshot()).equals(before)).toBe(true);
+  expect((await download(page,'#project')).equals(working)).toBe(true);
+  expect((await download(page,'#export')).equals(exportWorking)).toBe(true);
+  await changedFrame(page,()=>page.locator('#compare').click());
+  expect((await canvas.screenshot()).equals(edited)).toBe(true);
+  await changedFrame(page,()=>page.locator('#mark-reference').click());
+  await changedFrame(page,()=>page.locator('#morph-1').press('End'));
+  await changedFrame(page,()=>page.locator('#compare').click());
+  expect((await canvas.screenshot()).equals(edited)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  const saved=await download(page,'#project');
+  expect(saved.equals(working)).toBe(false);
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#comparison-state')).toHaveText('Working view');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

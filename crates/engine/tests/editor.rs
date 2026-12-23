@@ -256,3 +256,50 @@ fn proportion_presets_are_atomic_editable_and_preserve_appearance_and_pose() {
     assert!(!editor.apply_preset(ProportionPreset::Compact));
     assert!(editor.redo());
 }
+
+#[test]
+fn reference_preview_never_changes_working_project_or_undo_history() {
+    let mut editor = Editor::default();
+    let initial = editor.character().clone();
+    assert!(!editor.is_comparing());
+    assert!(!editor.toggle_comparison());
+    assert!(!editor.mark_reference());
+    assert!(editor.apply(Command::SetMorph(Morph::Height, 400)).unwrap());
+    let working = editor.character().clone();
+    assert!(editor.toggle_comparison());
+    assert!(editor.is_comparing());
+    assert_eq!(editor.display_character(), &initial);
+    assert_eq!(editor.character(), &working);
+    assert_eq!(editor.character().encode(), working.encode());
+    assert!(!editor.apply(Command::SetMorph(Morph::Height, 400)).unwrap());
+    assert!(editor.is_comparing());
+    assert_eq!(
+        editor.apply(Command::SetMorph(Morph::Height, 1001)),
+        Err(Error::OutOfRange)
+    );
+    assert!(editor.is_comparing());
+    assert!(editor.toggle_comparison());
+    assert_eq!(editor.display_character(), &working);
+    assert!(editor.mark_reference());
+    assert!(!editor.toggle_comparison());
+    assert!(editor.apply(Command::SetMorph(Morph::Height, 600)).unwrap());
+    let edited = editor.character().clone();
+    assert!(editor.toggle_comparison());
+    assert_eq!(editor.display_character(), &working);
+    assert!(editor.undo());
+    assert!(!editor.is_comparing());
+    assert_eq!(editor.character(), &working);
+    assert!(editor.redo());
+    assert_eq!(editor.character(), &edited);
+    assert!(editor.toggle_comparison());
+    assert!(editor.mark_reference());
+    assert!(!editor.is_comparing());
+    assert_eq!(editor.display_character(), &edited);
+    assert!(editor.undo());
+    assert!(editor.toggle_comparison());
+    assert_eq!(editor.display_character(), &edited);
+    assert!(editor.redo());
+    assert!(!editor.is_comparing());
+    let restored = Editor::new(working.clone());
+    assert_eq!(restored.display_character(), &working);
+}

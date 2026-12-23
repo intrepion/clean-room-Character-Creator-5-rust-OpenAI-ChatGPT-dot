@@ -47,6 +47,9 @@ function update(text?:string){
   field<HTMLSelectElement>('outfit').value=String(model.appearance(3));
   if(dirty())window.addEventListener('beforeunload',preventLoss);
   else window.removeEventListener('beforeunload',preventLoss);
+  const comparing=model.is_comparing();
+  field('compare').setAttribute('aria-pressed',String(comparing));
+  field('comparison-state').textContent=comparing?'Reference view. Controls, saves and exports use your working character.':'Working view';
   message(text??(dirty()?'Unsaved changes':'Project ready'));
   schedule();
 }
@@ -234,6 +237,8 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){
     button.addEventListener('click',()=>{model.preset(Number(button.dataset.preset));update();});
   }
+  field('mark-reference').addEventListener('click',()=>{model.mark_reference();update('Reference set');});
+  field('compare').addEventListener('click',()=>{model.toggle_comparison();update();});
   field('undo').addEventListener('click',()=>{model.undo();update();});
   field('redo').addEventListener('click',()=>{model.redo();update();});
   field('save').addEventListener('click',save);

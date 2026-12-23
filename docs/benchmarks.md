@@ -332,3 +332,21 @@ Three alternating serial uninstrumented release runs from a075a66 against the lo
 | hands / rigged_glb | 5.194 / 5.278 | 5.220 / 5.331 | +0.5% |
 
 [Raw measurements](evidence/shoulder-junction-benchmark/) preserve fixture counts and process data.
+
+## Reference comparison controls
+
+Three serial alternating uninstrumented release runs from e8d2e11 with existing geometry fixtures. The reference is a single session-only Character; this measures unchanged scene and GLB work, not reference button event latency.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.860 / 3.919 | 3.932 / 4.001 | +1.9% |
+| neutral / static_glb | 4.566 / 4.659 | 4.544 / 4.673 | -0.5% |
+| neutral / rigged_glb | 5.202 / 5.282 | 5.190 / 5.278 | -0.2% |
+| common / scene | 4.976 / 5.038 | 4.996 / 5.052 | +0.4% |
+| common / static_glb | 5.729 / 5.819 | 5.693 / 5.790 | -0.6% |
+| common / rigged_glb | 5.257 / 5.335 | 5.186 / 5.289 | -1.4% |
+| hands / scene | 4.969 / 5.026 | 4.959 / 5.023 | -0.2% |
+| hands / static_glb | 5.726 / 5.820 | 5.738 / 5.831 | +0.2% |
+| hands / rigged_glb | 5.244 / 5.378 | 5.251 / 5.337 | +0.1% |
+
+[Raw measurements](evidence/reference-preview-benchmark/) preserve fixture and process data.

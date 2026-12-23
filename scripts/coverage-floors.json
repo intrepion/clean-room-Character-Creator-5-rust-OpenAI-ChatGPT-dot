@@ -1,12 +1,12 @@
 {
   "crates/engine/src/lib.rs": {
     "lines": [
-      226,
-      226
+      252,
+      252
     ],
     "branches": [
-      52,
-      52
+      56,
+      56
     ]
   },
   "crates/headless/src/main.rs": {

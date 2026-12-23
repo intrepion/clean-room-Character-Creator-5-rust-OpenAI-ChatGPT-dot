@@ -12,6 +12,8 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(layout.viewport_width() < size[0]);
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
+        assert_eq!(cmd(40., 750.), Some(Command::MarkReference));
+        assert_eq!(cmd(150., 750.), Some(Command::ToggleComparison));
         for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
             assert_eq!(
                 cmd(30. + 53. * i as f32, 44.),
@@ -165,4 +167,27 @@ fn panel_supports_full_glyphs_and_capped_status() {
         &mut c,
     );
     assert_eq!(a, c);
+}
+
+#[test]
+fn reference_panel_identifies_reference_with_and_without_unsaved_edits() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    s.apply(Action::Adjust(Morph::Height, 300));
+    let layout = Layout::new([1280, 900]).unwrap();
+    let mut working = Vec::new();
+    let mut compared = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut working);
+    s.apply(Action::ToggleComparison);
+    build(layout, &s, Morph::Height, "READY", &mut compared);
+    assert_ne!(working, compared);
+    let path = std::env::temp_dir().join(format!(
+        "formwright-reference-panel-{}.formwright",
+        std::process::id()
+    ));
+    s.save(&path).unwrap();
+    let mut clean = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut clean);
+    assert_ne!(compared, clean);
+    std::fs::remove_file(path).unwrap();
 }
