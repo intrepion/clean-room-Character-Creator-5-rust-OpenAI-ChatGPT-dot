@@ -138,6 +138,24 @@ key F12
 window | grep 'Height: 300' | grep 'Unsaved changes: save or undo before reloading'
 cmp "$d/test.formwright" "$d/reload-external.formwright"
 grim "$d/reload-blocked.png"
+# Recovery must preserve the competing saved file and the active edit.
+printf 'existing recovery' >"$d/test.recovery-1.formwright"
+key F4
+window | grep 'Height: 300' | grep 'Recovery saved: .*test.recovery-2.formwright'
+cmp "$d/test.formwright" "$d/reload-external.formwright"
+python3 - "$d" <<'RECOVERY'
+from pathlib import Path
+import sys,struct
+d=Path(sys.argv[1])
+assert (d/'test.recovery-1.formwright').read_bytes()==b'existing recovery'
+b=(d/'test.recovery-2.formwright').read_bytes()
+assert len(b)==44 and b[:8]==b'FWRIGHT1' and struct.unpack_from('<h',b,8)==(300,)
+h=0xcbf29ce484222325
+for n in b[:-8]:
+    h=((h^n)*0x100000001b3)&0xffffffffffffffff
+assert b[-8:]==h.to_bytes(8,'little')
+RECOVERY
+grim "$d/recovery-copy.png"
 key z
 window | grep 'Height: 200'
 cp "$d/reload-original.formwright" "$d/test.formwright"
@@ -637,6 +655,8 @@ reload_blocked=Image.open(d/'reload-blocked.png').convert('RGB').crop((0,0,900,h
 reload_restored=Image.open(d/'reload-restored.png').convert('RGB').crop((0,0,900,h))
 assert reload_external.tobytes()!=frame['front'].tobytes()
 assert reload_blocked.tobytes()!=reload_external.tobytes()
+recovery=Image.open(d/'recovery-copy.png').convert('RGB').crop((0,0,900,h))
+assert recovery.tobytes()==reload_blocked.tobytes()
 assert reload_restored.tobytes()==frame['front'].tobytes()
 
 
