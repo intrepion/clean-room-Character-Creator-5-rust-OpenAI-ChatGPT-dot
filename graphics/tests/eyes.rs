@@ -1671,3 +1671,37 @@ fn blink_moves_upper_lid_farther_and_closed_lids_cover_turned_eyes() {
         }
     }
 }
+
+#[test]
+fn almond_aperture_has_opposed_upper_and_lower_arc_bias() {
+    for amount in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetMorph(Morph::EyeOpening, amount))
+            .unwrap();
+        editor
+            .apply(Command::SetMorph(Morph::EyeSpacing, amount))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let lids = &part(&scene.parts, "Eyelid skin").mesh.positions;
+        for eye in lids.chunks_exact(lids.len() / 2) {
+            // Subtract the original tilted canthus line before comparing the
+            // two halves of each arc.
+            let y = |i: usize| {
+                let t = (eye[i][0] - eye[24][0]) / (eye[0][0] - eye[24][0]);
+                eye[i][1] - (eye[24][1] + t * (eye[0][1] - eye[24][1]))
+            };
+            let (upper_medial, upper_lateral, lower_medial, lower_lateral) = if eye[0][0] > 0. {
+                (16, 8, 32, 40)
+            } else {
+                (8, 16, 40, 32)
+            };
+            let upper_bias = y(upper_medial) - y(upper_lateral);
+            let lower_bias = y(lower_medial) - y(lower_lateral);
+            eprintln!(
+                "opening={amount}, upper medial {upper_bias:.6}, lower lateral {lower_bias:.6}"
+            );
+            assert!(upper_bias > 0.0006 && lower_bias > 0.0005);
+        }
+    }
+}

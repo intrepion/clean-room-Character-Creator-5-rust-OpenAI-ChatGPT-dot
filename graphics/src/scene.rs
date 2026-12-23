@@ -314,8 +314,12 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32, closure: f32
             let (s, c) = angle(j);
             let inner_x = 0.0122 * c;
             let vertical = if s >= 0. { 0.0055 } else { 0.0049 };
-            let inner_y =
-                vertical * opening * s * (0.75 + 0.25 * s.abs()) + center[0].signum() * 0.0008 * c;
+            // The upper arc is fuller toward the medial canthus; the
+            // lower arc is fuller laterally. Mirrored relative to the
+            // centerline, independent of spacing and the existing tilt.
+            let arc = 1. - 0.22 * center[0].signum() * c * s.signum();
+            let inner_y = vertical * opening * s * (0.75 + 0.25 * s.abs()) * arc
+                + center[0].signum() * 0.0008 * c;
             let dx = inner_x + (0.017 * c - inner_x) * t;
             let mut dy = inner_y + (0.011 * s - inner_y) * t;
             // Both lids meet on a slightly lowered, sloped seam. The upper
