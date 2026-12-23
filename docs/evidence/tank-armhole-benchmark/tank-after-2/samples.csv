@@ -1,0 +1,4 @@
+fixture,operation,samples,median_ns,p95_ns
+tank,scene,120,3831570,3899903
+tank,static_glb,120,4460032,4542825
+tank,rigged_glb,120,5056870,5194996

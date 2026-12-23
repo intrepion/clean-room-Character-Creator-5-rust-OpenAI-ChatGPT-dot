@@ -180,3 +180,80 @@ fn subdivided_skin_has_no_open_edges_below_eye_apertures() {
         );
     }
 }
+
+#[test]
+fn tank_has_two_open_armholes_instead_of_outer_shoulder_flaps() {
+    let mut e = Editor::default();
+    e.apply(Command::SetAppearance(Appearance::Outfit, 2))
+        .unwrap();
+    let scene = character_scene(e.character()).unwrap();
+    let top = &part(&scene.parts, "Fitted top").mesh;
+    // Weld exact coincident seam vertices, then identify four separate
+    // openings (two armholes, neck, hem). A merged neck/armhole would
+    // remove the actual shoulder strap even if the silhouette looked slim.
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut vertices = BTreeMap::new();
+    let ids: Vec<_> = top
+        .positions
+        .iter()
+        .map(|p| {
+            let next = vertices.len();
+            *vertices.entry(p.map(f32::to_bits)).or_insert(next)
+        })
+        .collect();
+    let mut edges = BTreeMap::<(usize, usize), usize>::new();
+    for triangle in top.indices.as_chunks::<3>().0 {
+        for j in 0..3 {
+            let a = ids[triangle[j] as usize];
+            let b = ids[triangle[(j + 1) % 3] as usize];
+            *edges.entry((a.min(b), a.max(b))).or_default() += 1;
+        }
+    }
+    let mut border = BTreeMap::<usize, Vec<usize>>::new();
+    for ((a, b), n) in edges {
+        if n == 1 {
+            border.entry(a).or_default().push(b);
+            border.entry(b).or_default().push(a);
+        }
+    }
+    let mut remaining: BTreeSet<_> = border.keys().copied().collect();
+    let mut openings = 0;
+    while let Some(v) = remaining.pop_first() {
+        openings += 1;
+        let mut stack = vec![v];
+        while let Some(a) = stack.pop() {
+            for &b in &border[&a] {
+                if remaining.remove(&b) {
+                    stack.push(b);
+                }
+            }
+        }
+    }
+    assert_eq!(openings, 4, "shoulder straps must join front and back");
+    let outermost = top
+        .positions
+        .iter()
+        .filter(|p| p[1] > 1.22 && p[1] < 1.36)
+        .map(|p| p[0].abs())
+        .fold(0_f32, f32::max);
+    assert!(outermost < 0.17, "fabric protrudes onto arm: {outermost}");
+    for sign in [-1., 1.] {
+        assert!(
+            top.positions
+                .iter()
+                .any(|p| p[0] * sign > 0.10 && p[1] > 1.39),
+            "missing shoulder strap"
+        );
+        assert!(
+            top.positions
+                .iter()
+                .any(|p| p[0] * sign > 0.12 && p[1] > 1.18 && p[1] < 1.24),
+            "missing side of torso"
+        );
+    }
+    assert!(
+        top.positions
+            .iter()
+            .any(|p| p[0].abs() < 0.03 && p[1] > 1.2 && p[2] > 0.09)
+    );
+}

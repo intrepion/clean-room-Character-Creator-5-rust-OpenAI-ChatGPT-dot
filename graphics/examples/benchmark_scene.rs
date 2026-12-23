@@ -80,11 +80,20 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--tank"] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetAppearance(Appearance::Outfit, 2))
+            .unwrap();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        run("tank", editor.character());
+        return;
+    }
     let common_only = match args.as_slice() {
         [] => false,
         [flag] if flag == "--common" => true,
         _ => {
-            eprintln!("usage: benchmark_scene [--common]");
+            eprintln!("usage: benchmark_scene [--common|--tank]");
             std::process::exit(2);
         }
     };

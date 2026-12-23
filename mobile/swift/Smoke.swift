@@ -95,6 +95,17 @@ import Foundation
         precondition(preset.export(0)==after)
         try after.write(to:dir.appendingPathComponent("swift-preset.formwright"))
         try preset.export(1)!.write(to:dir.appendingPathComponent("swift-preset.glb"))
+        let tank=NativeModel()
+        let tankBefore=tank.export(0)!
+        precondition(tank.set(1,3,2)==1)
+        let tankAfter=tank.export(0)!
+        precondition(tank.get(1,3)==2)
+        try tankAfter.write(to:dir.appendingPathComponent("swift-tank.formwright"))
+        try tank.export(1)!.write(to:dir.appendingPathComponent("swift-tank.glb"))
+        try tank.export(2)!.write(to:dir.appendingPathComponent("swift-tank-rigged.glb"))
+        try tank.preview()!.data.write(to:dir.appendingPathComponent("swift-tank.preview"))
+        precondition(tank.undo()==1 && tank.export(0)==tankBefore)
+        precondition(tank.redo()==1 && tank.export(0)==tankAfter)
         print("Swift native host smoke passed")
     }
 }

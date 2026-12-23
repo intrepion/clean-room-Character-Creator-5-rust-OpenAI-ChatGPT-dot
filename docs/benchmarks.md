@@ -290,3 +290,24 @@ Three serial alternating uninstrumented release runs from 6240093 against the or
 | hands / rigged_glb | 5.053 / 5.144 | 5.025 / 5.107 | -0.6% |
 
 [Raw measurements](evidence/arm-relief-benchmark/) preserve fixture and process data.
+
+## Fitted tank armholes
+
+Three alternating serial uninstrumented release runs from 39661cb against the final armhole cut, using identical benchmark harness source (new --tank flag) for both builds. The tank uses the neutral shape and outfit 2; the previous common/hand workloads remain unchanged.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| tank / scene | 3.792 / 3.872 | 3.807 / 3.881 | +0.4% |
+| tank / static_glb | 4.376 / 4.463 | 4.460 / 4.543 | +1.9% |
+| tank / rigged_glb | 5.005 / 5.077 | 5.057 / 5.195 | +1.0% |
+| neutral / scene | 3.821 / 3.871 | 3.808 / 3.888 | -0.3% |
+| neutral / static_glb | 4.431 / 4.516 | 4.450 / 4.546 | +0.4% |
+| neutral / rigged_glb | 5.086 / 5.227 | 5.133 / 5.218 | +0.9% |
+| common / scene | 4.837 / 4.891 | 4.840 / 4.914 | +0.1% |
+| common / static_glb | 5.588 / 5.646 | 5.639 / 5.709 | +0.9% |
+| common / rigged_glb | 5.106 / 5.211 | 5.179 / 5.244 | +1.4% |
+| hands / scene | 4.839 / 4.901 | 4.876 / 4.931 | +0.8% |
+| hands / static_glb | 5.597 / 5.676 | 5.643 / 5.725 | +0.8% |
+| hands / rigged_glb | 5.037 / 5.186 | 5.124 / 5.243 | +1.7% |
+
+[Raw measurements](evidence/tank-armhole-benchmark/) preserve exact fixture fingerprints, counts and process data.
