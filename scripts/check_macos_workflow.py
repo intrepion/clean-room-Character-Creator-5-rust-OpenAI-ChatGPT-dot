@@ -27,7 +27,8 @@ def check(workflows=WORKFLOWS):
     assert mac.count('runs-on: macos-latest') == 1
     assert 'test "$(uname -s)" = Darwin' in mac
     assert 'test "$(uname -m)" = arm64' in mac
-    assert 'CARGO_TARGET_DIR: ${{ runner.temp }}/formwright-mac-target' in mac
+    assert "printf 'CARGO_TARGET_DIR=%s/formwright-mac-target\\n' \"$RUNNER_TEMP\" >> \"$GITHUB_ENV\"" in mac
+    assert '${{ runner.' not in mac
     assert mac.count('test "$CARGO_TARGET_DIR" = "$RUNNER_TEMP/formwright-mac-target"') == 2
     assert mac.count('cargo clean --target-dir "$CARGO_TARGET_DIR"') == 2
     assert all(word not in mac for word in ('continue-on-error:', 'if:', 'paths:', 'paths-ignore:'))

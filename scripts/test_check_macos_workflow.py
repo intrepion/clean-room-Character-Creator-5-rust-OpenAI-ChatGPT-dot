@@ -43,6 +43,9 @@ class MacWorkflowTests(unittest.TestCase):
         self.mutate('geometry', 'os: [ubuntu-latest, windows-latest]',
                     'os: [ubuntu-latest, macos-latest, windows-latest]')
 
+    def test_missing_runner_temp_setup_fails(self):
+        self.mutate('macos', '>> "$GITHUB_ENV"', '> /dev/null')
+
     def test_unscoped_cleanup_fails(self):
         self.mutate('macos', 'test "$CARGO_TARGET_DIR" = "$RUNNER_TEMP/formwright-mac-target"',
                     'test -n "$CARGO_TARGET_DIR"')
