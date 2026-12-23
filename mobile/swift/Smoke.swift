@@ -514,6 +514,14 @@ import Foundation
         precondition(lips.undo()==1 && lips.export(0)==lipsSaved)
         precondition(lips.set(0,16,0)==0)
         precondition(lips.undo()==1 && lips.export(0)==lipsNeutral)
+        let cage = StudioSession()
+        precondition(cage.set(0,5,500)==1)
+        let cageSaved=cage.save(), cageOrdinary=cage.export(1), cageRigged=cage.export(2)
+        precondition(cage.exportCage(UInt32.max)==nil)
+        try cage.exportCage(5)!.write(to:dir.appendingPathComponent("swift-JawWidth.cage.glb"))
+        try cage.exportCage(24)!.write(to:dir.appendingPathComponent("swift-ThighGirth.cage.glb"))
+        precondition(cage.save()==cageSaved && cage.export(1)==cageOrdinary && cage.export(2)==cageRigged)
+        precondition(cage.undo()==1 && cage.get(0,5)==0)
         print("Swift native host smoke passed")
     }
 }

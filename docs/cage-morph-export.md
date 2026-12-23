@@ -82,3 +82,21 @@ with zero validation errors and warnings. Session coverage 246/246
 lines, 20/20 branch outcomes; panel 573/573 lines, 104/104 branches.
 
 ![Native editor with selected Height field and CAGE/X button](evidence/native-shape-cage.png)
+
+
+## Mobile host bridge
+
+The explicit bounded `fw_export_cage` ABI is independent of regular
+export kinds. Swift and Kotlin session adapters expose it; device
+document-picker integration is separate work. Host tests check all 25
+indices, null handles, invalid indices and unchanged ordinary
+exports/undo. On Omarchy, both language host smoke tests produce
+byte-identical jaw and thigh cages. All four pass the Khronos validator
+without errors or warnings. The same browser and native fixtures have
+identical JSON, indices and UVs; maximum position difference is 39.2 nm
+at the base and 14.91 nm in target deltas, with unit-normal differences
+below 2.15e-6 and 5.97e-7, respectively. All previously emitted mobile
+host project, GLB, preview and camera files are unchanged. Authored ABI
+source coverage is 156/156 lines, 36/36 branches; preview 57/57 lines
+and 30/30 branches. No physical iOS/Android application or
+document-provider verification is claimed.

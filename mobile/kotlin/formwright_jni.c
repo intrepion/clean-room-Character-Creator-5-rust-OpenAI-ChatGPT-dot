@@ -79,9 +79,7 @@ JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_load(JNIEnv *env, jobject
     (*env)->ReleaseByteArrayElements(env, bytes, data, JNI_ABORT);
     return result;
 }
-JNIEXPORT jbyteArray JNICALL Java_org_formwright_NativeModel_save(JNIEnv *env, jobject self, jlong handle, jint kind) {
-    (void)self;
-    FwBlob *blob = fw_export(model(handle), (uint32_t)kind);
+static jbyteArray copy_blob(JNIEnv *env, FwBlob *blob) {
     if (!blob) return NULL;
     size_t len = fw_blob_len(blob);
     jbyteArray bytes = len <= INT_MAX ? (*env)->NewByteArray(env, (jsize)len) : NULL;
@@ -90,4 +88,13 @@ JNIEXPORT jbyteArray JNICALL Java_org_formwright_NativeModel_save(JNIEnv *env, j
     }
     fw_blob_free(blob);
     return bytes;
+}
+
+JNIEXPORT jbyteArray JNICALL Java_org_formwright_NativeModel_save(JNIEnv *env, jobject self, jlong handle, jint kind) {
+    (void)self;
+    return copy_blob(env, fw_export(model(handle), (uint32_t)kind));
+}
+JNIEXPORT jbyteArray JNICALL Java_org_formwright_NativeModel_saveCage(JNIEnv *env, jobject self, jlong handle, jint index) {
+    (void)self;
+    return copy_blob(env, fw_export_cage(model(handle), (uint32_t)index));
 }

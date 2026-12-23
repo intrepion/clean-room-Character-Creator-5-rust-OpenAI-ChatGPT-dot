@@ -573,5 +573,16 @@ fun main(args: Array<String>) {
         check(lips.set(0,16,0)==0)
         check(lips.undo()==1 && lips.export(0)!!.contentEquals(neutral))
     }
+    StudioSession().use { cage ->
+        check(cage.set(0,5,500)==1)
+        val saved=cage.save()
+        val ordinary=cage.export(1)!!
+        val rigged=cage.export(2)!!
+        check(cage.exportCage(-1)==null)
+        File(args[0],"kotlin-JawWidth.cage.glb").writeBytes(cage.exportCage(5)!!)
+        File(args[0],"kotlin-ThighGirth.cage.glb").writeBytes(cage.exportCage(24)!!)
+        check(cage.save().contentEquals(saved) && cage.export(1)!!.contentEquals(ordinary) && cage.export(2)!!.contentEquals(rigged))
+        check(cage.undo()==1 && cage.get(0,5)==0)
+    }
     println("Kotlin JVM native host smoke passed")
 }

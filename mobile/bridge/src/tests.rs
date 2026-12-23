@@ -402,3 +402,31 @@ fn lower_body_target_follows_reference_or_current_without_editing() {
         fw_free(model);
     }
 }
+
+#[test]
+fn cage_export_with_selected_index_validates_handles_and_preserves_state() {
+    // SAFETY: one thread owns the live model and every returned blob.
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_set(m, 0, 5, 500), 1);
+        assert_eq!(fw_set(m, 2, 3, 450), 1);
+        let project = bytes(fw_export(m, 0));
+        let ordinary = bytes(fw_export(m, 1));
+        let rigged = bytes(fw_export(m, 2));
+        assert!(fw_export_cage(ptr::null(), 5).is_null());
+        assert!(fw_export_cage(m, u32::MAX).is_null());
+        for (i, field) in Morph::ALL.into_iter().enumerate() {
+            assert_eq!(
+                bytes(fw_export_cage(m, i as u32)),
+                formwright_geometry::body_morph_glb(&Character::decode(&project).unwrap(), field)
+                    .unwrap()
+            );
+        }
+        assert_eq!(bytes(fw_export(m, 0)), project);
+        assert_eq!(bytes(fw_export(m, 1)), ordinary);
+        assert_eq!(bytes(fw_export(m, 2)), rigged);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(fw_get(m, 2, 3), 0);
+        fw_free(m);
+    }
+}

@@ -45,6 +45,8 @@ int32_t fw_redo(FwModel *model);
 int32_t fw_restore(FwModel *model, const uint8_t *bytes, size_t len);
 /* Export kind: 0 project, 1 static GLB, 2 rigged GLB, 3 preview, 5 expression rig. */
 FwBlob *fw_export(const FwModel *model, uint32_t kind);
+/* Selected shape rest cage; NULL for an invalid index or model. */
+FwBlob *fw_export_cage(const FwModel *model, uint32_t index);
 const uint8_t *fw_blob_data(const FwBlob *blob);
 size_t fw_blob_len(const FwBlob *blob);
 void fw_blob_free(FwBlob *blob);
