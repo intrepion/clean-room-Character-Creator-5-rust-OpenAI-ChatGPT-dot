@@ -33,6 +33,37 @@ import Foundation
         bad[11] = 255
         precondition(PreviewPacket(bad) == nil)
         try preview.data.write(to: dir.appendingPathComponent("swift.preview"))
+        let fine = StudioSession()
+        let fineNeutral = fine.save(), neutralRevision = fine.revision
+        precondition(!fine.fineMode && fine.adjust(0,17,1)==1 && fine.get(0,17)==50)
+        let coarse=fine.save(), coarseRevision=fine.revision
+        fine.toggleFine()
+        precondition(fine.fineMode && fine.save()==coarse && fine.revision==coarseRevision)
+        precondition(fine.adjust(0,17,1)==1 && fine.text(0,17)=="51")
+        let shape=fine.save()
+        precondition(fine.adjust(2,0,-1)==1 && fine.text(2,0)=="-0.1°")
+        precondition(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
+        let precise=fine.save()
+        try precise.write(to:dir.appendingPathComponent("swift-fine.formwright"))
+        try fine.export(1)!.write(to:dir.appendingPathComponent("swift-fine.glb"))
+        try fine.export(2)!.write(to:dir.appendingPathComponent("swift-fine-rigged.glb"))
+        try fine.preview.data.write(to:dir.appendingPathComponent("swift-fine.preview"))
+        precondition(fine.undo()==1 && fine.undo()==1 && fine.save()==shape)
+        let unchanged=fine.revision
+        fine.toggleFine()
+        precondition(!fine.fineMode && fine.revision==unchanged && fine.save()==shape)
+        precondition(fine.adjust(99,0,1) == -1 && fine.adjust(0,99,1) == -1 && fine.adjust(0,0,0) == -1)
+        precondition(fine.redo()==1 && fine.redo()==1 && fine.save()==precise)
+        precondition(fine.open(precise) && fine.text(2,0)=="-0.1°" && fine.text(0,17)=="51")
+        precondition(fine.set(0,0,1000)==1)
+        fine.toggleFine()
+        let limit=fine.revision
+        precondition(fine.adjust(0,0,1) == -1 && fine.revision==limit)
+        precondition(fine.open(fineNeutral) && fine.revision>neutralRevision && fine.text(99,0)=="—")
+        fine.toggleFine()
+        precondition(fine.adjust(2,0,1)==1 && fine.text(2,0)=="5.0°")
+        precondition(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
+        precondition(fine.adjust(1,0,-1)==1 && fine.text(1,0)=="0")
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision

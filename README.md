@@ -59,7 +59,7 @@ The WebGPU backend is experimental with a checked startup probe and verified Web
 
 ## Native mobile editing bridge
 
-The [native bridge pilot](docs/mobile-bridge-pilot.md) provides real Swift and Kotlin/JNI host interoperability using the shared editor and GLB exporter. The Android application source and disposable APK recipe are described in the [Android app pilot](docs/android-app-pilot.md); hosted APK compilation and device runtime verification remain outstanding. The [iOS Metal editor pilot](docs/ios-app-pilot.md) includes the native app source and a disposable simulator build/test recipe; its Swift host session and Rust mobile archives are verified, while Apple SDK compilation and simulator rendering are pending.
+[Fine mobile adjustments](docs/mobile-precision.md) preserve exact stored values and render packets. The [native bridge pilot](docs/mobile-bridge-pilot.md) provides real Swift and Kotlin/JNI host interoperability using the shared editor and GLB exporter. The Android application source and disposable APK recipe are described in the [Android app pilot](docs/android-app-pilot.md); hosted APK compilation and device runtime verification remain outstanding. The [iOS Metal editor pilot](docs/ios-app-pilot.md) includes the native app source and a disposable simulator build/test recipe; its Swift host session and Rust mobile archives are verified, while Apple SDK compilation and simulator rendering are pending.
 
 ## Checks
 
