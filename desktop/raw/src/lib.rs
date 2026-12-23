@@ -24,6 +24,7 @@ pub enum Action {
     Zoom(f32),
     FrameFace(bool),
     FrameHand(bool),
+    FrameFoot(bool),
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Change {
@@ -145,6 +146,13 @@ impl Session {
                     Inspection::LeftHand
                 } else {
                     Inspection::RightHand
+                });
+            }
+            Action::FrameFoot(left) => {
+                return self.frame(if left {
+                    Inspection::LeftFoot
+                } else {
+                    Inspection::RightFoot
                 });
             }
             Action::Zoom(delta) => {

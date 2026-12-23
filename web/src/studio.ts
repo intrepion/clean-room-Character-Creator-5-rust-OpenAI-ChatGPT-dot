@@ -295,8 +295,8 @@ async function main(){
   field('import-cancel').addEventListener('click',()=>{cancelImport();update('Import canceled. Existing edits preserved.');});
   field('zoom-in').addEventListener('click',()=>zoom(-.25));
   field('zoom-out').addEventListener('click',()=>zoom(.25));
-  const views=['reset-view','face-view','left-hand-view','right-hand-view'];
-  const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;distance=[3.4,.95,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
+  const views=['reset-view','face-view','left-hand-view','right-hand-view','left-foot-view','right-foot-view'];
+  const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;distance=[3.4,.95,.60,.60,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
   views.slice(1).forEach((id,i)=>field(id).addEventListener('click',()=>frame(i+1)));
   field('reset-view').addEventListener('click',()=>frame(0));
   size();

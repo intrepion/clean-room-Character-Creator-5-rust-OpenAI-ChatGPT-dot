@@ -12,6 +12,8 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(layout.viewport_width() < size[0]);
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
+        assert_eq!(cmd(24., 20.), Some(Command::FrameFoot(true)));
+        assert_eq!(cmd(56., 20.), Some(Command::FrameFoot(false)));
         assert_eq!(cmd(90., 20.), Some(Command::FrameHand(true)));
         assert_eq!(cmd(124., 20.), Some(Command::FrameHand(false)));
         assert_eq!(cmd(160., 20.), Some(Command::FrameFace(false)));
@@ -369,4 +371,25 @@ fn each_hand_view_highlights_only_its_own_header_button() {
     s.apply(Action::FrameFace(false));
     build(layout, &s, Morph::Height, "READY", &mut current);
     assert_eq!(current, body);
+}
+
+#[test]
+fn each_foot_view_highlights_its_own_button() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    let mut vertices = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    let body = vertices.clone();
+    s.apply(Action::FrameFoot(true));
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    let left = vertices.clone();
+    assert_ne!(left, body);
+    s.apply(Action::FrameFoot(false));
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_ne!(vertices, left);
+    assert_ne!(vertices, body);
+    s.apply(Action::FrameFace(false));
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_eq!(vertices, body);
 }

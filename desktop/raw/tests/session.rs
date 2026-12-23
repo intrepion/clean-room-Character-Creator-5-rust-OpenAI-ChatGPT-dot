@@ -320,3 +320,28 @@ fn hand_views_follow_pose_and_reference_without_editing_geometry() {
     s.apply(Action::FrameFace(false));
     assert_eq!(s.camera(), body);
 }
+
+#[test]
+fn foot_views_follow_pose_and_reference_without_editing_character() {
+    use formwright_engine::Joint;
+    let mut s = Session::new();
+    let original = s.character().encode();
+    let body = s.camera();
+    let change = s.apply(Action::FrameFoot(true));
+    assert!(change.redraw && !change.geometry);
+    let left = s.camera();
+    assert!(left.target_x < -0.09 && left.target_y < 0.08);
+    assert!(!s.apply(Action::FrameFoot(true)).redraw);
+    assert!(s.apply(Action::FrameFoot(false)).redraw);
+    assert_eq!(left.target_x, -s.camera().target_x);
+    assert_eq!(s.character().encode(), original);
+    assert!(!s.dirty() && !s.apply(Action::Undo).geometry);
+    s.apply(Action::FrameFoot(true));
+    s.apply(Action::MarkReference);
+    s.apply(Action::AdjustJoint(Joint::LeftHipFlex, 500));
+    assert!((s.camera().target_z - left.target_z).abs() > 0.05);
+    s.apply(Action::ToggleComparison);
+    assert_eq!(s.camera(), left);
+    s.apply(Action::FrameFace(false));
+    assert_eq!(s.camera(), body);
+}

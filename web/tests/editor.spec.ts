@@ -635,3 +635,30 @@ test('shared body and face groups filter controls without editing or rebuilding 
   await page.screenshot({path:info.outputPath('mobile-face-filter.png'),fullPage:false});
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
+
+test('individual foot framing follows pose without changing project or exports',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project'), glb=await download(page,'#export');
+  const front=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#left-foot-view').click());
+  const left=await canvas.screenshot({path:info.outputPath('left-foot.png')});
+  expect(left.equals(front)).toBe(false);
+  await expect(page.locator('#left-foot-view')).toHaveAttribute('aria-pressed','true');
+  await changedFrame(page,()=>page.locator('#right-foot-view').click());
+  const right=await canvas.screenshot({path:info.outputPath('right-foot.png')});
+  expect(right.equals(left)).toBe(false);
+  await expect(page.locator('#left-foot-view')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#right-foot-view')).toHaveAttribute('aria-pressed','true');
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>page.locator('#reset-view').click());
+  expect((await canvas.screenshot()).equals(front)).toBe(true);
+  await changedFrame(page,()=>page.locator('#left-foot-view').click());
+  await changedFrame(page,()=>page.locator('#joint-6').press('End'));
+  const posed=await canvas.screenshot({path:info.outputPath('posed-foot.png')});
+  expect(posed.equals(left)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await canvas.screenshot()).equals(left)).toBe(true);
+});

@@ -154,6 +154,8 @@ fn inspection_presets_follow_character_without_changing_camera_orientation() {
         (Inspection::Face, 0.95),
         (Inspection::LeftHand, 0.60),
         (Inspection::RightHand, 0.60),
+        (Inspection::LeftFoot, 0.60),
+        (Inspection::RightFoot, 0.60),
     ] {
         assert_eq!(view.distance(), distance);
         let aimed = cam.aim(view, &c);

@@ -229,6 +229,8 @@ impl BrowserStudio {
             1 => formwright_render::Inspection::Face,
             2 => formwright_render::Inspection::LeftHand,
             3 => formwright_render::Inspection::RightHand,
+            4 => formwright_render::Inspection::LeftFoot,
+            5 => formwright_render::Inspection::RightFoot,
             _ => return Ok(false),
         };
         let camera = Camera {
