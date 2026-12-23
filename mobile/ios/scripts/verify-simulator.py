@@ -31,6 +31,37 @@ def choose(catalog):
     _,runtime,device=max(options)
     return runtime,device
 
+def boot_ready(phone):
+    # Fresh hosted ARM64 simulators have repeatedly spent the previous
+    # 180-second budget in CoreLocation data migration before app launch.
+    # Wait for the real readiness signal within the unchanged 15-minute
+    # job limit; never proceed to install on a boot timeout.
+    try:
+        sim("boot",phone)
+        sim("bootstatus",phone,"-b",timeout=360)
+    except (subprocess.SubprocessError,OSError):
+        try:
+            devices=json.loads(sim("list","devices","-j",capture=True,timeout=20).stdout)
+            selected=[d for entries in devices["devices"].values() for d in entries if d.get("udid")==phone]
+            print(f"Owned simulator state after boot failure: {selected}",file=sys.stderr)
+        except (subprocess.SubprocessError,OSError,ValueError,KeyError) as diagnostic:
+            print(f"Simulator state unavailable: {diagnostic}",file=sys.stderr)
+        raise
+
+def cleanup_owned(phone):
+    # Always attempt deletion of our own disposable device; a cleanup
+    # exception must not obscure the original boot or pixel failure.
+    failed=sys.exc_info()[0] is not None
+    errors=[]
+    for action,check in [("shutdown",False),("delete",True)]:
+        try:
+            sim(action,phone,check=check)
+        except (subprocess.SubprocessError,OSError) as error:
+            errors.append(error)
+            print(f"Owned simulator {action} failed: {error}",file=sys.stderr)
+    if errors and not failed:
+        raise errors[0]
+
 def verify(app):
     runtime,device=choose(json.loads(sim("list","runtimes","-j",capture=True).stdout))
     with tempfile.TemporaryDirectory(prefix="formwright-ios-smoke-") as folder:
@@ -39,9 +70,9 @@ def verify(app):
         source=Path(__file__).with_name("StudioPixels.swift")
         command("xcrun","swiftc","-parse-as-library","-O",str(source),"-o",str(sampler),timeout=75)
         phone=sim("create","Formwright disposable smoke",device,runtime,capture=True).stdout.strip()
+        print(f"Owned simulator runtime={runtime} device={device} id={phone}",flush=True)
         try:
-            sim("boot",phone)
-            sim("bootstatus",phone,"-b",timeout=180)
+            boot_ready(phone)
             sim("install",phone,str(app),timeout=120)
             sim("launch",phone,"org.formwright.studio",timeout=90)
             for _ in range(8):
@@ -56,8 +87,7 @@ def verify(app):
                     return
             raise RuntimeError("No valid rendered character frame from exact test app")
         finally:
-            sim("shutdown",phone,check=False)
-            sim("delete",phone)
+            cleanup_owned(phone)
 
 if __name__=="__main__":
     if sys.platform!="darwin" or len(sys.argv)!=2:
