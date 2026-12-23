@@ -13,13 +13,16 @@ for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kot
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$stem-front.ppm" "$out/$stem-orbit.ppm" "${extra[@]}" | tee "$out/$stem.log"
 done
-for view in left-hand right-hand posed-hand; do
+for view in left-hand right-hand posed-hand left-foot right-foot posed-foot; do
   packet=kotlin-neutral
-  if [[ "$view" == posed-hand ]]; then packet=kotlin-posed-hand; fi
+  if [[ "$view" == posed-hand || "$view" == posed-foot ]]; then packet=kotlin-$view; fi
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/$packet.preview" \
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$view-body.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --hand | tee "$out/$view.log"
 done
+if cmp -s "$out/left-foot.ppm" "$out/right-foot.ppm"; then
+  echo "Left and right foot framing produced identical pixels" >&2; exit 1
+fi
 if cmp -s "$out/left-hand.ppm" "$out/right-hand.ppm"; then
   echo "Left and right framing produced identical pixels" >&2; exit 1
 fi

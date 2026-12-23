@@ -341,3 +341,33 @@ fn shape_region_metadata_is_bounded_and_shared() {
     }
     assert_eq!(fw_morph_region(u32::MAX), -1);
 }
+
+#[test]
+fn foot_view_target_tracks_working_or_reference_without_editing() {
+    unsafe {
+        assert!(fw_foot_view_target(ptr::null(), 0).x.is_nan());
+        let model = fw_new();
+        let project = bytes(fw_export(model, 0));
+        let left = fw_foot_view_target(model, 0);
+        let right = fw_foot_view_target(model, 1);
+        assert!(left.x < -0.09 && right.x > 0.09);
+        assert_eq!(left.x, -right.x);
+        assert_eq!((left.y, left.z), (right.y, right.z));
+        let invalid = fw_foot_view_target(model, 2);
+        assert!(invalid.x.is_nan() && invalid.y.is_nan() && invalid.z.is_nan());
+        assert_eq!(fw_undo(model), 0);
+        assert_eq!(bytes(fw_export(model, 0)), project);
+        assert_eq!(fw_reference(model, 0), 0);
+        assert_eq!(fw_set(model, 2, 6, 550), 1);
+        let posed = fw_foot_view_target(model, 0);
+        assert!((posed.z - left.z).abs() > 0.05);
+        assert_eq!(fw_foot_view_target(model, 1), right);
+        let working = bytes(fw_export(model, 0));
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_foot_view_target(model, 0), left);
+        assert_eq!(bytes(fw_export(model, 0)), working);
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_foot_view_target(model, 0), posed);
+        fw_free(model);
+    }
+}

@@ -15,10 +15,12 @@ class StudioSession : AutoCloseable {
         private set
     var distance = 3.4f
         private set
-    private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND }
+    private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
     private var framing=Framing.BODY
     fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
     fun frameHand(left: Boolean) { framing=if(left) Framing.LEFT_HAND else Framing.RIGHT_HAND; yaw=0f; pitch=0f; distance=.60f }
+
+    fun frameFoot(left: Boolean) { framing=if(left) Framing.LEFT_FOOT else Framing.RIGHT_FOOT; yaw=0f; pitch=0f; distance=.60f }
 
     fun orbit(horizontal: Float, vertical: Float) {
         if (!horizontal.isFinite() || !vertical.isFinite()) return
@@ -41,6 +43,10 @@ class StudioSession : AutoCloseable {
             Framing.FACE -> camera[5]=model.faceViewTarget()
             Framing.LEFT_HAND,Framing.RIGHT_HAND -> {
                 val point=model.handViewTarget(framing==Framing.LEFT_HAND)
+                camera[8]=point[0];camera[5]=point[1];camera[9]=point[2]
+            }
+            Framing.LEFT_FOOT,Framing.RIGHT_FOOT -> {
+                val point=model.footViewTarget(framing==Framing.LEFT_FOOT)
                 camera[8]=point[0];camera[5]=point[1];camera[9]=point[2]
             }
         }
