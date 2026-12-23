@@ -683,6 +683,25 @@ window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
 window | grep 'HeadWidth: 0'
 grim "$d/shape-face.png"
+# Face-only starting shapes occupy the existing header in Face group.
+for preset in soft angular narrow; do
+    case "$preset" in
+      soft) px=83; hotkey=w; expected=350;;
+      angular) px=136; hotkey=e; expected=100;;
+      narrow) px=189; hotkey=r; expected=-400;;
+    esac
+    if [[ "$panel_mode" == panel ]]; then click "$px" 44; else key "$hotkey"; fi
+    window | grep "HeadWidth: $expected"
+    key F5
+    cp "$d/test.formwright" "$d/face-preset-$preset.formwright"
+    key z
+    key F5
+    cmp "$d/pose-original.formwright" "$d/test.formwright"
+done
+# Neutral is a no-op for the structural face of this fixture.
+if [[ "$panel_mode" == panel ]]; then click 30 44; else key q; fi
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
 # A hidden previous selection is replaced by the first visible field.
 if [[ "$panel_mode" == panel ]]; then click 206 77; else key equal; fi
 window | grep 'HeadWidth: 100'

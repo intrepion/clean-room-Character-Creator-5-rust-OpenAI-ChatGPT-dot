@@ -593,3 +593,40 @@ fn selected_rest_cage_export_never_overwrites_or_edits() {
     assert!(session.apply(Action::Undo).geometry);
     assert_eq!(session.character().morph(Morph::JawWidth), 0);
 }
+
+#[test]
+fn face_preset_is_one_selective_edit_and_preserves_reference_on_noop() {
+    use formwright_engine::FacePreset;
+    let mut session = Session::new();
+    assert!(session.apply(Action::Adjust(Morph::Height, 500)).geometry);
+    assert!(session.apply(Action::Adjust(Morph::Smile, 300)).geometry);
+    let before = session.character().clone();
+    assert!(
+        session
+            .apply(Action::FacePreset(FacePreset::Angular))
+            .geometry
+    );
+    let after = session.character().clone();
+    assert_ne!(before, after);
+    assert_eq!(after.morph(Morph::Height), 500);
+    assert_eq!(after.morph(Morph::Smile), 300);
+    assert!(
+        !session
+            .apply(Action::FacePreset(FacePreset::Angular))
+            .redraw
+    );
+    assert!(session.apply(Action::Undo).geometry);
+    assert_eq!(session.character(), &before);
+    assert!(session.apply(Action::Redo).geometry);
+    assert_eq!(session.character(), &after);
+    assert!(session.dirty());
+    assert!(session.apply(Action::MarkReference).redraw);
+    assert!(session.apply(Action::Adjust(Morph::Height, 100)).geometry);
+    assert!(session.apply(Action::ToggleComparison).geometry);
+    assert!(
+        !session
+            .apply(Action::FacePreset(FacePreset::Angular))
+            .redraw
+    );
+    assert!(session.is_comparing());
+}

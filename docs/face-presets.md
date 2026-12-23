@@ -47,3 +47,22 @@ project/GLB artifacts stayed byte-identical. Nine new outputs per
 path (three project/static/rigged sets) match each other exactly
 across the two paths. All twelve new GLBs validate without errors
 or warnings. The targeted exact native/Wasm comparison passed.
+
+
+## Native editor adapter
+
+Select the Face shape group (G cycles All → Body → Face). The existing
+four header buttons now show NEUT/Q, SOFT/W, ANG/E and NAR/R while the
+Face group is selected; in All and Body the original proportion presets
+remain at the exact same coordinates. Q/W/E/R are restricted to Face
+mode, and both UI paths invoke the same shared atomic editor command.
+Session and panel tests passed at three window sizes, including selective
+undo/redo and no-op reference behavior. Session source coverage is
+247/247 lines and 20/20 branches; panel 584/584 lines and 106/106
+branches. Both isolated software-rendered native GUI workflows passed (panel and
+keyboard). All 54 previously exported project/GLB artifacts match their
+respective earlier runs byte for byte; the three new face preset projects
+match across the panel and keyboard workflows. Renderer and desktop tests
+and desktop Clippy passed. No physical GPU or mobile app check is claimed.
+
+![Native Face presets](evidence/native-face-presets.png)
