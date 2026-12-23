@@ -1249,3 +1249,42 @@ fn jaw_opening_combines_with_independent_face_extremes_and_head_pose() {
         }
     }
 }
+
+#[test]
+fn open_mouth_lips_cover_the_clipped_aperture_rim() {
+    let mut editor = Editor::default();
+    for opening in [500, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::JawOpening, opening))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let lips = &part(&scene.parts, "Lips").mesh;
+        for x in [-0.018, -0.012, 0.012, 0.018] {
+            let mut cut = Vec::new();
+            let mut lip = Vec::new();
+            for i in 0..=100 {
+                let y = 1.574 + i as f32 * 0.00025;
+                if front_z(skin, x, y) < 0. {
+                    cut.push(y);
+                }
+                if front_z(lips, x, y) > 0.03 {
+                    lip.push(y);
+                }
+            }
+            assert!(cut.len() > 10 && lip.len() > 5);
+            let nearest = |y: f32| {
+                lip.iter()
+                    .map(|v| (v - y).abs())
+                    .fold(f32::INFINITY, f32::min)
+            };
+            let lower = nearest(cut[0]);
+            let upper = nearest(*cut.last().unwrap());
+            println!("x {x:.3}: lower {lower:.5}, upper {upper:.5}");
+            assert!(
+                lower <= 0.00075 && upper <= 0.00075,
+                "bare skin band between lip and aperture"
+            );
+        }
+    }
+}
