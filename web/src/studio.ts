@@ -210,6 +210,19 @@ async function readImport(file:File){
     if(ticket===importVersion)message('Import failed: '+String(error)+'. Existing edits preserved.');
   }
 }
+// A one-unit native range keeps imported fractional-step edits exact.
+function bindRangeKeys(range:HTMLInputElement,coarse:number,commit:(value:number)=>void){
+  range.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey)return;
+    const direction=event.key==='ArrowRight'||event.key==='ArrowUp'?1:
+      event.key==='ArrowLeft'||event.key==='ArrowDown'?-1:0;
+    if(!direction)return;
+    event.preventDefault();
+    const current=Number(range.value);
+    const next=Math.max(Number(range.min),Math.min(Number(range.max),current+direction*(event.shiftKey?1:coarse)));
+    if(next!==current)commit(next);
+  });
+}
 async function main(){
   void prepareOffline(field('offline-state'));
   await initialise();
@@ -225,12 +238,16 @@ async function main(){
   for(const range of ranges){
     const index=Number(range.dataset.morph);
     range.addEventListener('input',()=>{field<HTMLOutputElement>('value-'+index).value=range.value;});
-    range.addEventListener('change',()=>{model.set_morph(index,Number(range.value));update();});
+    const commit=(value:number)=>{model.set_morph(index,value);update();};
+    range.addEventListener('change',()=>commit(Number(range.value)));
+    bindRangeKeys(range,100,commit);
   }
   for(const range of poseRanges){
     const index=Number(range.dataset.joint);
     range.addEventListener('input',()=>{field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';});
-    range.addEventListener('change',()=>{model.set_joint(index,Number(range.value));update();});
+    const commit=(value:number)=>{model.set_joint(index,value);update();};
+    range.addEventListener('change',()=>commit(Number(range.value)));
+    bindRangeKeys(range,50,commit);
   }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reset-morph]')){
     button.addEventListener('click',()=>{model.set_morph(Number(button.dataset.resetMorph),0);update();});
