@@ -248,3 +248,80 @@ fn override_color_preserves_all_sculpted_geometry_and_follows_style_independentl
     let automatic = character_scene(editor.character()).unwrap();
     assert_ne!(hair(&automatic.parts).material.color, silver);
 }
+
+#[test]
+fn clipped_hairline_has_close_clearance_to_the_actual_scalp() {
+    use std::collections::BTreeSet;
+    let mut editor = Editor::default();
+    for style in 0..Appearance::Hair.count() {
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, style))
+            .unwrap();
+        let skin = formwright_geometry::standing_body(editor.character());
+        let scene = character_scene(editor.character()).unwrap();
+        let cap = &hair(&scene.parts).mesh;
+        let mut edges = BTreeSet::new();
+        for t in skin.indices.as_chunks::<3>().0 {
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                let (a, b) = (a.min(b) as usize, a.max(b) as usize);
+                if skin.positions[a][1] > 1.52 && skin.positions[b][1] > 1.52 {
+                    edges.insert((a, b));
+                }
+            }
+        }
+        let mut gaps = Vec::new();
+        for (&uv, &p) in cap.uvs.iter().zip(&cap.positions) {
+            if (uv[0] * 96. - (uv[0] * 96.).round()).abs() < 0.001
+                && (uv[1] * 72. - (uv[1] * 72.).round()).abs() < 0.001
+            {
+                continue;
+            }
+            let mut best = f32::INFINITY;
+            for &(a, b) in &edges {
+                let u = skin.uvs[a];
+                let v = skin.uvs[b];
+                let d = [v[0] - u[0], v[1] - u[1]];
+                let denom = d[0] * d[0] + d[1] * d[1];
+                if denom < 1e-12 {
+                    continue;
+                }
+                let t = ((uv[0] - u[0]) * d[0] + (uv[1] - u[1]) * d[1]) / denom;
+                if !(0.0..=1.0).contains(&t) {
+                    continue;
+                }
+                if (uv[0] - u[0] - d[0] * t).abs() > 2e-6 || (uv[1] - u[1] - d[1] * t).abs() > 2e-6
+                {
+                    continue;
+                }
+                let gap = (0..3)
+                    .map(|j| {
+                        let q = skin.positions[a][j]
+                            + t * (skin.positions[b][j] - skin.positions[a][j]);
+                        (p[j] - q).powi(2)
+                    })
+                    .sum::<f32>()
+                    .sqrt();
+                best = best.min(gap);
+            }
+            if best.is_finite() && best < 0.015 {
+                gaps.push(best);
+            }
+        }
+        gaps.sort_by(f32::total_cmp);
+        assert!(
+            gaps.len() > 40,
+            "style {style} boundary sample count {}",
+            gaps.len()
+        );
+        let p10 = gaps[gaps.len() / 10];
+        let p90 = gaps[gaps.len() * 9 / 10];
+        println!(
+            "style {style}: {} edge samples p10={p10:.6}m p90={p90:.6}m",
+            gaps.len()
+        );
+        assert!(
+            p10 > 0.0004 && p90 < 0.0015,
+            "style {style} boundary clearance p10 {p10} p90 {p90}"
+        );
+    }
+}

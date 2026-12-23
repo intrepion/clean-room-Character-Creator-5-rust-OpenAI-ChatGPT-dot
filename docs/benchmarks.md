@@ -394,3 +394,7 @@ Three serial alternating release runs on the same host, 120 samples/operation. M
 ## Independent hair color
 
 Three serial alternating release runs on the same Omarchy host, 120 samples per operation. The existing common and neutral fixture colors remain default. Median of batch medians: neutral scene 3.977 → 3.991 ms (+0.3%); common scene 5.200 → 5.271 ms (+1.4%). No new topology/dependency; no GPU claim. [Raw results](evidence/hair-color-benchmark/).
+
+## Tapered scalp edge
+
+Three serial alternating release runs on the same host, 120 samples/operation. Median of batch medians: neutral scene 3.941 → 4.004 ms (+1.6%); common scene 5.199 → 5.202 ms (+0.1%). No new dependency or draw. [Raw results](evidence/hairline-taper-benchmark/).
