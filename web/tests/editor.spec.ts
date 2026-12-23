@@ -506,3 +506,32 @@ test('precise shape and pose controls retain exact off-grid values through histo
   await changedFrame(page,()=>page.locator('#undo').click());
   expect((await download(page,'#project')).equals(precise)).toBe(true);
 });
+
+test('arm length edits visibly extend reach and roundtrip canonical v10',async({page},info)=>{
+  await load(page,'./');const canvas=page.locator('#viewport');
+  const original=await download(page,'#project');
+  const before=await canvas.screenshot();
+  const control=page.locator('#morph-18');
+  await changedFrame(page,()=>control.press('End'));
+  await expect(control).toHaveValue('1000');
+  const longer=await canvas.screenshot();
+  expect(longer.equals(before)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(97);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTA');
+  expect(saved.readInt16LE(44)).toBe(1000);
+  await writeFile(info.outputPath('arm-v10.formwright'),saved);
+  await writeFile(info.outputPath('arm-v10.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('arm-v10-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(control).toHaveValue('1000');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.getByRole('button',{name:'Reset Arm length',exact:true}).click());
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'legacy.formwright',mimeType:'application/octet-stream',buffer:original});
+  await expect(control).toHaveValue('0');
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+});

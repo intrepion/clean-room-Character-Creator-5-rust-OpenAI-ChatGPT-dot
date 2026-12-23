@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 10 default\n".to_vec(),
+        b"formwright-replay 11 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -412,4 +412,41 @@ fn lip_fullness_cli_and_replay_v9() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("lips.formwright")).unwrap(), original);
+}
+
+#[test]
+fn arm_length_cli_and_replay_v10() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "arms.formwright"]).status.success());
+    let original = fs::read(dir.0.join("arms.formwright")).unwrap();
+    assert!(
+        run(&dir, &["set-morph", "arms.formwright", "arm-length", "650"])
+            .status
+            .success()
+    );
+    let saved = fs::read(dir.0.join("arms.formwright")).unwrap();
+    assert_eq!(saved.len(), 97);
+    assert_eq!(&saved[..8], b"FWRIGHTA");
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "arms.formwright"]).stdout)
+            .unwrap()
+            .contains("arm-length=650")
+    );
+    for version in [9, 10] {
+        fs::write(
+            dir.0.join("arms.replay"),
+            format!("formwright-replay {version} default\nmorph arm-length 650\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "arms.replay"]).status.success(),
+            version == 10
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "arms.formwright", "arm-length", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("arms.formwright")).unwrap(), original);
 }

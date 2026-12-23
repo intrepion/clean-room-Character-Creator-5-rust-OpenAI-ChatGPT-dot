@@ -33,6 +33,7 @@ impl ShapeGroup {
                 | Morph::HipWidth
                 | Morph::BodyMass
                 | Morph::LegLength
+                | Morph::ArmLength
         );
         match self {
             Self::All => true,
@@ -325,6 +326,7 @@ fn morph_label(m: Morph) -> &'static str {
         Morph::EarProjection => "EAR PROJ",
         Morph::Smile => "SMILE",
         Morph::LipFullness => "LIP FULLNESS",
+        Morph::ArmLength => "ARM LENGTH",
         Morph::EyeOpening => "EYE OPENING",
     }
 }

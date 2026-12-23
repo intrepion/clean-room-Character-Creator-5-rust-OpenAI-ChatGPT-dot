@@ -11,9 +11,11 @@ const MAGIC_EXTENDED: &[u8; 8] = b"FWRIGHT6";
 const MAGIC_EXPRESSION: &[u8; 8] = b"FWRIGHT7";
 const MAGIC_HAIR_COLOR: &[u8; 8] = b"FWRIGHT8";
 const MAGIC_LIP_FULLNESS: &[u8; 8] = b"FWRIGHT9";
+const MAGIC_ARM_LENGTH: &[u8; 8] = b"FWRIGHTA";
 const LEGACY_APPEARANCES: usize = 4;
 const V6_MORPHS: usize = 16;
 const V7_MORPHS: usize = 17;
+const V9_MORPHS: usize = 18;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
@@ -25,7 +27,8 @@ pub const PROJECT_V5_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
 pub const PROJECT_V6_BYTES: usize = PROJECT_V5_BYTES + 2 * (V6_MORPHS - LEGACY_MORPHS);
 pub const PROJECT_V7_BYTES: usize = PROJECT_V5_BYTES + 2 * (V7_MORPHS - LEGACY_MORPHS);
 pub const PROJECT_V8_BYTES: usize = PROJECT_V7_BYTES + 1;
-pub const PROJECT_BYTES: usize = PROJECT_V8_BYTES + 2;
+pub const PROJECT_V9_BYTES: usize = PROJECT_V8_BYTES + 2;
+pub const PROJECT_BYTES: usize = PROJECT_V9_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,9 +51,10 @@ pub enum Morph {
     EyeOpening,
     Smile,
     LipFullness,
+    ArmLength,
 }
 impl Morph {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -69,6 +73,7 @@ impl Morph {
         Self::EyeOpening,
         Self::Smile,
         Self::LipFullness,
+        Self::ArmLength,
     ];
 }
 /// Original starting shapes; appearance and pose are deliberately independent.
@@ -87,15 +92,15 @@ impl ProportionPreset {
             Self::Balanced => [0; Morph::ALL.len()],
             Self::Longline => [
                 400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
-                -200, 100, 0, 0,
+                -200, 100, 0, 0, 0,
             ],
             Self::Broad => [
                 100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200,
-                -100, 0, 0,
+                -100, 0, 0, 0,
             ],
             Self::Compact => [
                 -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200, 0,
-                0,
+                0, 0,
             ],
         }
     }
@@ -267,15 +272,20 @@ impl Character {
         }
     }
     fn appearance_count(&self) -> usize {
-        if self.appearance(Appearance::HairColor) != 0 || self.morph(Morph::LipFullness) != 0 {
+        if self.appearance(Appearance::HairColor) != 0
+            || self.morph(Morph::LipFullness) != 0
+            || self.morph(Morph::ArmLength) != 0
+        {
             Appearance::ALL.len()
         } else {
             LEGACY_APPEARANCES
         }
     }
     fn morph_count(&self) -> usize {
-        if self.morph(Morph::LipFullness) != 0 {
+        if self.morph(Morph::ArmLength) != 0 {
             Morph::ALL.len()
+        } else if self.morph(Morph::LipFullness) != 0 {
+            V9_MORPHS
         } else if self.appearance_count() > LEGACY_APPEARANCES || self.morph(Morph::Smile) != 0 {
             V7_MORPHS
         } else if self.morphs[LEGACY_MORPHS..V6_MORPHS]
@@ -295,7 +305,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if morph_count > V7_MORPHS {
+        let magic = if morph_count > V9_MORPHS {
+            MAGIC_ARM_LENGTH
+        } else if morph_count > V7_MORPHS {
             MAGIC_LIP_FULLNESS
         } else if appearance_count > LEGACY_APPEARANCES {
             MAGIC_HAIR_COLOR
@@ -353,7 +365,10 @@ impl Character {
             PROJECT_V8_BYTES if &bytes[..8] == MAGIC_HAIR_COLOR => {
                 (Joint::ALL.len(), V7_MORPHS, Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_LIP_FULLNESS => {
+            PROJECT_V9_BYTES if &bytes[..8] == MAGIC_LIP_FULLNESS => {
+                (Joint::ALL.len(), V9_MORPHS, Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_ARM_LENGTH => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),

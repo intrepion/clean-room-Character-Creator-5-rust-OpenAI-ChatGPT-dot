@@ -70,6 +70,19 @@ fun main(args: Array<String>) {
         check(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
         check(fine.adjust(1,0,-1)==1 && fine.text(1,0)=="0")
     }
+    StudioSession().use { arm ->
+        val original=arm.save()
+        check(arm.set(0,18,1000)==1 && arm.text(0,18)=="1000")
+        val saved=arm.save()
+        check(saved.size==97 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTA")
+        File(args[0],"kotlin-arm.formwright").writeBytes(saved)
+        File(args[0],"kotlin-arm.glb").writeBytes(arm.export(1)!!)
+        File(args[0],"kotlin-arm-rigged.glb").writeBytes(arm.export(2)!!)
+        val packet=arm.preview.data()
+        File(args[0],"kotlin-arm.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(arm.open(saved) && arm.get(0,18)==1000)
+        check(arm.set(0,18,0)==1 && arm.save().contentEquals(original))
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())

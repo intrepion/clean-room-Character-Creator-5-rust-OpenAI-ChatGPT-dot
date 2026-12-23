@@ -1,4 +1,4 @@
-use formwright_engine::{Appearance, Character, Command, Editor, Error, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Error, Joint, Morph};
 
 #[test]
 fn edits_differ_and_replay_identically() {
@@ -474,5 +474,80 @@ fn lip_fullness_v9_rejects_noncanonical_zero_and_invalid_checksum_repaired_field
     let mut b = good.clone();
     b[7] = b'8';
     repair(&mut b);
+    assert!(Character::decode(&b).is_err());
+}
+
+#[test]
+fn arm_length_v10_is_independent_and_old_snapshots_stay_canonical() {
+    let mut e = Editor::default();
+    let v1 = e.character().encode();
+    e.apply(Command::SetMorph(Morph::LipFullness, 700)).unwrap();
+    e.apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftElbowBend, 450))
+        .unwrap();
+    let v9 = e.character().encode();
+    assert_eq!(v9.len(), 95);
+    assert_eq!(&v9[..8], b"FWRIGHT9");
+    for amount in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::ArmLength, amount))
+            .unwrap();
+        let saved = e.character().encode();
+        assert_eq!(saved.len(), 97);
+        assert_eq!(&saved[..8], b"FWRIGHTA");
+        assert_eq!(
+            i16::from_le_bytes(saved[44..46].try_into().unwrap()),
+            amount
+        );
+        assert_eq!(e.character().morph(Morph::LipFullness), 700);
+        assert_eq!(e.character().joint(Joint::LeftElbowBend), 450);
+        assert_eq!(e.character().appearance(Appearance::HairColor), 4);
+        assert_eq!(Character::decode(&saved), Ok(e.character().clone()));
+        assert!(
+            !e.apply(Command::SetMorph(Morph::ArmLength, amount))
+                .unwrap()
+        );
+    }
+    e.apply(Command::SetMorph(Morph::ArmLength, 0)).unwrap();
+    assert_eq!(e.character().encode(), v9);
+    let mut neutral = Editor::default();
+    neutral
+        .apply(Command::SetMorph(Morph::ArmLength, 500))
+        .unwrap();
+    let standalone = neutral.character().encode();
+    assert_eq!(&standalone[..8], b"FWRIGHTA");
+    assert_eq!(standalone[50], 0);
+    assert_eq!(
+        Character::decode(&standalone),
+        Ok(neutral.character().clone())
+    );
+    assert!(neutral.undo());
+    assert_eq!(neutral.character().encode(), v1);
+    assert!(neutral.redo());
+    assert_eq!(neutral.character().encode(), standalone);
+}
+
+#[test]
+fn arm_length_v10_rejects_zero_extension_and_invalid_values_with_valid_checksum() {
+    let mut e = Editor::default();
+    e.apply(Command::SetMorph(Morph::ArmLength, 500)).unwrap();
+    let saved = e.character().encode();
+    for invalid in [0i16, 1001, -1001] {
+        let mut b = saved.clone();
+        b[44..46].copy_from_slice(&invalid.to_le_bytes());
+        let n = b.len() - 8;
+        let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, x| {
+            (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+        });
+        b[n..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Character::decode(&b).is_err());
+    }
+    let mut b = saved;
+    b[7] = b'9';
+    let n = b.len() - 8;
+    let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, x| {
+        (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+    });
+    b[n..].copy_from_slice(&hash.to_le_bytes());
     assert!(Character::decode(&b).is_err());
 }

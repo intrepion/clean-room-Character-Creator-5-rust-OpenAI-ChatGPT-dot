@@ -76,6 +76,14 @@ if mode == '--expressions':
             draw.text((c*368+12,r*398+8),f'{p.title()} | {a} degrees',fill='white')
     out.save(base/'expressions-preview.png')
     sys.exit(0)
+if mode == '--arm-length':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for c,p in enumerate(['short','neutral','long']):
+        for r,a in enumerate([0,90]):
+            out.paste(render(base/(p+'.glb'),a,.90,172),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p.title()} arms | {a}°',fill='white')
+    out.save(base/'arm-length.png')
+    sys.exit(0)
 if mode == '--presets':
     out=Image.new('RGB',(4*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,p in enumerate(['balanced','longline','broad','compact']):
