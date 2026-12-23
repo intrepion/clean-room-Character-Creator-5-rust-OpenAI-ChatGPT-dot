@@ -2,6 +2,11 @@
 
 Original, offline-first human character studio, inspired by the workflow of Character Creator 5 but independently designed and implemented. This is an early **native viewport pilot**, not yet a complete character editor. The original standing body and eyes can be viewed, edited and exported to GLB. A first graphical editing panel exposes all 12 morphs, skin and eye palettes, four original sculpted hair choices, three original fitted outfit choices, save and export. [Outfit pilot](docs/original-outfits-pilot.md) and [hair pilot](docs/original-hair-pilot.md). Connected hands now include four distinct fingers and an opposing thumb on each side. [Hand topology pilot](docs/connected-hand-pilot.md). Further detailed anatomy, realistic hair styling and cloth simulation, assistive-technology support, mobile clients and server remain unfinished. A local WebGL2 browser editor with installable offline PWA support is available as an early pilot.
 
+## [Try the browser editor](https://intrepion.github.io/clean-room-Character-Creator-5-rust-OpenAI-ChatGPT-dot/)
+
+The early offline-first browser pilot is deployed from main via GitHub Pages.
+No server or account is required.
+
 ## Run the foundation
 
 Install [Rust](https://rustup.rs/) first. The checked-in toolchain selects stable 1.100.1. Windows, macOS and Linux use the same commands.
@@ -50,7 +55,7 @@ python3 scripts/serve.py 4368
 Open http://127.0.0.1:4368/ in a browser. Use the labeled shape sliders,
 skin/eye/hair/outfit selectors, orbit/zoom controls, undo/redo and local save. Download a
 canonical project or GLB. See [browser editor evidence](docs/browser-editor-pilot.md).
-The WebGPU backend is experimental with a checked startup probe and verified WebGL2 fallback; WebGL2 is the default. See [GPU recovery evidence](docs/browser-webgpu-fallback.md). Offline installation and portable project opening are verified locally. Public deployment is not yet enabled. See [offline and update behavior](docs/browser-offline-pilot.md).
+The WebGPU backend is experimental with a checked startup probe and verified WebGL2 fallback; WebGL2 is the default. See [GPU recovery evidence](docs/browser-webgpu-fallback.md). Offline installation and portable project opening are verified locally. The same static build is deployed to GitHub Pages after browser checks pass. See [offline and update behavior](docs/browser-offline-pilot.md).
 
 ## Checks
 
@@ -74,6 +79,6 @@ python scripts/test_check_coverage.py
 python scripts/check_coverage.py target/coverage.json
 ```
 
-Clean generated compiler output with `cargo clean` (preserve projects, fixtures, sources and lockfiles). There is no published executable or web deployment yet. See [design](docs/design.md), [testing](docs/testing.md), [architecture](docs/adr/0001-engine-first.md), [format](docs/format.md) and [research provenance](docs/research.md).
+Clean generated compiler output with `cargo clean` (preserve projects, fixtures, sources and lockfiles). There is no published native executable yet. See [design](docs/design.md), [testing](docs/testing.md), [architecture](docs/adr/0001-engine-first.md), [format](docs/format.md) and [research provenance](docs/research.md).
 
 Code MIT. Original bundled artwork is intended to be CC0; no character art has been distributed yet. User-created work remains the user's.
