@@ -308,6 +308,7 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         Morph::ArmLength,
         Morph::ChestDepth,
         Morph::NeckWidth,
+        Morph::UpperArmGirth,
     ];
     let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
     assert_eq!(groups.map(ShapeGroup::label), ["ALL/G", "BODY/G", "FACE/G"]);
@@ -323,8 +324,8 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         assert_eq!(
             visible.len(),
             match group {
-                ShapeGroup::All => 23,
-                ShapeGroup::Body => 9,
+                ShapeGroup::All => 24,
+                ShapeGroup::Body => 10,
                 ShapeGroup::Face => 14,
             }
         );

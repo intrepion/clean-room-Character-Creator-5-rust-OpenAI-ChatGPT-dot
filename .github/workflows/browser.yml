@@ -57,7 +57,9 @@ jobs:
           node ../graphics/validation/validate.mjs $(find test-results -name blink-v15.glb -o -name blink-v15-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name blink-v15.glb -print) $(find test-results -name blink-v15-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name neck-v16.glb -o -name neck-v16-rigged.glb)
+          node ../graphics/validation/validate.mjs $(find test-results -name girth-v17.glb -o -name girth-v17-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name neck-v16.glb -print) $(find test-results -name neck-v16-rigged.glb -print)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name girth-v17.glb -print) $(find test-results -name girth-v17-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name expression.glb -print)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name expression-base.glb -print) $(find test-results -name expression.glb -print)
 
@@ -78,7 +80,9 @@ jobs:
           node ../graphics/validation/validate.mjs $(find test-results -name blink-v15.glb -o -name blink-v15-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name blink-v15.glb -print) $(find test-results -name blink-v15-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name neck-v16.glb -o -name neck-v16-rigged.glb)
+          node ../graphics/validation/validate.mjs $(find test-results -name girth-v17.glb -o -name girth-v17-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name neck-v16.glb -print) $(find test-results -name neck-v16-rigged.glb -print)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name girth-v17.glb -print) $(find test-results -name girth-v17-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name expression.glb -print)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name expression-base.glb -print) $(find test-results -name expression.glb -print)
 

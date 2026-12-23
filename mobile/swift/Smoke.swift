@@ -137,11 +137,22 @@ import Foundation
         try neck.preview.data.write(to:dir.appendingPathComponent("swift-neck.preview"))
         precondition(neck.open(neckSaved) && neck.get(0,22)==1000)
         precondition(neck.set(0,22,0)==1 && neck.save()==neckNeutral && neck.preview.data==neckNeutralPreview)
+        let girth=StudioSession()
+        let girthNeutral=girth.save(), girthNeutralPreview=girth.preview.data
+        precondition(girth.set(0,23,1000)==1)
+        let girthSaved=girth.save()
+        precondition(girthSaved.count==113 && girthSaved.prefix(8)==Data("FWRIGHTH".utf8))
+        try girthSaved.write(to:dir.appendingPathComponent("swift-girth.formwright"))
+        try girth.export(1)!.write(to:dir.appendingPathComponent("swift-girth.glb"))
+        try girth.export(2)!.write(to:dir.appendingPathComponent("swift-girth-rigged.glb"))
+        try girth.preview.data.write(to:dir.appendingPathComponent("swift-girth.preview"))
+        precondition(girth.open(girthSaved) && girth.get(0,23)==1000)
+        precondition(girth.set(0,23,0)==1 && girth.save()==girthNeutral && girth.preview.data==girthNeutralPreview)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
-        let bodyIndices=(0..<23).filter { regions.morphRegion(UInt32($0))==0 }
-        precondition(bodyIndices==[0,1,2,3,10,11,18,19,22])
-        precondition((0..<23).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
+        let bodyIndices=(0..<24).filter { regions.morphRegion(UInt32($0))==0 }
+        precondition(bodyIndices==[0,1,2,3,10,11,18,19,22,23])
+        precondition((0..<24).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!

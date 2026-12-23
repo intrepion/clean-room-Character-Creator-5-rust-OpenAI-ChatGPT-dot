@@ -80,6 +80,17 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--arm-girth"] {
+        let mut editor = Editor::default();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        for (fixture, value) in [("narrow-arm", -1000), ("broad-arm", 1000)] {
+            editor
+                .apply(Command::SetMorph(Morph::UpperArmGirth, value))
+                .unwrap();
+            run(fixture, editor.character());
+        }
+        return;
+    }
     if args.as_slice() == ["--neck"] {
         let mut editor = Editor::default();
         println!("fixture,operation,samples,median_ns,p95_ns");

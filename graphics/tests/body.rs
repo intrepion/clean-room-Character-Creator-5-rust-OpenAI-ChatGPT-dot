@@ -568,3 +568,94 @@ fn shaped_plantar_surfaces_stay_closed_and_above_floor() {
         validate(&body);
     }
 }
+
+#[test]
+fn upper_arm_girth_changes_only_tapered_proximal_arm_rings() {
+    let neutral = standing_body(&Character::default());
+    let edit = |amount| {
+        let mut e = Editor::default();
+        e.apply(Command::SetMorph(Morph::UpperArmGirth, amount))
+            .unwrap();
+        standing_body(e.character())
+    };
+    let narrow = edit(-1000);
+    let broad = edit(1000);
+    let rings = [1.249f32 / 1.8, 1.169f32 / 1.8];
+    for sign in [-1., 1.] {
+        for v in rings {
+            let size = |m: &formwright_geometry::Mesh| {
+                let mut lo = f32::INFINITY;
+                let mut hi = f32::NEG_INFINITY;
+                let mut count = 0;
+                for (p, uv) in m.positions.iter().zip(&m.uvs) {
+                    if uv[1] == v && p[0] * sign > 0.12 {
+                        lo = lo.min(p[2]);
+                        hi = hi.max(p[2]);
+                        count += 1;
+                    }
+                }
+                assert_eq!(count, 38);
+                hi - lo
+            };
+            let (a, b, c) = (size(&narrow), size(&neutral), size(&broad));
+            eprintln!("ring {v}, girth depth {a:.6} / {b:.6} / {c:.6}");
+            assert!(a < b * 0.86 && c > b * 1.14);
+        }
+    }
+    for (i, (p, uv)) in neutral.positions.iter().zip(&neutral.uvs).enumerate() {
+        if !rings.contains(&uv[1]) {
+            assert_eq!(*p, narrow.positions[i], "unrelated point {i}");
+            assert_eq!(*p, broad.positions[i], "unrelated point {i}");
+        }
+    }
+    assert_eq!(neutral.indices, narrow.indices);
+    assert_eq!(neutral.indices, broad.indices);
+    assert_eq!(neutral.uvs, narrow.uvs);
+    assert_eq!(neutral.uvs, broad.uvs);
+    validate(&narrow);
+    validate(&broad);
+}
+
+#[test]
+fn upper_arm_girth_follows_fitted_sleeves_and_pose_without_moving_other_parts() {
+    use formwright_engine::{Appearance, Joint};
+    use formwright_geometry::character_scene;
+    for outfit in [0, 1, 2] {
+        let mut e = Editor::default();
+        for c in [
+            Command::SetAppearance(Appearance::Outfit, outfit),
+            Command::SetMorph(Morph::Height, 350),
+            Command::SetMorph(Morph::BodyMass, 400),
+            Command::SetMorph(Morph::ArmLength, -300),
+            Command::SetJoint(Joint::LeftArmRaise, 400),
+            Command::SetJoint(Joint::RightElbowBend, 450),
+        ] {
+            e.apply(c).unwrap();
+        }
+        let a = character_scene(e.character()).unwrap();
+        let original = formwright_geometry::character_glb(e.character()).unwrap();
+        for value in [-1000, 1000] {
+            e.apply(Command::SetMorph(Morph::UpperArmGirth, value))
+                .unwrap();
+            let b = character_scene(e.character()).unwrap();
+            assert_eq!(a.parts.len(), b.parts.len());
+            for (x, y) in a.parts.iter().zip(&b.parts) {
+                assert_eq!(x.material.name, y.material.name);
+                if x.material.name == "Skin palette"
+                    || (x.material.name == "Fitted top" && outfit != 2)
+                {
+                    assert_ne!(x.mesh.positions, y.mesh.positions);
+                } else if x.material.name != "Fitted top" {
+                    assert_eq!(x.mesh.positions, y.mesh.positions, "{}", x.material.name);
+                    assert_eq!(x.mesh.indices, y.mesh.indices);
+                }
+                assert!(y.mesh.positions.iter().flatten().all(|v| v.is_finite()));
+            }
+        }
+        e.apply(Command::SetMorph(Morph::UpperArmGirth, 0)).unwrap();
+        assert_eq!(
+            formwright_geometry::character_glb(e.character()).unwrap(),
+            original
+        );
+    }
+}

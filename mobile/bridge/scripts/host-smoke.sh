@@ -65,7 +65,9 @@ if [[ "$mode" == both ]]; then
   for extension in formwright glb preview; do cmp "$out/swift-blink.$extension" "$out/kotlin-blink.$extension"; done
   cmp "$out/swift-blink-rigged.glb" "$out/kotlin-blink-rigged.glb"
   for extension in formwright glb preview; do cmp "$out/swift-neck.$extension" "$out/kotlin-neck.$extension"; done
+  for extension in formwright glb preview; do cmp "$out/swift-girth.$extension" "$out/kotlin-girth.$extension"; done
   cmp "$out/swift-neck-rigged.glb" "$out/kotlin-neck-rigged.glb"
+  cmp "$out/swift-girth-rigged.glb" "$out/kotlin-girth-rigged.glb"
   cmp "$out/swift-blink-expression.glb" "$out/kotlin-blink-expression.glb"
   for stem in left-hand right-hand posed-hand; do cmp "$out/swift-$stem.camera" "$out/kotlin-$stem.camera"; done
   for extension in formwright glb preview; do cmp "$out/swift-posed-hand.$extension" "$out/kotlin-posed-hand.$extension"; done
