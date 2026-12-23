@@ -34,6 +34,15 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         precision.configuration=config
         precision.accessibilityValue=session.fineMode ? "Fine, one unit" : "Coarse, fifty units"
     }
+    private lazy var projection: UIButton=button("Persp","projection") { [weak self] in
+        guard let self else { return }
+        session.toggleProjection()
+        var config=projection.configuration
+        config?.title=session.orthographic ? "Ortho" : "Persp"
+        projection.configuration=config
+        projection.accessibilityValue=session.orthographic ? "Orthographic" : "Perspective"
+        surface.setNeedsDisplay()
+    }
     private var selected = 0
     private var dirty = false
     private lazy var storage = ProjectStorage(url:projectURL)
@@ -94,8 +103,12 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         (framing.arrangedSubviews[3] as? UIButton)?.accessibilityLabel="Right hand"
         (framing.arrangedSubviews[4] as? UIButton)?.accessibilityLabel="Left foot"
         (framing.arrangedSubviews[5] as? UIButton)?.accessibilityLabel="Right foot"
-        let valueRow=UIStackView(arrangedSubviews:[value,precision])
-        valueRow.distribution = .fillEqually
+        let valueRow=UIStackView(arrangedSubviews:[value,precision,projection])
+        valueRow.distribution = .fill
+        precision.widthAnchor.constraint(equalTo:projection.widthAnchor).isActive=true
+        value.widthAnchor.constraint(equalTo:projection.widthAnchor,multiplier:2).isActive=true
+        projection.accessibilityLabel="Camera projection"
+        projection.accessibilityValue="Perspective"
         precision.accessibilityLabel="Adjustment precision"
         precision.accessibilityValue="Coarse, fifty units"
         let poseTools=UIStackView(arrangedSubviews:[

@@ -8,6 +8,8 @@ final class StudioSession {
     private(set) var yaw: Float = 0
     private(set) var pitch: Float = 0
     private(set) var distance: Float = 3.4
+    private(set) var orthographic=false
+    func toggleProjection() { orthographic.toggle() }
     private enum Framing { case body,face,leftHand,rightHand,leftFoot,rightFoot }
     private var framing=Framing.body
     func frameFace(_ face:Bool) { framing=face ? .face : .body; yaw=0; pitch=0; distance=face ? 0.95 : 3.4 }
@@ -40,7 +42,7 @@ final class StudioSession {
             let p=model.footViewTarget(framing == .leftFoot)
             (x,y,z)=(p.x,p.y,p.z)
         }
-        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,0,0]
+        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,orthographic ? 1 : 0,0]
     }
 
     private(set) var fineMode=false

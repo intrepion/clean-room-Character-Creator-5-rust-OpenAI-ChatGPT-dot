@@ -24,8 +24,15 @@ vertex Varying studioVertex(Vertex v [[stage_in]],constant Camera& camera [[buff
     float depth=camera.view.x-p.z;
     const float near=0.05,far=20.;
     Varying out;
-    out.clip=float4(p.x*camera.view.w/camera.view.z,p.y*camera.view.w,
-        far/(far-near)*depth-near*far/(far-near),depth);
+    if(camera.center.z>0.5f) {
+        float w=camera.view.x;
+        float orthoDepth=5.0f-p.z;
+        out.clip=float4(p.x*camera.view.w/camera.view.z,p.y*camera.view.w,
+            w*(orthoDepth-near)/(far-near),w);
+    } else {
+        out.clip=float4(p.x*camera.view.w/camera.view.z,p.y*camera.view.w,
+            far/(far-near)*depth-near*far/(far-near),depth);
+    }
     out.normal=rotateStudio(v.normal,camera);
     out.color=v.color;
     return out;

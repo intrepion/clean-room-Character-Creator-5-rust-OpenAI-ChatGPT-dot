@@ -15,6 +15,9 @@ class StudioSession : AutoCloseable {
         private set
     var distance = 3.4f
         private set
+    var orthographic=false
+        private set
+    fun toggleProjection() { orthographic=!orthographic }
     private enum class Framing { BODY, FACE, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
     private var framing=Framing.BODY
     fun frameFace(face: Boolean) { framing=if(face) Framing.FACE else Framing.BODY; yaw=0f; pitch=0f; distance=if(face) .95f else 3.4f }
@@ -37,7 +40,7 @@ class StudioSession : AutoCloseable {
     fun uniforms(width: Int, height: Int): FloatArray? {
         if(width<=0 || height<=0) return null
         val camera=floatArrayOf(sin(yaw),cos(yaw),sin(pitch),cos(pitch),
-            distance,.90f,width.toFloat()/height,2.4142137f,0f,0f,0f,0f)
+            distance,.90f,width.toFloat()/height,2.4142137f,0f,0f,if(orthographic) 1f else 0f,0f)
         when(framing) {
             Framing.BODY -> Unit
             Framing.FACE -> camera[5]=model.faceViewTarget()

@@ -20,6 +20,11 @@ for view in left-hand right-hand posed-hand left-foot right-foot posed-foot; do
     mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
     "$out/$view-body.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --hand | tee "$out/$view.log"
 done
+for view in orthographic-body orthographic-left-foot; do
+  EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 "$out/gles-smoke" "$evidence/kotlin-neutral.preview" \
+    mobile/android/shaders/studio.vert mobile/android/shaders/studio.frag \
+    "$out/$view-front.ppm" "$out/$view-orbit.ppm" "$evidence/kotlin-$view.camera" "$out/$view.ppm" --orthographic | tee "$out/$view.log"
+done
 if cmp -s "$out/left-foot.ppm" "$out/right-foot.ppm"; then
   echo "Left and right foot framing produced identical pixels" >&2; exit 1
 fi

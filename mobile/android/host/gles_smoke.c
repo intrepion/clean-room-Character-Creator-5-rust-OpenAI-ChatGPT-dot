@@ -34,16 +34,19 @@ static void write_ppm(const char *path,const unsigned char *pixels){
         assert(fwrite(pixels+((size_t)y*W+x)*4,1,3,f)==3);
     assert(fclose(f)==0);
 }
-static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,unsigned char *pixels){
+static void render_projection(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,float ortho,unsigned char *pixels){
     glViewport(0,0,W,H);
     glClearColor(.143f,.168f,.209f,1.0f);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glUseProgram(prog);
     glUniform4f(glGetUniformLocation(prog,"rotation"),sinf(yaw),cosf(yaw),0,1);
     glUniform4f(glGetUniformLocation(prog,"view"),distance,target_y,(float)W/H,2.4142137f);
-    glUniform4f(glGetUniformLocation(prog,"center"),target_x,target_z,0,0);
+    glUniform4f(glGetUniformLocation(prog,"center"),target_x,target_z,ortho,0);
     glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0);
     glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     assert(glGetError()==GL_NO_ERROR);
+}
+static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,unsigned char *pixels){
+    render_projection(prog,count,yaw,distance,target_y,target_x,target_z,0,pixels);
 }
 static size_t foreground(const unsigned char *p){
     size_t count=0;
@@ -59,7 +62,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6 || argc==8 || (argc==9 && !strcmp(argv[8],"--hand"))); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--orthographic")))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW01",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -120,6 +123,18 @@ int main(int argc,char **argv){
         for(size_t i=0;i<12;i++){uint32_t bits=u32(camera+4*i); memcpy(&values[i],&bits,4);assert(isfinite(values[i]));}
         free(camera);
         assert(values[0]==0 && values[1]==1 && values[2]==0 && values[3]==1);
+        if(!strcmp(argv[8],"--orthographic")){
+            assert((values[4]==3.4f || values[4]==.60f) && values[10]==1 && values[11]==0);
+            render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],orbit);
+            render_projection(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],1,again);
+            const size_t delta=changed(orbit,again);
+            printf("Orthographic projection: foreground=%zu changed=%zu\n",foreground(again),delta);
+            assert(foreground(again)>1000 && delta>100);
+            write_ppm(argv[7],again);
+            render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],again);
+            assert(changed(orbit,again)==0);
+            puts("Orthographic projection: exact perspective reset using same vertex buffers");
+        } else {
         assert(values[4]==.60f && fabsf(values[8])>.1f && values[10]==0 && values[11]==0);
         render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],again);
         size_t skin=0;
@@ -137,6 +152,7 @@ int main(int argc,char **argv){
         render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
         assert(changed(front,again)==0);
         puts("Hand framing: exact body reset using same vertex buffers");
+        }
     }
     free(front);free(orbit);free(again);
     glDeleteBuffers(1,&ebo);glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteProgram(prog);

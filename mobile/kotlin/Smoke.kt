@@ -196,6 +196,32 @@ fun main(args: Array<String>) {
         feet.frameFace(false)
         check(feet.uniforms(384,384)!!.contentEquals(body))
     }
+    StudioSession().use { projection ->
+        val project=projection.save()
+        val preview=projection.preview
+        val glb=projection.export(1)!!
+        val perspective=projection.uniforms(384,384)!!
+        check(!projection.orthographic && perspective[10]==0f)
+        projection.toggleProjection()
+        val ortho=projection.uniforms(384,384)!!
+        check(projection.orthographic && ortho[10]==1f)
+        check(ortho.copyOfRange(0,10).contentEquals(perspective.copyOfRange(0,10)) && ortho[11]==perspective[11])
+        fun cameraFile(value:FloatArray,name:String) {
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            value.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-$name.camera").writeBytes(buffer.array())
+        }
+        cameraFile(ortho,"orthographic-body")
+        projection.frameFoot(true)
+        val foot=projection.uniforms(384,384)!!
+        check(foot[10]==1f && foot[8] < -.09f)
+        cameraFile(foot,"orthographic-left-foot")
+        projection.frameFace(false)
+        check(projection.uniforms(384,384)!!.contentEquals(ortho))
+        projection.toggleProjection()
+        check(projection.uniforms(384,384)!!.contentEquals(perspective))
+        check(projection.preview===preview && projection.save().contentEquals(project) && projection.export(1)!!.contentEquals(glb) && projection.undo()==0)
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())
