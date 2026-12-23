@@ -111,10 +111,14 @@ class MainActivity : Activity() {
         val framing=row("Body" to { session.frameFace(false); surface.refresh() },
             "Face" to { session.frameFace(true); surface.refresh() },
             "L hand" to { session.frameHand(true); surface.refresh() },
-            "R hand" to { session.frameHand(false); surface.refresh() })
+            "R hand" to { session.frameHand(false); surface.refresh() },
+            "L foot" to { session.frameFoot(true); surface.refresh() },
+            "R foot" to { session.frameFoot(false); surface.refresh() })
         framing[0].contentDescription="Full body"
         framing[2].contentDescription="Left hand"
         framing[3].contentDescription="Right hand"
+        framing[4].contentDescription="Left foot"
+        framing[5].contentDescription="Right foot"
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },

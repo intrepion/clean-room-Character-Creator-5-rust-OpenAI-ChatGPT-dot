@@ -13,7 +13,7 @@ transformed by the selected ankle's rigid skinning chain. Neutral
 targets are mirrored; a one-sided pose leaves the other unchanged.
 Independent tests confirm that the actual posed nail plates remain near
 their selected target. No project field, meshes, renderer buffer size,
-or dependency changed. Mobile camera buttons are a later increment.
+or dependency changed. The Swift and Kotlin adapters use the same shared target.
 
 Tests cover target attachment, camera invalidation, panel hit testing,
 selection highlighting, pose, reference, and reset. Coverage: geometry
@@ -39,3 +39,27 @@ visible shaded foot pixels in both modes without rebuilding geometry.
 Three serial uninstrumented release runs, each with five batches of
 100,000 target evaluations on Linux ARM64, give a median 77 ns neutral
 and 155 ns posed. This is CPU camera calculation, not GPU frame time.
+
+## Mobile bridge
+
+Swift and Kotlin now expose independent left/right foot framing using
+the existing three-float C ABI camera-target layout and 48-byte
+uniform packet. Invalid sides and null handles return NaNs. Their
+platform UI sources add accessible compact buttons in the existing
+camera row; physical device layout and native SDK launches are not
+yet verified.
+
+Swift native and Kotlin JVM hosts passed the camera/pose/reference
+and undo tests. All six new camera packets exactly match raw-wgpu's
+desktop calculation. The two hosts generate identical project,
+preview and GLBs for the posed foot fixture. The actual GLES software
+harness renders distinct left/right and posed foot frames (4,391,
+4,391, and 6,731 center skin pixels), and resets exactly using the
+same vertex buffers. All 92 previous mobile artifacts and 28 GLES
+images remain byte-identical. The new four GLBs independently validate
+with no errors or warnings; preview agrees exactly with desktop
+24,846 vertices / 138,192 indices and skin position error is below
+0.109 micrometers. Mobile ABI coverage 140/140 lines and 32/32 branch
+outcomes, preview 56/56 and 24/24. No project or geometry changes.
+
+![Actual software GLES left, right and posed foot views](evidence/mobile-foot-views.png)

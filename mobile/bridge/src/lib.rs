@@ -155,6 +155,22 @@ pub unsafe extern "C" fn fw_hand_view_target(model: *const Model, side: u32) -> 
 }
 
 /// # Safety
+/// Null or a live model, with no concurrent access. Side 0 is left, 1 right.
+/// Invalid inputs return three NaNs. The result is a value, not a borrowed pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_foot_view_target(model: *const Model, side: u32) -> HandTarget {
+    // SAFETY: serialized caller keeps the live model owned throughout.
+    let xyz = match (unsafe { model.as_ref() }, side) {
+        (Some(model), 0 | 1) => {
+            formwright_geometry::foot_view_target(model.0.display_character(), side == 0)
+        }
+        _ => [f32::NAN; 3],
+    };
+    let [x, y, z] = xyz;
+    HandTarget { x, y, z }
+}
+
+/// # Safety
 /// Null or a live model with exclusive access. 0 mirrors, 1 resets.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_pose_tool(model: *mut Model, operation: u32) -> i32 {

@@ -14,6 +14,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun reference(operation: Int): Int = compare(live(), operation)
     @Synchronized fun faceViewTarget(): Float = faceTarget(live())
     @Synchronized fun handViewTarget(left: Boolean): FloatArray = handTarget(live(),left)
+    @Synchronized fun footViewTarget(left: Boolean): FloatArray = footTarget(live(),left)
     @Synchronized fun poseTool(operation: Int): Int = poseEdit(live(),operation)
     @Synchronized fun undo(): Int = step(live(), false)
     @Synchronized fun redo(): Int = step(live(), true)
@@ -36,6 +37,7 @@ class NativeModel : AutoCloseable {
     private external fun compare(handle: Long, operation: Int): Int
     private external fun faceTarget(handle: Long): Float
     private external fun handTarget(handle: Long,left:Boolean): FloatArray
+    private external fun footTarget(handle: Long,left:Boolean): FloatArray
     private external fun poseEdit(handle: Long, operation: Int): Int
     private external fun step(handle: Long, redo: Boolean): Int
     private external fun load(handle: Long, bytes: ByteArray): Int

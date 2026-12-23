@@ -35,6 +35,8 @@ float fw_face_view_target(const FwModel *model);
 /* Hand inspection center (side 0 left, 1 right); invalid inputs return NaNs. */
 typedef struct { float x, y, z; } FwHandTarget;
 FwHandTarget fw_hand_view_target(const FwModel *model, uint32_t side);
+/* The same three-float camera-target layout is used for feet. */
+FwHandTarget fw_foot_view_target(const FwModel *model, uint32_t side);
 /* Pose tools: 0 mirror, 1 reset. */
 int32_t fw_pose_tool(FwModel *model, uint32_t operation);
 int32_t fw_undo(FwModel *model);

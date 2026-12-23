@@ -132,6 +132,43 @@ import Foundation
         precondition(orbit[8]==posedHand[8] && orbit[9]==posedHand[9] && orbit[0] != posedHand[0])
         handStudio.frameFace(false)
         precondition(handStudio.uniforms(width:384,height:384)! == handBody)
+        let footStudio=StudioSession()
+        let footBody=footStudio.uniforms(width:384,height:384)!
+        let footProject=footStudio.save(), footPacket=footStudio.preview.data, footGLB=footStudio.export(1)!
+        func footCameraFile(_ value:[Float],_ name:String) throws {
+            var bits=value.map { $0.bitPattern.littleEndian }
+            let data=bits.withUnsafeMutableBytes { Data($0) }
+            try data.write(to:dir.appendingPathComponent("swift-"+name+".camera"))
+        }
+        footStudio.frameFoot(true)
+        let leftFoot=footStudio.uniforms(width:384,height:384)!
+        precondition(leftFoot.count==12 && leftFoot[4]==0.60 && leftFoot[8] < -0.09)
+        try footCameraFile(leftFoot,"left-foot")
+        footStudio.frameFoot(false)
+        let rightFoot=footStudio.uniforms(width:384,height:384)!
+        precondition(rightFoot[8] == -leftFoot[8] && rightFoot[5]==leftFoot[5] && rightFoot[9]==leftFoot[9])
+        try footCameraFile(rightFoot,"right-foot")
+        precondition(footStudio.revision==0 && footStudio.save()==footProject && footStudio.preview.data==footPacket && footStudio.export(1)==footGLB && footStudio.undo()==0)
+        footStudio.frameFace(false)
+        precondition(footStudio.uniforms(width:384,height:384)! == footBody)
+        precondition(footStudio.markReference()==0 && footStudio.set(0,11,1000)==1 && footStudio.set(2,6,550)==1)
+        footStudio.frameFoot(true)
+        let posedFoot=footStudio.uniforms(width:384,height:384)!
+        precondition(abs(posedFoot[9]-leftFoot[9])>0.05)
+        try footCameraFile(posedFoot,"posed-foot")
+        let posedFootProject=footStudio.save(), posedFootPacket=footStudio.preview.data
+        try posedFootProject.write(to:dir.appendingPathComponent("swift-posed-foot.formwright"))
+        try posedFootPacket.write(to:dir.appendingPathComponent("swift-posed-foot.preview"))
+        try footStudio.export(1)!.write(to:dir.appendingPathComponent("swift-posed-foot.glb"))
+        try footStudio.export(2)!.write(to:dir.appendingPathComponent("swift-posed-foot-rigged.glb"))
+        precondition(footStudio.toggleComparison()==1 && footStudio.uniforms(width:384,height:384)! == leftFoot && footStudio.preview.data==footPacket)
+        precondition(footStudio.save()==posedFootProject)
+        precondition(footStudio.toggleComparison()==1 && footStudio.uniforms(width:384,height:384)! == posedFoot && footStudio.preview.data==posedFootPacket)
+        footStudio.orbit(horizontal:0.8,vertical:0)
+        let footOrbit=footStudio.uniforms(width:384,height:384)!
+        precondition(footOrbit[8]==posedFoot[8] && footOrbit[9]==posedFoot[9] && footOrbit[0] != posedFoot[0])
+        footStudio.frameFace(false)
+        precondition(footStudio.uniforms(width:384,height:384)! == footBody)
         let studio = StudioSession()
         let initial = studio.preview.data
         let revision = studio.revision

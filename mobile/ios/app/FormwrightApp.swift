@@ -84,12 +84,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },
             button("Face","frame-face") { [weak self] in if let self { session.frameFace(true); refresh() } },
             button("L hand","frame-left-hand") { [weak self] in if let self { session.frameHand(true); refresh() } },
-            button("R hand","frame-right-hand") { [weak self] in if let self { session.frameHand(false); refresh() } }
+            button("R hand","frame-right-hand") { [weak self] in if let self { session.frameHand(false); refresh() } },
+            button("L foot","frame-left-foot") { [weak self] in if let self { session.frameFoot(true); refresh() } },
+            button("R foot","frame-right-foot") { [weak self] in if let self { session.frameFoot(false); refresh() } }
         ])
         framing.distribution = .fillEqually
         (framing.arrangedSubviews[0] as? UIButton)?.accessibilityLabel="Full body"
         (framing.arrangedSubviews[2] as? UIButton)?.accessibilityLabel="Left hand"
         (framing.arrangedSubviews[3] as? UIButton)?.accessibilityLabel="Right hand"
+        (framing.arrangedSubviews[4] as? UIButton)?.accessibilityLabel="Left foot"
+        (framing.arrangedSubviews[5] as? UIButton)?.accessibilityLabel="Right foot"
         let valueRow=UIStackView(arrangedSubviews:[value,precision])
         valueRow.distribution = .fillEqually
         precision.accessibilityLabel="Adjustment precision"

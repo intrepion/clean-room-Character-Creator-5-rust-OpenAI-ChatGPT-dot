@@ -8,7 +8,7 @@ fn main() {
     assert_eq!(
         args.len(),
         3,
-        "compare_mobile_camera PROJECT|neutral left|right CAMERA"
+        "compare_mobile_camera PROJECT|neutral left|right|left-foot|right-foot CAMERA"
     );
     let character = if args[0] == "neutral" {
         Character::default()
@@ -18,7 +18,9 @@ fn main() {
     let view = match args[1].to_str() {
         Some("left") => Inspection::LeftHand,
         Some("right") => Inspection::RightHand,
-        _ => panic!("expected left or right"),
+        Some("left-foot") => Inspection::LeftFoot,
+        Some("right-foot") => Inspection::RightFoot,
+        _ => panic!("expected left, right, left-foot or right-foot"),
     };
     let expected = Camera {
         distance: view.distance(),

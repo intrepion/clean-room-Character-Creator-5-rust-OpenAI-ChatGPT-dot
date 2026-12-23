@@ -151,6 +151,51 @@ fun main(args: Array<String>) {
         hands.frameFace(false)
         check(hands.uniforms(384,384)!!.contentEquals(body))
     }
+    StudioSession().use { feet ->
+        val body=feet.uniforms(384,384)!!
+        val project=feet.save()
+        val packet=feet.preview
+        val glb=feet.export(1)!!
+        fun cameraFile(value:FloatArray,name:String) {
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            value.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-$name.camera").writeBytes(buffer.array())
+        }
+        feet.frameFoot(true)
+        val left=feet.uniforms(384,384)!!
+        check(left.size==12 && left[4]==.60f && left[8] < -.09f)
+        cameraFile(left,"left-foot")
+        feet.frameFoot(false)
+        val right=feet.uniforms(384,384)!!
+        check(right[8]==-left[8] && right[5]==left[5] && right[9]==left[9])
+        cameraFile(right,"right-foot")
+        check(feet.preview===packet && feet.save().contentEquals(project) && feet.export(1)!!.contentEquals(glb) && feet.undo()==0)
+        feet.frameFace(false)
+        check(feet.uniforms(384,384)!!.contentEquals(body))
+        check(feet.markReference()==0 && feet.set(0,11,1000)==1 && feet.set(2,6,550)==1)
+        feet.frameFoot(true)
+        val posed=feet.uniforms(384,384)!!
+        check(kotlin.math.abs(posed[9]-left[9])>.05f)
+        cameraFile(posed,"posed-foot")
+        val posedProject=feet.save()
+        val posedPacket=feet.preview
+        File(args[0],"kotlin-posed-foot.formwright").writeBytes(posedProject)
+        val preview=posedPacket.data()
+        File(args[0],"kotlin-posed-foot.preview").writeBytes(ByteArray(preview.remaining()).also{preview.get(it)})
+        File(args[0],"kotlin-posed-foot.glb").writeBytes(feet.export(1)!!)
+        File(args[0],"kotlin-posed-foot-rigged.glb").writeBytes(feet.export(2)!!)
+        check(feet.toggleComparison()==1 && feet.uniforms(384,384)!!.contentEquals(left))
+        val referencePacket=feet.preview.data()
+        val originalPacket=packet.data()
+        check(referencePacket==originalPacket && feet.save().contentEquals(posedProject))
+        check(feet.toggleComparison()==1 && feet.uniforms(384,384)!!.contentEquals(posed))
+        check(feet.preview.data()==posedPacket.data())
+        feet.orbit(.8f,0f)
+        val orbit=feet.uniforms(384,384)!!
+        check(orbit[8]==posed[8] && orbit[9]==posed[9] && orbit[0]!=posed[0])
+        feet.frameFace(false)
+        check(feet.uniforms(384,384)!!.contentEquals(body))
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())
