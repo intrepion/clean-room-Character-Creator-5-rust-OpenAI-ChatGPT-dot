@@ -607,6 +607,7 @@ fn authored_shape_regions_are_complete_and_stable() {
         Morph::ArmLength,
         Morph::ChestDepth,
         Morph::NeckWidth,
+        Morph::UpperArmGirth,
     ];
     let body: Vec<_> = Morph::ALL
         .into_iter()
@@ -883,6 +884,62 @@ fn neck_width_v16_preserves_older_project_encodings() {
     assert!(Character::decode(&bad).is_err());
     let mut invalid = wide;
     invalid[52..54].copy_from_slice(&0i16.to_le_bytes());
+    let end = invalid.len() - 8;
+    let hash = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
+        (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+    });
+    invalid[end..].copy_from_slice(&hash.to_le_bytes());
+    assert!(Character::decode(&invalid).is_err());
+}
+
+#[test]
+fn upper_arm_girth_v17_preserves_older_project_encodings() {
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::UpperArmGirth, 1001))
+            .is_err()
+    );
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::UpperArmGirth, 1000))
+            .unwrap()
+    );
+    let wide = editor.character().encode();
+    assert_eq!(wide.len(), 113);
+    assert_eq!(&wide[..8], b"FWRIGHTH");
+    assert_eq!(
+        Character::decode(&wide)
+            .unwrap()
+            .morph(Morph::UpperArmGirth),
+        1000
+    );
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), neutral);
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::NeckWidth, 500))
+            .unwrap()
+    );
+    let blink = editor.character().encode();
+    assert_eq!(&blink[..8], b"FWRIGHTG");
+    assert!(
+        editor
+            .apply(Command::SetMorph(Morph::UpperArmGirth, -1000))
+            .unwrap()
+    );
+    let both = editor.character().encode();
+    let decoded = Character::decode(&both).unwrap();
+    assert_eq!(decoded.morph(Morph::NeckWidth), 500);
+    assert_eq!(decoded.morph(Morph::UpperArmGirth), -1000);
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), blink);
+    let mut bad = wide.clone();
+    bad[7] = b'I';
+    assert!(Character::decode(&bad).is_err());
+    let mut invalid = wide;
+    invalid[54..56].copy_from_slice(&0i16.to_le_bytes());
     let end = invalid.len() - 8;
     let hash = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
         (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)

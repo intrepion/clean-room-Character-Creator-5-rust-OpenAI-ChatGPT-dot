@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 17 default\n".to_vec(),
+        b"formwright-replay 18 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -710,4 +710,55 @@ fn neck_width_cli_and_replay_v16() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("neck.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn upper_arm_girth_cli_and_replay_v17() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "arm-girth.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("arm-girth.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &[
+                "set-morph",
+                "arm-girth.formwright",
+                "upper-arm-girth",
+                "1000"
+            ]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(dir.0.join("arm-girth.formwright")).unwrap();
+    assert_eq!(&bytes[..8], b"FWRIGHTH");
+    assert_eq!(bytes.len(), 113);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "arm-girth.formwright"]).stdout)
+            .unwrap()
+            .contains("upper-arm-girth=1000")
+    );
+    for v in [16, 17] {
+        fs::write(
+            dir.0.join("arm-girth.replay"),
+            format!("formwright-replay {v} default\nmorph upper-arm-girth 1000\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "arm-girth.replay"]).status.success(),
+            v == 17
+        );
+    }
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "arm-girth.formwright", "upper-arm-girth", "0"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(
+        fs::read(dir.0.join("arm-girth.formwright")).unwrap(),
+        neutral
+    );
 }

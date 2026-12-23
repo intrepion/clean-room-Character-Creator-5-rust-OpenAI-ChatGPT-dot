@@ -601,13 +601,13 @@ test('shared body and face groups filter controls without editing or rebuilding 
   const canvas=page.locator('#viewport'), region=page.getByRole('group',{name:'Shape region'});
   const original=await download(page,'#project'), originalGLB=await download(page,'#export');
   const visible=page.locator('[data-shape-row]:visible');
-  await expect(visible).toHaveCount(23);
+  await expect(visible).toHaveCount(24);
   const body=region.getByRole('button',{name:'Body',exact:true});
   const face=region.getByRole('button',{name:'Face',exact:true});
   const all=region.getByRole('button',{name:'All',exact:true});
   const view=await canvas.screenshot();
   await body.click();
-  await expect(visible).toHaveCount(9);
+  await expect(visible).toHaveCount(10);
   await expect(body).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#morph-19')).toBeVisible();
   await expect(page.locator('#morph-4')).toBeHidden();
@@ -627,7 +627,7 @@ test('shared body and face groups filter controls without editing or rebuilding 
   expect((await download(page,'#project')).equals(original)).toBe(true);
   expect((await download(page,'#export')).equals(originalGLB)).toBe(true);
   await all.click();
-  await expect(visible).toHaveCount(23);
+  await expect(visible).toHaveCount(24);
   await expect(page.locator('#morph-19')).toHaveValue('0');
   await page.setViewportSize({width:390,height:844});
   await face.click();
@@ -854,6 +854,31 @@ test('neck width is independently editable and roundtrips V16 without changing n
   await changedFrame(page,()=>page.locator('#morph-22').press('Home'));
   await expect(page.locator('#morph-22')).toHaveValue('-1000');
   await changedFrame(page,()=>page.locator('[data-reset-morph="22"]').click());
+  expect((await download(page,'#project')).equals(neutral)).toBe(true);
+  expect((await download(page,'#export')).equals(mesh)).toBe(true);
+});
+
+test('upper arm girth is independently editable and roundtrips V17 without changing neutral',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const neutral=await download(page,'#project');
+  const mesh=await download(page,'#export');
+  const original=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#morph-23').press('End'));
+  expect((await canvas.screenshot({path:info.outputPath('arm-girth.png')})).equals(original)).toBe(false);
+  const wide=await download(page,'#project');
+  expect(wide.length).toBe(113);expect(wide.subarray(0,8).toString()).toBe('FWRIGHTH');
+  await writeFile(info.outputPath('girth-v17.formwright'),wide);
+  await writeFile(info.outputPath('girth-v17.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('girth-v17-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#morph-23')).toHaveValue('1000');
+  expect((await download(page,'#project')).equals(wide)).toBe(true);
+  await changedFrame(page,()=>page.locator('#morph-23').press('Home'));
+  await expect(page.locator('#morph-23')).toHaveValue('-1000');
+  await changedFrame(page,()=>page.locator('[data-reset-morph="23"]').click());
   expect((await download(page,'#project')).equals(neutral)).toBe(true);
   expect((await download(page,'#export')).equals(mesh)).toBe(true);
 });

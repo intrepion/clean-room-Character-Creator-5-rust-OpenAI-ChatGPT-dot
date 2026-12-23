@@ -381,11 +381,30 @@ pub(crate) fn standing_body_and_digits(
     right.extend(bridge.into_iter().rev());
     leg(&mut mesh, &left, -1.0, character, &mut toes[..5]);
     leg(&mut mesh, &right, 1.0, character, &mut toes[5..]);
-    for (lo, sign) in [(18, -1.0), (66, 1.0)] {
+    let mut upper_arm_starts = [0; 2];
+    for (i, (lo, sign)) in [(18, -1.0), (66, 1.0)].into_iter().enumerate() {
         let boundary = shoulder_boundary(&rows, lo);
+        upper_arm_starts[i] = mesh.positions.len();
         arm(&mut mesh, &boundary, sign, character, &mut digits);
     }
     smooth_shoulder_junctions(&mut mesh, character);
+    // The two proximal muscle rings follow the actual relaxed centers.
+    // The shoulder socket, elbow and all distal rings stay unchanged.
+    let girth = morph(character, Morph::UpperArmGirth);
+    if girth != 0. {
+        for start in upper_arm_starts {
+            for (row, weight) in [(1, 0.55), (2, 0.80)] {
+                let ring = &mut mesh.positions[start + 38 * row..start + 38 * (row + 1)];
+                let center = ring.iter().copied().fold([0.; 3], add).map(|v| v / 38.);
+                for p in ring {
+                    *p = add(
+                        center,
+                        sub(*p, center).map(|v| v * (1. + 0.28 * girth * weight)),
+                    );
+                }
+            }
+        }
+    }
     // Apply the rib cage control only to torso atlas rings after shoulder
     // junction relaxation so arm sockets and limb vertices stay exact.
     if depth_morph != 0. {

@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./23))
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./24))
 SHAPE
 )
     click "$x" "$y"
@@ -181,6 +181,31 @@ python3 - "$d/test.formwright" <<'NECK'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 NECK
+# Upper arm girth is independent; switch to the body framing to see it.
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
+grim "$d/girth-before.png"
+if [[ "$panel_mode" == panel ]]; then
+    for _ in $(seq 1 10); do shape_click 206 23; done
+else
+    key Tab
+    for _ in $(seq 1 10); do key equal; done
+fi
+window | grep 'UpperArmGirth: 1000'
+grim "$d/girth.png"
+key F5
+cp "$d/test.formwright" "$d/girth-v17.formwright"
+python3 - "$d/test.formwright" <<'GIRTH'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==113 and b[:8]==b'FWRIGHTH' and struct.unpack_from('<h',b,54)==(1000,)
+GIRTH
+for _ in $(seq 1 10); do key z; done
+grim "$d/girth-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'GIRTH'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+GIRTH
+if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 # Fifth pose page controls only eye gaze; undo restores identical neutral.
 for _ in 1 2 3 4; do
     if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
@@ -503,6 +528,8 @@ cmp "$d/pose-original.formwright" "$d/test.formwright"
 key Tab
 window | grep 'NeckWidth: 0'
 key Tab
+window | grep 'UpperArmGirth: 0'
+key Tab
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
 window | grep 'HeadWidth: 0'
@@ -563,6 +590,12 @@ neck=Image.open(d/'neck-width.png').convert('RGB').crop((0,0,900,h))
 neck_undo=Image.open(d/'neck-undo.png').convert('RGB').crop((0,0,900,h))
 assert neck.tobytes()!=frame['face'].tobytes()
 assert neck_undo.tobytes()==frame['face'].tobytes()
+girth_before=Image.open(d/'girth-before.png').convert('RGB').crop((0,0,900,h))
+girth=Image.open(d/'girth.png').convert('RGB').crop((0,0,900,h))
+girth_undo=Image.open(d/'girth-undo.png').convert('RGB').crop((0,0,900,h))
+assert girth.tobytes()!=girth_before.tobytes()
+assert girth_undo.tobytes()==girth_before.tobytes()
+
 
 
 

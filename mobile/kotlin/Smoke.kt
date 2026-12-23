@@ -157,11 +157,25 @@ fun main(args: Array<String>) {
         check(neck.open(saved) && neck.get(0,22)==1000)
         check(neck.set(0,22,0)==1 && neck.save().contentEquals(original) && neck.preview.data()==originalPreview)
     }
+    StudioSession().use { girth ->
+        val original=girth.save()
+        val originalPreview=girth.preview.data()
+        check(girth.set(0,23,1000)==1)
+        val saved=girth.save()
+        check(saved.size==113 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTH")
+        File(args[0],"kotlin-girth.formwright").writeBytes(saved)
+        File(args[0],"kotlin-girth.glb").writeBytes(girth.export(1)!!)
+        File(args[0],"kotlin-girth-rigged.glb").writeBytes(girth.export(2)!!)
+        val packet=girth.preview.data()
+        File(args[0],"kotlin-girth.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(girth.open(saved) && girth.get(0,23)==1000)
+        check(girth.set(0,23,0)==1 && girth.save().contentEquals(original) && girth.preview.data()==originalPreview)
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview
-        check((0 until 23).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22))
-        check((0 until 23).count { regions.morphRegion(it)==1 }==14)
+        check((0 until 24).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23))
+        check((0 until 24).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->

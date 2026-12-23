@@ -1,0 +1,2 @@
+fixture=narrow-arm fingerprint=c2d4f0de5a3abbe4 vertices=24958 triangles=46288 static_bytes=1462088 rigged_bytes=2072204
+fixture=broad-arm fingerprint=02e50913729bb343 vertices=24958 triangles=46288 static_bytes=1462088 rigged_bytes=2072204
