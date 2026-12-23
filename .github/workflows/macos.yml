@@ -1,0 +1,63 @@
+name: macOS ARM64 checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  macos-arm64:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/formwright-mac-target
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Verify Apple Silicon runner and compiler storage
+        shell: bash
+        run: |
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          df -h "$RUNNER_TEMP"
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Core formatting
+        run: cargo fmt --all --check
+      - name: Core lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Core tests
+        run: cargo test --locked --workspace
+      - name: Check canonical replay fixture
+        run: python scripts/check_replay.py
+      - name: Geometry formatting
+        run: cargo fmt --manifest-path graphics/Cargo.toml --all --check
+      - name: Geometry lint
+        run: cargo clippy --manifest-path graphics/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Geometry tests
+        run: cargo test --manifest-path graphics/Cargo.toml --locked
+      - name: Measure storage and clear completed core and geometry compiler outputs
+        shell: bash
+        run: |
+          test "$CARGO_TARGET_DIR" = "$RUNNER_TEMP/formwright-mac-target"
+          df -h "$RUNNER_TEMP"
+          cargo clean --target-dir "$CARGO_TARGET_DIR"
+      - name: Desktop formatting
+        run: cargo fmt --manifest-path desktop/raw/Cargo.toml --all --check
+      - name: Desktop lint
+        run: cargo clippy --manifest-path desktop/raw/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Desktop tests
+        run: cargo test --manifest-path desktop/raw/Cargo.toml --locked
+      - name: Measure storage and clear completed desktop compiler outputs
+        shell: bash
+        run: |
+          test "$CARGO_TARGET_DIR" = "$RUNNER_TEMP/formwright-mac-target"
+          df -h "$RUNNER_TEMP"
+          cargo clean --target-dir "$CARGO_TARGET_DIR"
+      - name: Renderer formatting
+        run: cargo fmt --manifest-path graphics/render/Cargo.toml --all --check
+      - name: Renderer lint
+        run: cargo clippy --manifest-path graphics/render/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Renderer tests
+        run: cargo test --manifest-path graphics/render/Cargo.toml --locked
+      - name: Report final runner disk usage
+        shell: bash
+        run: df -h "$RUNNER_TEMP"
