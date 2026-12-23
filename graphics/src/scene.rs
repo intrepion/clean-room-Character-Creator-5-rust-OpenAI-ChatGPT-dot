@@ -458,6 +458,68 @@ fn facial_ribbon(
     }
     Some(mesh)
 }
+// Original individually tapered eyebrow strokes, in two staggered
+// rows rather than one solid painted polygon. Each point samples the
+// actual deformed skin surface, keeping the brow attached to all morphs.
+fn brow_strands(
+    patch: &[SurfaceTriangle],
+    x: f32,
+    rx: f32,
+    brow_y: f32,
+    height: f32,
+    sign: f32,
+) -> Option<Mesh> {
+    let mut mesh = empty();
+    let sample = |a: f32, t: f32| {
+        let arch = 0.005 * g(a, 0.3, 0.75) - 0.0015 * a;
+        let width = (0.0003 + 0.0034 * (1. - a * a)) * height;
+        [
+            x + sign * rx * a,
+            brow_y + arch * height + (t - 0.5) * width,
+        ]
+    };
+    for row in 0..2 {
+        for i in 0..32 {
+            let a = -0.98 + 1.78 * (i as f32 + 0.18 + 0.53 * row as f32) / 32.;
+            let tip_a =
+                (a + 0.14 + 0.025 * row as f32 + [0., 0.018, -0.012, 0.009][i % 4]).min(0.995);
+            let root = sample(a, 0.10 + 0.34 * row as f32);
+            let tip = sample(tip_a, 0.70 + 0.25 * row as f32);
+            let dx = tip[0] - root[0];
+            let dy = tip[1] - root[1];
+            let length = (dx * dx + dy * dy).sqrt();
+            let across = [-dy / length, dx / length];
+            let mid = [
+                (root[0] + tip[0]) * 0.5,
+                (root[1] + tip[1]) * 0.5 + 0.00015 * height,
+            ];
+            let width = 0.00026 * (0.75 + 0.25 * (1. - a * a));
+            let base = mesh.positions.len() as u32;
+            for (centre, width, t) in [(root, width, 0.), (mid, width * 0.62, 0.5)] {
+                for s in [-1., 1.] {
+                    let px = centre[0] + across[0] * width * s;
+                    let py = centre[1] + across[1] * width * s;
+                    let (z, n) = front_sample(patch, px, py)?;
+                    vertex(&mut mesh, [px, py, z + 0.00035], n, [(s + 1.) * 0.5, t]);
+                }
+            }
+            let (z, n) = front_sample(patch, tip[0], tip[1])?;
+            vertex(&mut mesh, [tip[0], tip[1], z + 0.00035], n, [0.5, 1.]);
+            mesh.indices.extend([
+                base,
+                base + 2,
+                base + 1,
+                base + 1,
+                base + 2,
+                base + 3,
+                base + 2,
+                base + 4,
+                base + 3,
+            ]);
+        }
+    }
+    Some(mesh)
+}
 fn face_landmarks(
     skin: &Mesh,
     character: &Character,
@@ -479,13 +541,7 @@ fn face_landmarks(
         let patch = face_patch(skin, x, brow_y, rx + 0.003, 0.014);
         append(
             &mut brows.mesh,
-            facial_ribbon(&patch, x, rx, 0.00035, |u| {
-                let a = u * sign;
-                let arch = 0.005 * g(a, 0.3, 0.75) - 0.0015 * a;
-                let thickness = (0.0003 + 0.0034 * (1. - a * a)) * height;
-                let center = brow_y + arch * height;
-                [center - thickness * 0.5, center + thickness * 0.5]
-            })?,
+            brow_strands(&patch, x, rx, brow_y, height, sign)?,
         );
     }
     let mouth_y = body_y(character, vertical_position(character, 1.596));

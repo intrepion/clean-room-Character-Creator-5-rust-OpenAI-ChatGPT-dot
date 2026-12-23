@@ -668,3 +668,44 @@ fn upper_lashes_are_tapered_attached_and_follow_eye_morph_and_pose() {
     assert_eq!(recolored, posed);
     assert_ne!(new_color, color);
 }
+
+#[test]
+fn eyebrows_use_original_individual_tapered_surface_strands() {
+    let mut editor = Editor::default();
+    let verify = |c: &Character| {
+        let scene = character_scene(c).unwrap();
+        let brow = part(&scene.parts, "Eyebrows");
+        let skin = formwright_geometry::standing_body(c);
+        assert_eq!(brow.mesh.positions.len(), 2 * 64 * 5);
+        assert_eq!(brow.mesh.indices.len(), 2 * 64 * 9);
+        for (i, strand) in brow.mesh.positions.as_chunks::<5>().0.iter().enumerate() {
+            let side = if i < 64 { -1. } else { 1. };
+            let root = (strand[0][0] + strand[1][0]) * 0.5;
+            assert!((strand[4][0] - root) * side > 0.0003);
+            let width =
+                |a: [f32; 3], b: [f32; 3]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();
+            assert!(width(strand[2], strand[3]) < width(strand[0], strand[1]) * 0.8);
+            for p in strand {
+                let z = front_z(&skin, p[0], p[1]);
+                assert!(
+                    (0.0001..0.0009).contains(&(p[2] - z)),
+                    "brow strand {i} sampled clearance {}",
+                    p[2] - z
+                );
+            }
+        }
+        (brow.mesh.positions.clone(), brow.material.color)
+    };
+    let (neutral, color) = verify(editor.character());
+    editor
+        .apply(Command::SetMorph(Morph::BrowHeight, 750))
+        .unwrap();
+    let (raised, _) = verify(editor.character());
+    assert_ne!(raised, neutral);
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    let (recolored, new_color) = verify(editor.character());
+    assert_eq!(raised, recolored);
+    assert_ne!(color, new_color);
+}
