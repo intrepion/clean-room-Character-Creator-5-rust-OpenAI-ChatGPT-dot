@@ -1757,3 +1757,59 @@ fn sclera_has_original_limbal_and_peripheral_tint_without_moving_with_pose() {
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn eyelid_fold_has_bounded_relief_without_moving_the_aperture_or_attachment() {
+    for shape in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        for morph in [Morph::EyeOpening, Morph::EyeSpacing, Morph::HeadWidth] {
+            editor.apply(Command::SetMorph(morph, shape)).unwrap();
+        }
+        for closure in [0, 1000, -1000] {
+            editor
+                .apply(Command::SetMorph(Morph::LidClosure, closure))
+                .unwrap();
+            let c = editor.character();
+            let scene = character_scene(c).unwrap();
+            let body = formwright_geometry::standing_body(c);
+            let lid = &part(&scene.parts, "Eyelid skin").mesh;
+            let pupil = &part(&scene.parts, "Pupil").mesh;
+            let stride = 49;
+            let eye_count = lid.positions.len() / 2;
+            for (eye, globe) in lid
+                .positions
+                .chunks_exact(eye_count)
+                .zip(pupil.positions.chunks_exact(pupil.positions.len() / 2))
+            {
+                let center = [globe[0][0], globe[0][1], globe[0][2] - 0.0125];
+                let relief = |row: usize, col: usize| {
+                    let [x, y, z] = eye[row * stride + col];
+                    let t = row as f32 / 4.;
+                    let skin = front_z(&body, x, y) + 0.00008 + 0.00022 * (1. - t);
+                    let radial =
+                        0.0125_f32.powi(2) - (x - center[0]).powi(2) - (y - center[1]).powi(2);
+                    let base = if radial > 0. {
+                        skin.max(center[2] + radial.sqrt() + 0.00045)
+                    } else {
+                        skin
+                    };
+                    z - base
+                };
+                let upper = relief(2, 12);
+                let lower = relief(1, 36);
+                eprintln!("shape {shape} closure {closure}: upper {upper:.6} lower {lower:.6}");
+                assert!(upper > 0.00025 && upper < 0.00065 && lower > 0.00014 && lower < 0.0004);
+                for row in [0, 4] {
+                    for col in [0, 12, 24, 36, 48] {
+                        assert!(relief(row, col).abs() < 0.000015);
+                    }
+                }
+                for row in 1..4 {
+                    for col in [0, 24, 48] {
+                        assert!(relief(row, col).abs() < 0.000015);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -354,7 +354,16 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32, closure: f32
             let face = face + (0.00008 + 0.00022 * (1. - t));
             let radial = RADIUS * RADIUS - dx * dx - dy * dy;
             let ball = center[2] + radial.max(0.0).sqrt() + 0.00045;
-            let z = if radial > 0.0 { face.max(ball) } else { face };
+            // Sculpt shallow orbicularis lid rolls on the existing annulus.
+            // The upper fold relaxes on closure. Both fade exactly at the
+            // canthi, inner rim and outer sampled attachment; the added
+            // positive depth cannot reduce the original globe clearance.
+            let fade = 4. * t * (1. - t);
+            let upper_fold =
+                0.00055 * s.max(0.).powi(2) * g(t, 0.5, 0.20) * (1. - 0.40 * closure.max(0.));
+            let lower_roll = 0.00028 * (-s).max(0.).powi(2) * g(t, 0.25, 0.18);
+            let z = (if radial > 0.0 { face.max(ball) } else { face })
+                + fade * (upper_fold + lower_roll);
             vertex(
                 &mut mesh,
                 [x, y, z],
