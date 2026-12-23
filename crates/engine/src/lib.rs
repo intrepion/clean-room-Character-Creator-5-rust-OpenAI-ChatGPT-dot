@@ -9,6 +9,8 @@ const MAGIC_FINGERS: &[u8; 8] = b"FWRIGHT5";
 const MAGIC_DISTAL: &[u8; 8] = b"FWRIGHT4";
 const MAGIC_EXTENDED: &[u8; 8] = b"FWRIGHT6";
 const MAGIC_EXPRESSION: &[u8; 8] = b"FWRIGHT7";
+const MAGIC_HAIR_COLOR: &[u8; 8] = b"FWRIGHT8";
+const LEGACY_APPEARANCES: usize = 4;
 const V6_MORPHS: usize = 16;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
@@ -19,7 +21,8 @@ pub const PROJECT_V3_BYTES: usize = PROJECT_V1_BYTES + 20;
 pub const PROJECT_V4_BYTES: usize = PROJECT_V1_BYTES + 30;
 pub const PROJECT_V5_BYTES: usize = PROJECT_V1_BYTES + 2 * Joint::ALL.len();
 pub const PROJECT_V6_BYTES: usize = PROJECT_V5_BYTES + 2 * (V6_MORPHS - LEGACY_MORPHS);
-pub const PROJECT_BYTES: usize = PROJECT_V5_BYTES + 2 * (Morph::ALL.len() - LEGACY_MORPHS);
+pub const PROJECT_V7_BYTES: usize = PROJECT_V5_BYTES + 2 * (Morph::ALL.len() - LEGACY_MORPHS);
+pub const PROJECT_BYTES: usize = PROJECT_V7_BYTES + 1;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,15 +101,23 @@ pub enum Appearance {
     Eyes,
     Hair,
     Outfit,
+    HairColor,
 }
 impl Appearance {
-    pub const ALL: [Self; 4] = [Self::Skin, Self::Eyes, Self::Hair, Self::Outfit];
+    pub const ALL: [Self; 5] = [
+        Self::Skin,
+        Self::Eyes,
+        Self::Hair,
+        Self::Outfit,
+        Self::HairColor,
+    ];
     pub const fn count(self) -> u8 {
         match self {
             Self::Skin => 8,
             Self::Eyes => 6,
             Self::Hair => 4,
             Self::Outfit => 3,
+            Self::HairColor => 6,
         }
     }
 }
@@ -198,7 +209,7 @@ impl std::error::Error for Error {}
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Character {
     morphs: [i16; Morph::ALL.len()],
-    appearance: [u8; 4],
+    appearance: [u8; Appearance::ALL.len()],
     joints: [i16; Joint::ALL.len()],
 }
 impl Character {
@@ -249,8 +260,15 @@ impl Character {
             0
         }
     }
+    fn appearance_count(&self) -> usize {
+        if self.appearance(Appearance::HairColor) != 0 {
+            Appearance::ALL.len()
+        } else {
+            LEGACY_APPEARANCES
+        }
+    }
     fn morph_count(&self) -> usize {
-        if self.morph(Morph::Smile) != 0 {
+        if self.appearance_count() > LEGACY_APPEARANCES || self.morph(Morph::Smile) != 0 {
             Morph::ALL.len()
         } else if self.morphs[LEGACY_MORPHS..V6_MORPHS]
             .iter()
@@ -268,16 +286,21 @@ impl Character {
         } else {
             self.pose_count()
         };
-        let magic = match morph_count {
-            V6_MORPHS => MAGIC_EXTENDED,
-            LEGACY_MORPHS => match count {
-                19 => MAGIC_FINGERS,
-                15 => MAGIC_DISTAL,
-                10 => MAGIC_FULL_POSE,
-                5 => MAGIC_POSED,
-                _ => MAGIC,
-            },
-            _ => MAGIC_EXPRESSION,
+        let appearance_count = self.appearance_count();
+        let magic = if appearance_count > LEGACY_APPEARANCES {
+            MAGIC_HAIR_COLOR
+        } else {
+            match morph_count {
+                V6_MORPHS => MAGIC_EXTENDED,
+                LEGACY_MORPHS => match count {
+                    19 => MAGIC_FINGERS,
+                    15 => MAGIC_DISTAL,
+                    10 => MAGIC_FULL_POSE,
+                    5 => MAGIC_POSED,
+                    _ => MAGIC,
+                },
+                _ => MAGIC_EXPRESSION,
+            }
         };
         magic
             .iter()
@@ -287,7 +310,7 @@ impl Character {
                     .iter()
                     .flat_map(|v| v.to_le_bytes()),
             )
-            .chain(self.appearance)
+            .chain(self.appearance[..appearance_count].iter().copied())
             .chain(self.joints[..count].iter().flat_map(|v| v.to_le_bytes()))
     }
     pub fn encode(&self) -> Vec<u8> {
@@ -297,15 +320,28 @@ impl Character {
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
-        let (posed, morph_count) = match bytes.len() {
-            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => (0, LEGACY_MORPHS),
-            PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => (5, LEGACY_MORPHS),
-            PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => (10, LEGACY_MORPHS),
-            PROJECT_V4_BYTES if &bytes[..8] == MAGIC_DISTAL => (15, LEGACY_MORPHS),
-            PROJECT_V5_BYTES if &bytes[..8] == MAGIC_FINGERS => (19, LEGACY_MORPHS),
-            PROJECT_V6_BYTES if &bytes[..8] == MAGIC_EXTENDED => (Joint::ALL.len(), V6_MORPHS),
-            PROJECT_BYTES if &bytes[..8] == MAGIC_EXPRESSION => {
-                (Joint::ALL.len(), Morph::ALL.len())
+        let (posed, morph_count, appearance_count) = match bytes.len() {
+            PROJECT_V1_BYTES if &bytes[..8] == MAGIC => (0, LEGACY_MORPHS, LEGACY_APPEARANCES),
+            PROJECT_V2_BYTES if &bytes[..8] == MAGIC_POSED => {
+                (5, LEGACY_MORPHS, LEGACY_APPEARANCES)
+            }
+            PROJECT_V3_BYTES if &bytes[..8] == MAGIC_FULL_POSE => {
+                (10, LEGACY_MORPHS, LEGACY_APPEARANCES)
+            }
+            PROJECT_V4_BYTES if &bytes[..8] == MAGIC_DISTAL => {
+                (15, LEGACY_MORPHS, LEGACY_APPEARANCES)
+            }
+            PROJECT_V5_BYTES if &bytes[..8] == MAGIC_FINGERS => {
+                (19, LEGACY_MORPHS, LEGACY_APPEARANCES)
+            }
+            PROJECT_V6_BYTES if &bytes[..8] == MAGIC_EXTENDED => {
+                (Joint::ALL.len(), V6_MORPHS, LEGACY_APPEARANCES)
+            }
+            PROJECT_V7_BYTES if &bytes[..8] == MAGIC_EXPRESSION => {
+                (Joint::ALL.len(), Morph::ALL.len(), LEGACY_APPEARANCES)
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_HAIR_COLOR => {
+                (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
         };
@@ -315,7 +351,7 @@ impl Character {
         }
         let mut character = Self::default();
         let morph_end = 8 + 2 * morph_count;
-        let appearance_end = morph_end + Appearance::ALL.len();
+        let appearance_end = morph_end + appearance_count;
         for (morph, pair) in Morph::ALL
             .iter()
             .zip(bytes[8..morph_end].as_chunks::<2>().0)
@@ -350,7 +386,9 @@ impl Character {
         }
         // Every appended morph version requires a nonzero field in that
         // version; older project encodings keep their minimal pose spelling.
-        if character.morph_count() != morph_count {
+        if character.appearance_count() != appearance_count
+            || character.morph_count() != morph_count
+        {
             return Err(Error::InvalidFile);
         }
         if morph_count == LEGACY_MORPHS && character.pose_count() != posed {

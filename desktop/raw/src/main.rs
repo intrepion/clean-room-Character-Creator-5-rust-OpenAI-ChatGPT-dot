@@ -429,6 +429,9 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("2") => Action::Cycle(Appearance::Eyes),
             Key::Character(c) if c.eq_ignore_ascii_case("3") => Action::Cycle(Appearance::Outfit),
             Key::Character(c) if c.eq_ignore_ascii_case("4") => Action::Cycle(Appearance::Hair),
+            Key::Character(c) if c.eq_ignore_ascii_case("c") => {
+                Action::Cycle(Appearance::HairColor)
+            }
             Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
                 let Some(&j) =
                     Joint::ALL.get(c.parse::<usize>().expect("pose key") - 5 + self.pose_page * 5)

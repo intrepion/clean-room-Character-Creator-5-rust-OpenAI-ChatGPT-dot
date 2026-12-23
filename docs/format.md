@@ -47,3 +47,12 @@ Version 7 appends Smile, a signed i16 in -1000..1000. Magic FWRIGHT7,
 canonical only when Smile is nonzero. Resetting Smile selects the exact
 older canonical format appropriate to all remaining fields. Replay v7
 adds the `smile` morph name; versions 1–6 reject that command.
+
+Version 8 adds a single hair color override byte after the four existing
+appearance IDs. Magic FWRIGHT8, 93 bytes: 8-byte header, 17 morphs
+(34 bytes), five appearance bytes, all 19 joint values (38 bytes),
+checksum over the preceding 85 bytes. Hair color IDs: 0 style default,
+1 dark, 2 brown, 3 auburn, 4 blond, 5 silver. v8 is canonical only when
+the color override is nonzero. Resetting to 0 returns the exact v1–v7
+format appropriate to the rest of the character. Replay v8 permits
+`appearance hair-color VALUE`; older replay versions reject it.

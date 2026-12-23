@@ -384,3 +384,33 @@ test('face framing redraws actual closeup and full-body reset without editing pr
   expect((await canvas.screenshot()).equals(front)).toBe(true);
   await expect(page.locator('#state')).toHaveText('Downloaded character.glb');
 });
+
+test('independent hair color survives style change and v8 save while legacy reset is exact',async({page},info)=>{
+  await load(page,'./'); const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const ordinary=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#hair-color').selectOption('4'));
+  const blond=await canvas.screenshot({path:info.outputPath('blond.png')});
+  expect(blond.equals(ordinary)).toBe(false);
+  let saved=await download(page,'#project');expect(saved.length).toBe(93);expect(saved.subarray(0,8).toString()).toBe('FWRIGHT8');expect(saved[46]).toBe(4);
+  await changedFrame(page,()=>page.locator('#hair').selectOption('2'));
+  expect(await page.locator('#hair-color').inputValue()).toBe('4');
+  await canvas.screenshot({path:info.outputPath('swept-blond.png')});
+  saved=await download(page,'#project');await writeFile(info.outputPath('hair-color-v8.formwright'),saved);
+  await writeFile(info.outputPath('hair-color-v8.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('hair-color-v8-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#hair-color')).toHaveValue('4');await expect(page.locator('#hair')).toHaveValue('2');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.locator('#hair').selectOption('0'));
+  await changedFrame(page,()=>page.locator('#hair-color').selectOption('0'));
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  await page.locator('#import-file').setInputFiles({name:'colored.formwright',mimeType:'application/octet-stream',buffer:saved});
+  await expect(page.locator('#import-pending')).toBeVisible();
+  await page.locator('#import-confirm').click();
+  await expect(page.locator('#hair-color')).toHaveValue('4');
+  await expect(page.locator('#hair')).toHaveValue('2');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

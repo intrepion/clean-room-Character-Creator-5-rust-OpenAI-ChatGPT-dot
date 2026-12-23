@@ -149,5 +149,15 @@ fun main(args: Array<String>) {
         File(args[0],"kotlin-smile.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         check(face.undo()==1 && face.export(0)!!.contentEquals(neutral))
     }
+    NativeModel().use { hair ->
+        val original=hair.export(0)!!
+        check(hair.set(1,4,4)==1 && hair.set(1,2,2)==1)
+        val saved=hair.export(0)!!;check(saved.size==93 && saved[46].toInt()==4)
+        File(args[0],"kotlin-hair-color.formwright").writeBytes(saved)
+        File(args[0],"kotlin-hair-color.glb").writeBytes(hair.export(1)!!)
+        File(args[0],"kotlin-hair-color-rigged.glb").writeBytes(hair.export(2)!!)
+        val packet=hair.preview()!!.data();File(args[0],"kotlin-hair-color.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(hair.undo()==1 && hair.undo()==1 && hair.export(0)!!.contentEquals(original))
+    }
     println("Kotlin JVM native host smoke passed")
 }

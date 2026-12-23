@@ -77,6 +77,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(cmd(40., 475.), Some(Command::Zoom(-1)));
         assert_eq!(cmd(70., 510.), Some(Command::Cycle(Appearance::Outfit)));
         assert_eq!(cmd(150., 510.), Some(Command::Cycle(Appearance::Hair)));
+        assert_eq!(cmd(200., 510.), Some(Command::Cycle(Appearance::HairColor)));
         assert_eq!(cmd(150., 475.), Some(Command::Zoom(1)));
         assert_eq!(cmd(3., 15.), None);
         assert_eq!(layout.command([0., 0.]), None);

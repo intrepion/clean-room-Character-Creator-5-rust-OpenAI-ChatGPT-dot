@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 8 default\n".to_vec(),
+        b"formwright-replay 9 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -329,4 +329,47 @@ fn smile_expression_cli_and_replay_v7() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("face.formwright")).unwrap().len(), 44);
+}
+
+#[test]
+fn hair_color_cli_and_replay_v8() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "hair.formwright"]).status.success());
+    let original = fs::read(dir.0.join("hair.formwright")).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "hair.formwright", "hair-color", "4"]
+        )
+        .status
+        .success()
+    );
+    let color = fs::read(dir.0.join("hair.formwright")).unwrap();
+    assert_eq!(&color[..8], b"FWRIGHT8");
+    assert_eq!(color.len(), 93);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "hair.formwright"]).stdout)
+            .unwrap()
+            .contains("hair-color=4")
+    );
+    for version in [7, 8] {
+        fs::write(
+            dir.0.join("color.replay"),
+            format!("formwright-replay {version} default\nappearance hair-color 4\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "color.replay"]).status.success(),
+            version == 8
+        );
+    }
+    assert!(
+        run(
+            &dir,
+            &["set-appearance", "hair.formwright", "hair-color", "0"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(fs::read(dir.0.join("hair.formwright")).unwrap(), original);
 }

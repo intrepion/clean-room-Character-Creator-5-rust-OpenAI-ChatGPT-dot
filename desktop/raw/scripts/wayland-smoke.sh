@@ -103,6 +103,19 @@ if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 grim "$d/face.png"
 if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
 grim "$d/body-return.png"
+for _ in 1 2 3 4; do if [[ "$panel_mode" == panel ]]; then click 200 510; else key c; fi; done
+grim "$d/hair-color.png"
+key F5
+python3 - "$d/test.formwright" <<'PYCODE'
+import sys
+b=open(sys.argv[1],'rb').read();assert b[:8]==b'FWRIGHT8' and len(b)==93 and b[46]==4
+PYCODE
+for _ in 1 2 3 4; do if [[ "$panel_mode" == panel ]]; then click 40 407; else key z; fi; done
+key F5
+python3 - "$d/test.formwright" <<'PYCODE'
+import sys
+b=open(sys.argv[1],'rb').read();assert b[:8]==b'FWRIGHT1' and len(b)==44
+PYCODE
 key Right
 grim "$d/orbit.png"
 if [[ "$panel_mode" == panel ]]; then
@@ -293,6 +306,8 @@ assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,90
 frame={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('front','face','body-return')}
 assert frame['front'].tobytes()==frame['body-return'].tobytes()
 assert frame['front'].tobytes()!=frame['face'].tobytes()
+colored=Image.open(d/'hair-color.png').convert('RGB').crop((0,0,900,h))
+assert sum(p!=(0,0,0) for p in ImageChops.difference(frame['front'],colored).getdata())>100
 # The cached graphical panel must also update its selected frame indicator.
 header={name:Image.open(d/(name+'.png')).convert('RGB').crop((w-150,0,w,70)).tobytes() for name in ('front','face','body-return')}
 assert header['front']==header['body-return'] and header['front']!=header['face']

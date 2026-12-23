@@ -38,7 +38,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
          "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
          "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown"].enumerated()
         .map { Field(name:$0.element,kind:0,index:UInt32($0.offset),step:50) }
-       + ["Skin","Eyes","Hair","Outfit"].enumerated()
+       + ["Skin","Eyes","Hair style","Outfit","Hair color"].enumerated()
         .map { Field(name:$0.element,kind:1,index:UInt32($0.offset),step:1) }
       + ["Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
          "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
@@ -130,7 +130,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     }
     private func refresh() {
         selector.setTitle(fields[selected].name,for:.normal)
-        let groups:[(String,Range<Int>)]=[("Shape",0..<17),("Appearance",17..<21),("Pose",21..<40)]
+        let groups:[(String,Range<Int>)]=[("Shape",0..<17),("Appearance",17..<22),("Pose",22..<41)]
         selector.menu=UIMenu(children:groups.map { title,range in
             UIMenu(title:title,children:range.map { i in
                 UIAction(title:fields[i].name,state:i==selected ? .on : .off) { [weak self] _ in
