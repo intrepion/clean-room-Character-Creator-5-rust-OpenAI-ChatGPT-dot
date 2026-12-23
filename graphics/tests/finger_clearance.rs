@@ -206,3 +206,56 @@ fn toe_clearance_at_rest_across_proportions() {
         }
     }
 }
+
+#[test]
+fn elbow_surface_remains_clear_through_bend() {
+    use formwright_engine::{Appearance, Joint};
+    use formwright_geometry::character_scene;
+    for outfit in 0..3 {
+        for height in [0, 300] {
+            for (side, joint) in [(-1., Joint::LeftElbowBend), (1., Joint::RightElbowBend)] {
+                let mut e = Editor::default();
+                e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+                    .unwrap();
+                e.apply(Command::SetMorph(Morph::Height, height)).unwrap();
+                let neutral = character_scene(e.character()).unwrap();
+                let neutral = &neutral.parts[0].mesh;
+                let scale = 1. + 0.10 * f32::from(height) / 1000.;
+                let band: Vec<_> = neutral
+                    .indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .copied()
+                    .filter(|t| {
+                        t.iter().all(|&i| {
+                            let p = neutral.positions[i as usize];
+                            p[0] * side > 0.18 && (0.98..1.22).contains(&(p[1] / scale))
+                        })
+                    })
+                    .collect();
+                assert!(band.len() > 100);
+                for angle in [300, 450, 600, 750, 950] {
+                    e.apply(Command::SetJoint(joint, angle)).unwrap();
+                    let scene = character_scene(e.character()).unwrap();
+                    let posed = &scene.parts[0].mesh;
+                    assert_eq!(neutral.indices, posed.indices);
+                    let triangles: Vec<Triangle> = band
+                        .iter()
+                        .map(|t| t.map(|i| posed.positions[i as usize].map(f64::from)))
+                        .collect();
+                    for (i, a) in triangles.iter().enumerate() {
+                        for (j, b) in triangles.iter().enumerate().skip(i + 1) {
+                            assert!(
+                                !crossing(*a, *b),
+                                "outfit {outfit} {joint:?} height {height} angle {angle}, crossing {:?} {:?}",
+                                band[i],
+                                band[j]
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

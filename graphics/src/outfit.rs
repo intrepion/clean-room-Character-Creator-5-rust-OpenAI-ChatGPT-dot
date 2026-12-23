@@ -232,8 +232,9 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
 
 // Each new garment boundary has a corresponding actual skin vertex. Both
 // move through the same rig weights. Split only incident triangles, retaining
-// the base cage for outfit selection. A centroid fan avoids collinear fans
-// along subdivided edges and leaves the original surface unchanged.
+// the base cage for outfit selection. Split each existing boundary edge
+// into a fan from the opposite corner, avoiding inserted interior vertices
+// whose nonlinear skin weights can fold across a posed sleeve cut.
 fn subdivide_edges(body: &Mesh, cuts: Cuts) -> Mesh {
     let mut skin = Mesh {
         positions: body.positions.clone(),
@@ -269,47 +270,105 @@ fn subdivide_edges(body: &Mesh, cuts: Cuts) -> Mesh {
             .collect::<Vec<_>>();
         edge_ids.insert((a, b), ids);
     }
-    let mut polygon = Vec::with_capacity(9);
+    let mut local = Vec::with_capacity(9);
+    let mut edge = Vec::with_capacity(9);
     for t in body.indices.as_chunks::<3>().0 {
         if !t.iter().any(|&id| touched[id as usize]) {
             skin.indices.extend_from_slice(t);
             continue;
         }
-        polygon.clear();
+        local.clear();
+        local.push(*t);
         for i in 0..3 {
             let a = t[i];
             let b = t[(i + 1) % 3];
-            polygon.push(a);
-            if touched[a as usize]
-                && touched[b as usize]
-                && let Some(ids) = edge_ids.get(&(a.min(b), a.max(b)))
-            {
-                if a < b {
-                    polygon.extend(ids.iter().copied());
-                } else {
-                    polygon.extend(ids.iter().rev().copied());
-                }
+            if !touched[a as usize] || !touched[b as usize] {
+                continue;
             }
+            let Some(ids) = edge_ids.get(&(a.min(b), a.max(b))) else {
+                continue;
+            };
+            let owner = local
+                .iter()
+                .position(|t| t.contains(&a) && t.contains(&b))
+                .expect("boundary edge");
+            let count_before = local.len();
+            let old = local.swap_remove(owner);
+            // Preserve precisely the original directed boundary winding.
+            let from = old.iter().position(|&v| v == a).expect("edge start");
+            debug_assert_eq!(old[(from + 1) % 3], b);
+            let opposite = old[(from + 2) % 3];
+            edge.clear();
+            edge.push(a);
+            if a < b {
+                edge.extend(ids.iter().copied());
+            } else {
+                edge.extend(ids.iter().rev().copied());
+            }
+            edge.push(b);
+            for pair in edge.windows(2) {
+                local.push([pair[0], pair[1], opposite]);
+            }
+            debug_assert_eq!(local.len(), count_before + ids.len());
         }
-        if polygon.len() == 3 {
-            skin.indices.extend_from_slice(t);
-        } else {
-            let [a, b, c] = t.map(|id| id as usize);
-            let center = skin.positions.len() as u32;
-            skin.positions.push(std::array::from_fn(|j| {
-                (body.positions[a][j] + body.positions[b][j] + body.positions[c][j]) / 3.
-            }));
-            skin.normals.push(unit(std::array::from_fn(|j| {
-                (body.normals[a][j] + body.normals[b][j] + body.normals[c][j]) / 3.
-            })));
-            skin.uvs.push(std::array::from_fn(|j| {
-                (body.uvs[a][j] + body.uvs[b][j] + body.uvs[c][j]) / 3.
-            }));
-            for i in 0..polygon.len() {
-                skin.indices
-                    .extend([center, polygon[i], polygon[(i + 1) % polygon.len()]]);
-            }
+        for triangle in &local {
+            skin.indices.extend_from_slice(triangle);
         }
     }
     skin
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::*;
+
+    #[test]
+    fn paired_triangle_split_preserves_winding_area_and_shared_edge() {
+        let body = Mesh {
+            positions: vec![[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.]],
+            normals: vec![[0., 0., 1.]; 4],
+            uvs: vec![[0., 0.], [1., 0.], [1., 1.], [0., 1.]],
+            indices: vec![0, 1, 2, 0, 2, 3],
+        };
+        // Include multiple cuts on the shared diagonal, with unsorted and
+        // duplicate entries as may arise from different garment panels.
+        let cuts = Cuts::from([
+            ((0, 1), vec![0.25, 0.75]),
+            ((0, 2), vec![0.75, 0.25, 0.25]),
+            ((1, 2), vec![0.5]),
+            ((2, 3), vec![0.5]),
+            ((0, 3), vec![0.5]),
+        ]);
+        let skin = subdivide_edges(&body, cuts);
+        assert_eq!(skin.positions.len(), 11);
+        assert_eq!(skin.indices.len() / 3, 11);
+        assert_eq!(&skin.positions[..4], &body.positions);
+        assert_eq!(&skin.uvs[..4], &body.uvs);
+        let mut area = 0.;
+        let mut incidence = BTreeMap::<(u32, u32), (usize, i32)>::new();
+        let mut used = vec![false; skin.positions.len()];
+        for t in skin.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|i| skin.positions[i as usize]);
+            let twice = crate::cross(crate::sub(b, a), crate::sub(c, a))[2];
+            assert!(twice > 0.);
+            area += twice * 0.5;
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                used[a as usize] = true;
+                let entry = incidence.entry((a.min(b), a.max(b))).or_default();
+                entry.0 += 1;
+                entry.1 += if a < b { 1 } else { -1 };
+            }
+        }
+        assert_eq!(area, 1.);
+        assert!(used.iter().all(|&v| v));
+        for &(count, direction) in incidence.values() {
+            // A boundary edge has one signed incident face; an interior
+            // edge has two oppositely oriented incident faces.
+            assert_eq!(count + direction.unsigned_abs() as usize, 2);
+        }
+        for pair in [[0, 6], [6, 7], [7, 2]] {
+            let [a, b] = pair;
+            assert_eq!(incidence[&(a.min(b), a.max(b))], (2, 0));
+        }
+    }
 }
