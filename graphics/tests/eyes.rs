@@ -1139,3 +1139,113 @@ fn ear_concha_has_local_bilateral_bind_space_pigment() {
         "ear pigment stays attached through shape and pose changes"
     );
 }
+
+#[test]
+fn signed_jaw_opening_creates_actual_front_skin_aperture_and_recessed_interior() {
+    let mut editor = Editor::default();
+    let closed = character_scene(editor.character()).unwrap();
+    let closed_skin = &part(&closed.parts, "Skin palette").mesh;
+    assert!(front_z(closed_skin, 0., 1.589) > 0.03);
+    for opening in [500, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::JawOpening, opening))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let complete = formwright_geometry::standing_body(editor.character());
+        let cavity = &part(&scene.parts, "Mouth interior").mesh;
+        let y = 1.596 - 0.0075 * (f32::from(opening) / 1000.);
+        let before = front_z(&complete, 0., y);
+        let cut = front_z(skin, 0., y);
+        let back = front_z(cavity, 0., y);
+        assert!(cut < 0., "front skin obstructs aperture {cut}");
+        assert!(
+            back > 0.03 && back < before - 0.002,
+            "recessed lining {back} vs {before}"
+        );
+        assert!(front_z(skin, 0.045, y) > 0.025, "unrelated cheek removed");
+        let lip = &part(&scene.parts, "Lips").mesh;
+        let half = lip.positions.len() / 2;
+        assert!(
+            lip.positions[half..]
+                .iter()
+                .map(|p| p[1])
+                .fold(f32::INFINITY, f32::min)
+                < closed
+                    .parts
+                    .iter()
+                    .find(|p| p.material.name == "Lips")
+                    .unwrap()
+                    .mesh
+                    .positions
+                    .iter()
+                    .map(|p| p[1])
+                    .fold(f32::INFINITY, f32::min)
+                    - 0.004
+        );
+    }
+    editor
+        .apply(Command::SetMorph(Morph::JawOpening, -1000))
+        .unwrap();
+    let pressed = character_scene(editor.character()).unwrap();
+    assert!(
+        pressed
+            .parts
+            .iter()
+            .all(|p| p.material.name != "Mouth interior")
+    );
+    assert!(front_z(&part(&pressed.parts, "Skin palette").mesh, 0., 1.589) > 0.03);
+    editor
+        .apply(Command::SetMorph(Morph::JawOpening, 0))
+        .unwrap();
+    assert_eq!(
+        formwright_geometry::character_glb(editor.character()),
+        formwright_geometry::character_glb(&Character::default())
+    );
+}
+
+#[test]
+fn jaw_opening_combines_with_independent_face_extremes_and_head_pose() {
+    use formwright_engine::Joint;
+    for (width, expression, fullness, height) in [
+        (-1000, -1000, 1000, -1000),
+        (1000, -1000, -1000, 1000),
+        (-1000, 1000, -1000, 1000),
+        (1000, 1000, 1000, -1000),
+    ] {
+        let mut editor = Editor::default();
+        for (m, v) in [
+            (Morph::MouthWidth, width),
+            (Morph::Smile, expression),
+            (Morph::LipFullness, fullness),
+            (Morph::Height, height),
+            (Morph::JawWidth, width),
+        ] {
+            editor.apply(Command::SetMorph(m, v)).unwrap();
+        }
+        editor
+            .apply(Command::SetJoint(Joint::HeadYaw, 300))
+            .unwrap();
+        for value in [-1000, 1, 100, 500, 1000] {
+            editor
+                .apply(Command::SetMorph(Morph::JawOpening, value))
+                .unwrap();
+            let scene =
+                character_scene(editor.character()).expect("valid combined jaw and face edits");
+            let name = if value > 0 {
+                "Mouth interior"
+            } else {
+                "Lip division"
+            };
+            let lining = &part(&scene.parts, name).mesh;
+            assert!(lining.positions.iter().flatten().all(|x| x.is_finite()));
+            assert!(lining.normals.iter().flatten().all(|x| x.is_finite()));
+            assert!(
+                lining
+                    .indices
+                    .iter()
+                    .all(|&i| (i as usize) < lining.positions.len())
+            );
+        }
+    }
+}

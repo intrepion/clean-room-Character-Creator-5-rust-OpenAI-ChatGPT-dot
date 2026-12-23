@@ -601,7 +601,7 @@ test('shared body and face groups filter controls without editing or rebuilding 
   const canvas=page.locator('#viewport'), region=page.getByRole('group',{name:'Shape region'});
   const original=await download(page,'#project'), originalGLB=await download(page,'#export');
   const visible=page.locator('[data-shape-row]:visible');
-  await expect(visible).toHaveCount(20);
+  await expect(visible).toHaveCount(21);
   const body=region.getByRole('button',{name:'Body',exact:true});
   const face=region.getByRole('button',{name:'Face',exact:true});
   const all=region.getByRole('button',{name:'All',exact:true});
@@ -617,7 +617,7 @@ test('shared body and face groups filter controls without editing or rebuilding 
   await expect(page.locator('#value-19')).toHaveText('100');
   const edited=await download(page,'#project');
   await face.click();
-  await expect(visible).toHaveCount(12);
+  await expect(visible).toHaveCount(13);
   await expect(face).toHaveAttribute('aria-pressed','true');
   await expect(body).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#morph-4')).toBeVisible();
@@ -627,11 +627,11 @@ test('shared body and face groups filter controls without editing or rebuilding 
   expect((await download(page,'#project')).equals(original)).toBe(true);
   expect((await download(page,'#export')).equals(originalGLB)).toBe(true);
   await all.click();
-  await expect(visible).toHaveCount(20);
+  await expect(visible).toHaveCount(21);
   await expect(page.locator('#morph-19')).toHaveValue('0');
   await page.setViewportSize({width:390,height:844});
   await face.click();
-  await expect(visible).toHaveCount(12);
+  await expect(visible).toHaveCount(13);
   await page.screenshot({path:info.outputPath('mobile-face-filter.png'),fullPage:false});
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
@@ -730,4 +730,30 @@ test('independent garment colors roundtrip canonical V12 and exact defaults',asy
   await expect(canvas).toHaveAttribute('data-rendered','true');
   await expect(top).toHaveValue('0');await expect(bottom).toHaveValue('0');
   expect((await download(page,'#project')).equals(initial)).toBe(true);
+});
+
+test('jaw opening reveals an actual interior and saves V13 across reload',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const neutral=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const closed=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#morph-20').press('End'));
+  await expect(page.locator('#value-20')).toHaveText('1000');
+  const opened=await canvas.screenshot({path:info.outputPath('jaw-open.png')});
+  expect(opened.equals(closed)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(103);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTD');
+  await writeFile(info.outputPath('jaw-v13.formwright'),saved);
+  await writeFile(info.outputPath('jaw-v13.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('jaw-v13-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#value-20')).toHaveText('1000');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.locator('#morph-20').press('Home'));
+  await expect(page.locator('#value-20')).toHaveText('-1000');
+  await changedFrame(page,()=>page.locator('[data-reset-morph="20"]').click());
+  expect((await download(page,'#project')).equals(neutral)).toBe(true);
 });

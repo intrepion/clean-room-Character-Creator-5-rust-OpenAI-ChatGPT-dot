@@ -302,9 +302,9 @@ fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
         assert_eq!(
             visible.len(),
             match group {
-                ShapeGroup::All => 20,
+                ShapeGroup::All => 21,
                 ShapeGroup::Body => 8,
-                ShapeGroup::Face => 12,
+                ShapeGroup::Face => 13,
             }
         );
         if group == ShapeGroup::Body {

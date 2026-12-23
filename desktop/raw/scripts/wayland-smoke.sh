@@ -92,7 +92,7 @@ shape_click() {
     local y
     y=$(python3 - "$index" <<'SHAPE'
 import sys
-print(67.+(int(sys.argv[1])+.5)*min(16.,290./20))
+print(67.+(int(sys.argv[1])+.5)*min(16.,290./21))
 SHAPE
 )
     click "$x" "$y"
@@ -115,6 +115,30 @@ if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
 grim "$d/perspective-return.png"
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 grim "$d/face.png"
+# The appended signed jaw field can be reached through existing controls.
+if [[ "$panel_mode" == panel ]]; then
+    for _ in $(seq 1 10); do shape_click 206 20; done
+else
+    for _ in $(seq 1 20); do key Tab; done
+    for _ in $(seq 1 10); do key equal; done
+fi
+window | grep 'JawOpening: 1000'
+grim "$d/jaw-open.png"
+key F5
+cp "$d/test.formwright" "$d/jaw-v13.formwright"
+python3 - "$d/test.formwright" <<'JAW'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==103 and b[:8]==b'FWRIGHTD' and struct.unpack_from('<h',b,48)==(1000,)
+JAW
+for _ in $(seq 1 10); do key z; done
+grim "$d/jaw-undo.png"
+key F5
+python3 - "$d/test.formwright" <<'JAW'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+JAW
+key Tab
+window | grep 'Height: 0'
 if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
 grim "$d/left-hand.png"
 if [[ "$panel_mode" == panel ]]; then click 124 20; else key k; fi
@@ -451,6 +475,10 @@ assert projection_panel['front']==projection_panel['perspective-return']
 assert sum(n for (r,g,b),n in Counter(ortho.getdata()).items() if r>100 and r>g>b)>5000
 
 assert frame['front'].tobytes()!=frame['face'].tobytes()
+jaw=Image.open(d/'jaw-open.png').convert('RGB').crop((0,0,900,h))
+jaw_undo=Image.open(d/'jaw-undo.png').convert('RGB').crop((0,0,900,h))
+assert jaw.tobytes()!=frame['face'].tobytes()
+assert jaw_undo.tobytes()==frame['face'].tobytes()
 hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}
 for name,pixels in hands.items():
     assert pixels.tobytes()!=frame['front'].tobytes()

@@ -413,6 +413,9 @@ fn eye_openings(skin: &Mesh, distance: f32, y: f32, opening: f32) -> Mesh {
             (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
         })
         .collect();
+    clip_front_openings(skin, &signed)
+}
+fn clip_front_openings(skin: &Mesh, signed: &[f32]) -> Mesh {
     let mut mesh = empty();
     let mut map = vec![u32::MAX; skin.positions.len()];
     let mut edges = BTreeMap::<(u32, u32), u32>::new();
@@ -560,6 +563,37 @@ fn brow_strands(
     }
     Some(mesh)
 }
+fn mouth_width(character: &Character) -> f32 {
+    0.028
+        * (1. + 0.16 * morph(character, Morph::JawWidth))
+        * (1. + 0.20 * morph(character, Morph::MouthWidth))
+}
+fn mouth_line(character: &Character, y: f32, height: f32, u: f32) -> f32 {
+    y + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height
+}
+fn mouth_gap(character: &Character, height: f32, u: f32) -> f32 {
+    0.018 * morph(character, Morph::JawOpening).max(0.) * height * (1. - u * u).max(0.05)
+}
+fn mouth_opening(skin: Mesh, character: &Character) -> Mesh {
+    if morph(character, Morph::JawOpening) <= 0. {
+        return skin;
+    }
+    let height = 1. + 0.10 * morph(character, Morph::Height);
+    let y = body_y(character, vertical_position(character, 1.596));
+    let half_width = mouth_width(character);
+    let signed: Vec<_> = skin
+        .positions
+        .iter()
+        .map(|p| {
+            let u = p[0] / half_width;
+            let gap = mouth_gap(character, height, u);
+            let line = mouth_line(character, y, height, u);
+            let v = (p[1] - line + gap * 0.5) / (gap * 0.5);
+            (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
+        })
+        .collect();
+    clip_front_openings(&skin, &signed)
+}
 fn face_landmarks(
     skin: &Mesh,
     character: &Character,
@@ -585,11 +619,17 @@ fn face_landmarks(
         );
     }
     let mouth_y = body_y(character, vertical_position(character, 1.596));
-    let lip_fullness = 1. + 0.40 * morph(character, Morph::LipFullness);
-    let half_width = 0.028
-        * (1. + 0.16 * morph(character, Morph::JawWidth))
-        * (1. + 0.20 * morph(character, Morph::MouthWidth));
-    let patch = face_patch(skin, 0., mouth_y, half_width + 0.003, 0.014);
+    let jaw = morph(character, Morph::JawOpening);
+    let lip_fullness =
+        (1. + 0.40 * morph(character, Morph::LipFullness)) * (1. + 0.18 * jaw.min(0.));
+    let half_width = mouth_width(character);
+    let patch = face_patch(
+        skin,
+        0.,
+        mouth_y,
+        half_width + 0.003,
+        0.014 + 0.022 * jaw.max(0.),
+    );
     let mut lips = part("Lips", color, 0.59);
     let lip_color = [color[0] * 0.85, color[1] * 0.68, color[2] * 0.70];
     append(
@@ -611,21 +651,35 @@ fn face_landmarks(
             let taper = (1. - u * u).max(0.05);
             let line = mouth_y
                 + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
+            let lower = line - mouth_gap(character, height, u);
             [
-                line - 0.00022 - 0.0052 * taper * height * lip_fullness,
-                line - 0.00022,
+                lower - 0.00022 - 0.0052 * taper * height * lip_fullness,
+                lower - 0.00022,
             ]
         })?,
     );
     // A closed-mouth division follows the same neutral face and lip curve.
     // Slightly recessed beneath the lip surfaces; it is not a mouth cavity.
     lips.tints = Some(lip_tints(&lips.mesh, character));
-    let mut division = part("Lip division", lip_color.map(|c| c * 0.64), 0.7);
-    division.mesh = facial_ribbon(&patch, 0., half_width, 0.00062, |u| {
-        let line =
-            mouth_y + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
-        [line - 0.00022, line + 0.00022]
-    })?;
+    let mut division = if jaw > 0. {
+        part("Mouth interior", [0.026, 0.009, 0.012], 0.75)
+    } else {
+        part("Lip division", lip_color.map(|c| c * 0.64), 0.7)
+    };
+    if jaw > 0. {
+        // The recessed lining spans the genuine front-skin cut. The
+        // margins extend beneath the lips to avoid exposed back surfaces.
+        division.mesh = facial_ribbon(&patch, 0., half_width, -0.0055, |u| {
+            let line = mouth_line(character, mouth_y, height, u);
+            [line - mouth_gap(character, height, u) - 0.001, line + 0.001]
+        })?;
+    } else {
+        division.mesh = facial_ribbon(&patch, 0., half_width, 0.00062, |u| {
+            let line = mouth_y
+                + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
+            [line - 0.00022, line + 0.00022]
+        })?;
+    }
     Some([brows, lips, division])
 }
 fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
@@ -917,7 +971,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     let landmarks = face_landmarks(&skin, character, distance, color)?;
     let hair = crate::hair::hair_part(&skin, character);
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
-    let skin = eye_openings(&skin, distance, y, opening);
+    let skin = mouth_opening(eye_openings(&skin, distance, y, opening), character);
     let tints = Some(nail_tints(&skin, character, &guides));
     let (plates, toe_plates) = nail_plates(&mut guides, &toes, &skin, color);
     lids.tints = Some(lid_tints(&lids.mesh, character));
@@ -1203,6 +1257,29 @@ mod tests {
         assert_eq!(scene.parts[13].material.name, "Natural toenail plates");
     }
     #[test]
+    fn opened_and_pressed_mouth_construct_in_instrumented_binary() {
+        let mut editor = formwright_engine::Editor::default();
+        for value in [-1000, 1000] {
+            editor
+                .apply(formwright_engine::Command::SetMorph(
+                    Morph::JawOpening,
+                    value,
+                ))
+                .unwrap();
+            let scene = character_scene(editor.character()).unwrap();
+            assert_eq!(scene.parts.len(), 14);
+            assert_eq!(
+                scene.parts[7].material.name,
+                if value > 0 {
+                    "Mouth interior"
+                } else {
+                    "Lip division"
+                }
+            );
+            assert!(character_glb(editor.character()).is_some());
+        }
+    }
+    #[test]
     fn missing_skin_surface_refuses_lid_construction() {
         assert!(eyelid(&[], [0., 0., 0.], 1.).is_none());
     }
@@ -1263,5 +1340,44 @@ mod tests {
             }
         }
         assert!(face_landmarks(&split_skin, &c, 0.034, [0.5; 3]).is_none());
+        let mut editor = formwright_engine::Editor::default();
+        editor
+            .apply(formwright_engine::Command::SetMorph(
+                Morph::JawOpening,
+                1000,
+            ))
+            .unwrap();
+        let open = editor.character();
+        let mut split_open = empty();
+        patch(&mut split_open, 1.66, 1.71);
+        for j in 0..32 {
+            let u0 = j as f32 / 32. * 2. - 1.;
+            let u1 = (j + 1) as f32 / 32. * 2. - 1.;
+            let line = |u| mouth_line(open, mouth, 1., u);
+            for upper in [false, true] {
+                let bound = |u| {
+                    if upper {
+                        [line(u) + 0.00022, mouth + 0.012]
+                    } else {
+                        [mouth - 0.035, line(u) - mouth_gap(open, 1., u) - 0.00022]
+                    }
+                };
+                let [lo0, hi0] = bound(u0);
+                let [lo1, hi1] = bound(u1);
+                let base = split_open.positions.len() as u32;
+                for p in [
+                    [0.028 * u0, lo0, 0.08],
+                    [0.028 * u1, lo1, 0.08],
+                    [0.028 * u0, hi0, 0.08],
+                    [0.028 * u1, hi1, 0.08],
+                ] {
+                    vertex(&mut split_open, p, [0., 0., 1.], [0., 0.]);
+                }
+                split_open
+                    .indices
+                    .extend([base, base + 1, base + 2, base + 1, base + 3, base + 2]);
+            }
+        }
+        assert!(face_landmarks(&split_open, open, 0.034, [0.5; 3]).is_none());
     }
 }
