@@ -19,7 +19,7 @@ and fitted shell anchoring. All posed and unposed static GLBs are independently
 validated. They are snapshots, **not skinned or rigged GLBs**. The approximate
 blend does not solve collisions or guarantee joint deformation quality in
 every combination; full anatomical rigging, skinning, IK and animation are
-future work. 
+future work.
 
 Use CLI `set-joint FILE left-arm-raise 600` for 60 degrees, and `inspect`
 to see stored joint values. Browser sliders and native panel controls expose
