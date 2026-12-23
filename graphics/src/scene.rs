@@ -492,6 +492,21 @@ fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
         })
         .collect()
 }
+// Subtle periocular shading in the original lid annulus atlas. The
+// outermost row retains the exact underlying skin multiplier.
+fn lid_tints(mesh: &Mesh, character: &Character) -> Vec<[u8; 4]> {
+    let mut colors = skin_tints(mesh, character);
+    for (color, &[u, t]) in colors.iter_mut().zip(&mesh.uvs) {
+        let upper = (TAU * u.rem_euclid(1.)).sin().max(0.);
+        let margin = (0.13 + 0.12 * upper) * g(t, 0., 0.17);
+        let crease = 0.10 * upper * g(t, 0.5, 0.13);
+        let shadow = (margin + crease) * (1. - t);
+        for (value, scale) in color[..3].iter_mut().zip([0.80, 1.00, 1.04]) {
+            *value = (f32::from(*value) * (1. - scale * shadow)).round() as u8;
+        }
+    }
+    colors
+}
 fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGuide>)> {
     let (skin, guides) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
@@ -534,7 +549,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
     let skin = eye_openings(&skin, distance, y);
     let tints = Some(skin_tints(&skin, character));
-    lids.tints = Some(skin_tints(&lids.mesh, character));
+    lids.tints = Some(lid_tints(&lids.mesh, character));
     let mut parts = vec![
         Part {
             mesh: skin,

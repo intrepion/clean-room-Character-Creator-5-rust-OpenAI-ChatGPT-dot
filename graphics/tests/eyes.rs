@@ -358,3 +358,47 @@ fn iris_has_original_radial_fibers_limbal_ring_and_pose_stable_tint() {
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn eyelid_has_discrete_lash_margin_and_soft_upper_crease() {
+    let scene = character_scene(&Character::default()).unwrap();
+    let lids = part(&scene.parts, "Eyelid skin");
+    let tint = lids.tints.as_ref().unwrap();
+    let sample = |u: f32, v: f32| {
+        let i = lids
+            .mesh
+            .uvs
+            .iter()
+            .position(|uv| (uv[0] - u).abs() < 1e-6 && (uv[1] - v).abs() < 1e-6)
+            .unwrap();
+        tint[i]
+    };
+    let upper = sample(0.25, 0.);
+    let lower = sample(0.75, 0.);
+    let crease = sample(0.25, 0.5);
+    let shoulder = sample(0.25, 0.75);
+    let outer = sample(0.25, 1.);
+    assert!(
+        i32::from(upper[0]) + 25 < i32::from(outer[0]),
+        "upper margin should be darker than skin"
+    );
+    assert!(
+        i32::from(upper[0]) + 8 < i32::from(lower[0]),
+        "upper rim has more occlusion"
+    );
+    assert!(
+        i32::from(crease[0]) + 6 < i32::from(shoulder[0]),
+        "crease should blend into outer skin"
+    );
+    assert_eq!(
+        outer[0], 255,
+        "outermost skin boundary must retain original red"
+    );
+    assert!(
+        tint.iter()
+            .all(|c| c[3] == 255 && c[..3].iter().all(|&v| v >= 155))
+    );
+    for v in [0., 0.25, 0.5, 0.75, 1.] {
+        assert_eq!(sample(0., v), sample(1., v));
+    }
+}

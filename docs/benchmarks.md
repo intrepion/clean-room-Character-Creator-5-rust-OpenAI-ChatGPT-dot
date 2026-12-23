@@ -218,3 +218,21 @@ Three serial alternating release runs from 0fba94b versus vertex-tinted iris.
 | hands / rigged_glb | 5.052 / 5.128 | 5.093 / 5.154 | +0.8% |
 
 [Raw measurements](evidence/iris-detail-benchmark/) include exact fixtures and CPU process metrics.
+
+## Original eyelid margin
+
+Three serial alternating release runs from bd2c625 versus original lid shading.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.718 / 3.769 | 3.818 / 3.884 | +2.7% |
+| neutral / static_glb | 4.388 / 4.478 | 4.427 / 4.523 | +0.9% |
+| neutral / rigged_glb | 5.011 / 5.106 | 5.093 / 5.182 | +1.6% |
+| common / scene | 4.824 / 4.881 | 4.827 / 4.881 | +0.1% |
+| common / static_glb | 5.558 / 5.619 | 5.554 / 5.650 | -0.1% |
+| common / rigged_glb | 5.010 / 5.131 | 5.070 / 5.138 | +1.2% |
+| hands / scene | 4.810 / 4.878 | 4.845 / 4.893 | +0.7% |
+| hands / static_glb | 5.557 / 5.624 | 5.590 / 5.677 | +0.6% |
+| hands / rigged_glb | 5.073 / 5.152 | 5.087 / 5.174 | +0.3% |
+
+[Raw measurements](evidence/lid-detail-benchmark/) preserve exact fixtures and process data.
