@@ -80,6 +80,18 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--jaw"] {
+        let mut editor = Editor::default();
+        println!("fixture,operation,samples,median_ns,p95_ns");
+        run("neutral", editor.character());
+        for (fixture, value) in [("jaw-half", 500), ("jaw-open", 1000)] {
+            editor
+                .apply(Command::SetMorph(Morph::JawOpening, value))
+                .unwrap();
+            run(fixture, editor.character());
+        }
+        return;
+    }
     if args.as_slice() == ["--colors"] {
         let mut editor = Editor::default();
         editor
@@ -106,7 +118,7 @@ fn main() {
         [] => false,
         [flag] if flag == "--common" => true,
         _ => {
-            eprintln!("usage: benchmark_scene [--common|--tank|--colors]");
+            eprintln!("usage: benchmark_scene [--common|--tank|--colors|--jaw]");
             std::process::exit(2);
         }
     };
