@@ -50,5 +50,7 @@ if [[ "$mode" == both ]]; then
   cmp "$out/swift-smile-rigged.glb" "$out/kotlin-smile-rigged.glb"
   for extension in formwright glb preview; do cmp "$out/swift-lips.$extension" "$out/kotlin-lips.$extension"; done
   cmp "$out/swift-lips-rigged.glb" "$out/kotlin-lips-rigged.glb"
+  for extension in formwright glb preview; do cmp "$out/swift-fine.$extension" "$out/kotlin-fine.$extension"; done
+  cmp "$out/swift-fine-rigged.glb" "$out/kotlin-fine-rigged.glb"
 fi
 echo "Evidence: $out"

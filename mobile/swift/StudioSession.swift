@@ -28,6 +28,20 @@ final class StudioSession {
         return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,faceView ? model.faceViewTarget() : 0.9,Float(width)/Float(height),2.4142137]
     }
 
+    private(set) var fineMode=false
+    func toggleFine() { fineMode.toggle() }
+    func text(_ kind:UInt32,_ index:UInt32)->String {
+        let value=get(kind,index)
+        guard value != Int32.min else { return "—" }
+        return kind==2 ? String(format:"%.1f°",Double(value)/10) : String(value)
+    }
+    @discardableResult func adjust(_ kind:UInt32,_ index:UInt32,_ direction:Int32)->Int32 {
+        guard direction == -1 || direction == 1 else { return -1 }
+        let value=get(kind,index)
+        guard value != Int32.min else { return -1 }
+        let step:Int32 = kind==1 || fineMode ? 1 : 50
+        return set(kind,index,value+direction*step)
+    }
     func get(_ kind: UInt32,_ index: UInt32) -> Int32 { model.get(kind,index) }
     @discardableResult func set(_ kind: UInt32,_ index: UInt32,_ value: Int32) -> Int32 {
         update(model.set(kind,index,value))

@@ -37,6 +37,39 @@ fun main(args: Array<String>) {
         model.close()
         check(runCatching { model.get(0, 0) }.isFailure)
     }
+    StudioSession().use { fine ->
+        val fineNeutral=fine.save()
+        check(!fine.fineMode && fine.adjust(0,17,1)==1 && fine.get(0,17)==50)
+        val coarse=fine.save();val coarsePacket=fine.preview
+        fine.toggleFine()
+        check(fine.fineMode && fine.save().contentEquals(coarse) && fine.preview===coarsePacket)
+        check(fine.adjust(0,17,1)==1 && fine.text(0,17)=="51")
+        val shape=fine.save()
+        check(fine.adjust(2,0,-1)==1 && fine.text(2,0)=="-0.1°")
+        check(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
+        val precise=fine.save()
+        File(args[0],"kotlin-fine.formwright").writeBytes(precise)
+        File(args[0],"kotlin-fine.glb").writeBytes(fine.export(1)!!)
+        File(args[0],"kotlin-fine-rigged.glb").writeBytes(fine.export(2)!!)
+        val packet=fine.preview.data()
+        File(args[0],"kotlin-fine.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(fine.undo()==1 && fine.undo()==1 && fine.save().contentEquals(shape))
+        val unchanged=fine.preview
+        fine.toggleFine()
+        check(!fine.fineMode && fine.preview===unchanged && fine.save().contentEquals(shape))
+        check(fine.adjust(99,0,1)==-1 && fine.adjust(0,99,1)==-1 && fine.adjust(0,0,0)==-1)
+        check(fine.redo()==1 && fine.redo()==1 && fine.save().contentEquals(precise))
+        check(fine.open(precise) && fine.text(2,0)=="-0.1°" && fine.text(0,17)=="51")
+        check(fine.set(0,0,1000)==1)
+        fine.toggleFine()
+        val limit=fine.preview
+        check(fine.adjust(0,0,1)==-1 && fine.preview===limit)
+        check(fine.open(fineNeutral) && fine.text(99,0)=="—")
+        fine.toggleFine()
+        check(fine.adjust(2,0,1)==1 && fine.text(2,0)=="5.0°")
+        check(fine.adjust(1,0,1)==1 && fine.text(1,0)=="1")
+        check(fine.adjust(1,0,-1)==1 && fine.text(1,0)=="0")
+    }
     StudioSession().use { studio ->
         val neutral = studio.preview
         val neutralBytes = ByteArray(neutral.data().remaining())

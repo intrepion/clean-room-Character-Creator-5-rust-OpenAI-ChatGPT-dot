@@ -19,7 +19,6 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         let name: String
         let kind: UInt32
         let index: UInt32
-        let step: Int32
     }
     private let session = StudioSession()
     private var renderer: MetalStudioRenderer?
@@ -27,6 +26,14 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private let status = UILabel()
     private let selector = UIButton(type:.system)
     private let value = UILabel()
+    private lazy var precision: UIButton=button("Coarse","precision") { [weak self] in
+        guard let self else { return }
+        session.toggleFine()
+        var config=precision.configuration
+        config?.title=session.fineMode ? "Fine" : "Coarse"
+        precision.configuration=config
+        precision.accessibilityValue=session.fineMode ? "Fine, one unit" : "Coarse, fifty units"
+    }
     private var selected = 0
     private var dirty = false
     private lazy var storage = ProjectStorage(url:projectURL)
@@ -37,14 +44,14 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private let fields: [Field] = ["Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
          "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
          "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness"].enumerated()
-        .map { Field(name:$0.element,kind:0,index:UInt32($0.offset),step:50) }
+        .map { Field(name:$0.element,kind:0,index:UInt32($0.offset)) }
        + ["Skin","Eyes","Hair style","Outfit","Hair color"].enumerated()
-        .map { Field(name:$0.element,kind:1,index:UInt32($0.offset),step:1) }
+        .map { Field(name:$0.element,kind:1,index:UInt32($0.offset)) }
       + ["Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
          "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
          "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
          "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl"].enumerated()
-        .map { Field(name:$0.element,kind:2,index:UInt32($0.offset),step:50) }
+        .map { Field(name:$0.element,kind:2,index:UInt32($0.offset)) }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -75,9 +82,12 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         presets.distribution = .fillEqually
         let framing=UIStackView(arrangedSubviews:[
             button("Full body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },
-            button("Face","frame-face") { [weak self] in if let self { session.frameFace(true); refresh() } }
+            button("Face","frame-face") { [weak self] in if let self { session.frameFace(true); refresh() } },
+            precision
         ])
         framing.distribution = .fillEqually
+        precision.accessibilityLabel="Adjustment precision"
+        precision.accessibilityValue="Coarse, fifty units"
         let poseTools=UIStackView(arrangedSubviews:[
             button("Mirror pose","mirror-pose") { [weak self] in if let self { changed(session.poseTool(0)) } },
             button("Reset pose","reset-pose") { [weak self] in if let self { changed(session.poseTool(1)) } }
@@ -140,7 +150,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             })
         })
         let field=fields[selected]
-        value.text=(session.isComparing() ? "Reference view • " : "")+"\(field.name): \(session.get(field.kind,field.index))"
+        value.text=(session.isComparing() ? "Reference view • " : "")+"\(field.name): \(session.text(field.kind,field.index))"
         surface.setNeedsDisplay()
     }
     private func resetSelected() {
@@ -148,8 +158,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     }
     private func change(_ direction:Int32) {
         let field=fields[selected]
-        let next=session.get(field.kind,field.index)+direction*field.step
-        let result=session.set(field.kind,field.index,next)
+        let result=session.adjust(field.kind,field.index,direction)
         if result < 0 { status.text="Value is at its limit." } else { changed(result) }
     }
     private func referenceChanged(_ result:Int32) {

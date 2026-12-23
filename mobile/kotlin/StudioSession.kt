@@ -37,6 +37,21 @@ class StudioSession : AutoCloseable {
             distance, if(faceView) model.faceViewTarget() else .90f, width.toFloat()/height, 2.4142137f
         )
 
+    var fineMode=false
+        private set
+    fun toggleFine() { fineMode=!fineMode }
+    fun text(kind:Int,index:Int):String {
+        val value=get(kind,index)
+        if(value==Int.MIN_VALUE) return "—"
+        return if(kind==2) "${value / 10.0}°" else value.toString()
+    }
+    fun adjust(kind:Int,index:Int,direction:Int):Int {
+        if(direction != -1 && direction != 1) return -1
+        val value=get(kind,index)
+        if(value==Int.MIN_VALUE) return -1
+        val step=if(kind==1 || fineMode) 1 else 50
+        return set(kind,index,value+direction*step)
+    }
     fun get(kind: Int, index: Int): Int = model.get(kind, index)
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
     fun preset(index: Int): Int = update(model.preset(index))

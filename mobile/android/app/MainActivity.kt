@@ -29,18 +29,18 @@ class MainActivity : Activity() {
     private var blockedSave = false
     private var closeCallback: android.window.OnBackInvokedCallback? = null
 
-    private data class Field(val name: String,val kind: Int,val index: Int,val step: Int)
+    private data class Field(val name: String,val kind: Int,val index: Int)
     private val fields =
         listOf("Height","Shoulder width","Waist width","Hip width","Head width","Jaw width",
             "Nose width","Eye spacing","Brow height","Chin depth","Body mass","Leg length",
             "Nose projection","Mouth width","Ear projection","Eye opening","Smile / frown","Lip fullness")
-            .mapIndexed { i,n -> Field(n,0,i,50) } +
-        listOf("Skin","Eyes","Hair style","Outfit","Hair color").mapIndexed { i,n -> Field(n,1,i,1) } +
+            .mapIndexed { i,n -> Field(n,0,i) } +
+        listOf("Skin","Eyes","Hair style","Outfit","Hair color").mapIndexed { i,n -> Field(n,1,i) } +
         listOf("Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
             "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
             "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
             "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl")
-            .mapIndexed { i,n -> Field(n,2,i,50) }
+            .mapIndexed { i,n -> Field(n,2,i) }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -72,16 +72,26 @@ class MainActivity : Activity() {
         root.addView(selector)
         value=TextView(this); status=TextView(this)
         root.addView(value)
-        fun row(vararg controls: Pair<String,()->Unit>) {
+        fun row(vararg controls: Pair<String,()->Unit>):List<Button> {
             val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-            for((title,action) in controls) line.addView(Button(this).apply {
+            val buttons=controls.map { (title,action) -> Button(this).apply {
                 text=title; setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0,-2,1f))
+                line.addView(this, LinearLayout.LayoutParams(0,-2,1f))
+            } }
             root.addView(line)
+            return buttons
         }
         row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
             "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
-        row("Full body" to { session.frameFace(false); surface.refresh() }, "Face" to { session.frameFace(true); surface.refresh() })
+        lateinit var precision:Button
+        precision=row("Full body" to { session.frameFace(false); surface.refresh() },
+            "Face" to { session.frameFace(true); surface.refresh() },
+            "Coarse" to {
+                session.toggleFine()
+                precision.text=if(session.fineMode) "Fine" else "Coarse"
+                precision.contentDescription=if(session.fineMode) "Adjustment precision: fine, one unit" else "Adjustment precision: coarse, fifty units"
+            }).last()
+        precision.contentDescription="Adjustment precision: coarse, fifty units"
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
@@ -120,8 +130,7 @@ class MainActivity : Activity() {
     }
     private fun change(delta: Int) {
         val f=fields[selected]
-        val current=session.get(f.kind,f.index)
-        val result=session.set(f.kind,f.index,current+delta*f.step)
+        val result=session.adjust(f.kind,f.index,delta)
         if(result<0) status.text="Value is at its limit." else changed(result)
     }
     private fun referenceChanged(result: Int) {
@@ -132,7 +141,7 @@ class MainActivity : Activity() {
     }
     private fun redraw() {
         val f=fields[selected]
-        value.text=(if(session.isComparing()) "Reference view • " else "")+"${f.name}: ${session.get(f.kind,f.index)}"
+        value.text=(if(session.isComparing()) "Reference view • " else "")+"${f.name}: ${session.text(f.kind,f.index)}"
         surface.refresh()
     }
     private fun save(): Boolean {
