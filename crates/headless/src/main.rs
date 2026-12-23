@@ -34,7 +34,7 @@ const MORPHS: [&str; 24] = [
     "neck-width",
     "upper-arm-girth",
 ];
-const JOINTS: [&str; 21] = [
+const JOINTS: [&str; 23] = [
     "head-yaw",
     "left-arm-raise",
     "right-arm-raise",
@@ -56,6 +56,8 @@ const JOINTS: [&str; 21] = [
     "right-thumb-curl",
     "eye-yaw",
     "eye-pitch",
+    "left-forearm-twist",
+    "right-forearm-twist",
 ];
 const APPEARANCES: [&str; 7] = [
     "skin",
@@ -132,6 +134,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 15 default") => 15,
         Some("formwright-replay 16 default") => 16,
         Some("formwright-replay 17 default") => 17,
+        Some("formwright-replay 18 default") => 18,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -189,6 +192,10 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd,Command::SetMorph(Morph::UpperArmGirth,_) if version<17) {
                     return Err("upper arm girth requires replay version 17".into());
+                }
+                if matches!(cmd,Command::SetJoint(Joint::LeftForearmTwist | Joint::RightForearmTwist,_) if version<18)
+                {
+                    return Err("forearm twist requires replay version 18".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

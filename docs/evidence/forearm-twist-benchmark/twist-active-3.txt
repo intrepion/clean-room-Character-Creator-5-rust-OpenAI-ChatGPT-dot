@@ -1,0 +1,2 @@
+fixture=common-no-twist fingerprint=55f7580768374f5c vertices=25868 triangles=48064 static_bytes=1516172 rigged_bytes=2148268
+fixture=common-twist fingerprint=c42120b4e6e320c6 vertices=25868 triangles=48064 static_bytes=1516172 rigged_bytes=2148300

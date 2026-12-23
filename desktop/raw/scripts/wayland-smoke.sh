@@ -267,7 +267,7 @@ import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 GIRTH
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
-# Fifth pose page controls only eye gaze; undo restores identical neutral.
+# Fifth pose page controls eye gaze and forearm twist; undo restores neutral.
 for _ in 1 2 3 4; do
     if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 done
@@ -287,6 +287,27 @@ python3 - "$d/test.formwright" <<'GAZE'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 GAZE
+if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
+grim "$d/twist-neutral.png"
+for _ in 1 2 3 4; do
+    if [[ "$panel_mode" == panel ]]; then click 206 606; else key 7; fi
+done
+if [[ "$panel_mode" == panel ]]; then click 168 630; else key 8; fi
+grim "$d/twist-posed.png"
+key F5
+cp "$d/test.formwright" "$d/twist-v18.formwright"
+python3 - "$d/test.formwright" "$panel_mode" <<'TWIST'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==117 and b[:8]==b'FWRIGHTI'
+assert struct.unpack_from('<hh',b,len(b)-12)==(600,-150 if sys.argv[2]=='panel' else 150)
+TWIST
+if [[ "$panel_mode" == panel ]]; then click 190 540; else key n; fi
+grim "$d/twist-reset.png"
+key F5
+python3 - "$d/test.formwright" <<'TWIST'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+TWIST
 if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 key Tab
 window | grep 'Height: 0'
@@ -652,6 +673,8 @@ gaze=Image.open(d/'eye-gaze.png').convert('RGB').crop((0,0,900,h))
 gaze_undo=Image.open(d/'eye-gaze-undo.png').convert('RGB').crop((0,0,900,h))
 assert gaze.tobytes()!=frame['face'].tobytes()
 assert gaze_undo.tobytes()==frame['face'].tobytes()
+twist={name:Image.open(d/('twist-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','posed','reset')}
+assert twist['neutral']!=twist['posed'] and twist['neutral']==twist['reset']
 blink=Image.open(d/'blink.png').convert('RGB').crop((0,0,900,h))
 blink_undo=Image.open(d/'blink-undo.png').convert('RGB').crop((0,0,900,h))
 assert blink.tobytes()!=frame['face'].tobytes()
