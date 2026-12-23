@@ -186,6 +186,20 @@ if [[ "$panel_mode" == panel ]]; then click 150 441; else key F6; fi
 cmp "$d/test.glb" "$d/reopened.glb"
 if [[ "$panel_mode" == panel ]]; then click 70 685; else key F7; fi
 cmp "$d/test.rigged.glb" "$d/reopened.rigged.glb"
+if [[ "$panel_mode" == panel ]]; then
+    cp "$d/test.formwright" "$d/legacy.formwright"
+    for y in 291 309 327 345; do click 206 "$y"; done
+    click 40 441
+    python3 - "$d/test.formwright" <<'PY2'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert len(b)==90 and b[:8]==b'FWRIGHT6'
+assert struct.unpack_from('<4h', b,32)==(100,100,100,100)
+PY2
+    for i in 1 2 3 4; do click 40 407; done
+    click 40 441
+    cmp "$d/legacy.formwright" "$d/test.formwright"
+fi
 close
 python3 - "$d" <<'PY'
 import sys

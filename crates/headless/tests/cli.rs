@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 6 default\n".to_vec(),
+        b"formwright-replay 7 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -258,4 +258,38 @@ fn finger_pose_requires_v5_replay() {
             version == 5
         );
     }
+}
+
+#[test]
+fn extended_face_cli_and_replay_v6() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "face.formwright"]).status.success());
+    assert!(
+        run(
+            &dir,
+            &["set-morph", "face.formwright", "nose-projection", "500"]
+        )
+        .status
+        .success()
+    );
+    let file = fs::read(dir.0.join("face.formwright")).unwrap();
+    assert_eq!(&file[..8], b"FWRIGHT6");
+    assert_eq!(file.len(), 90);
+    assert!(
+        String::from_utf8(run(&dir, &["inspect", "face.formwright"]).stdout)
+            .unwrap()
+            .contains("nose-projection=500")
+    );
+    fs::write(
+        dir.0.join("face.replay"),
+        "formwright-replay 5 default\nmorph eye-opening 500\n",
+    )
+    .unwrap();
+    assert!(!run(&dir, &["replay", "face.replay"]).status.success());
+    fs::write(
+        dir.0.join("face.replay"),
+        "formwright-replay 6 default\nmorph eye-opening 500\n",
+    )
+    .unwrap();
+    assert!(run(&dir, &["replay", "face.replay"]).status.success());
 }

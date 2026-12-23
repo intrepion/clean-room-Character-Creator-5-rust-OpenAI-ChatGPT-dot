@@ -13,7 +13,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
         for (i, m) in Morph::ALL.into_iter().enumerate() {
-            let y = 67. + i as f32 * 24.;
+            let y = 67. + i as f32 * 18.;
             assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));
             assert_eq!(cmd(168., y + 10.), Some(Command::Adjust(m, -100)));
             assert_eq!(cmd(206., y + 10.), Some(Command::Adjust(m, 100)));

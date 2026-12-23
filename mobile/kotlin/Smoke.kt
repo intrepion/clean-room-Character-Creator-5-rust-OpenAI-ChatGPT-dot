@@ -63,5 +63,13 @@ fun main(args: Array<String>) {
         check(studio.redo() == 1 && studio.get(0,0) == 350)
         check(studio.open(saved) && studio.undo() == 0)
     }
+    NativeModel().use { extended ->
+        for (index in 12..<16) check(extended.set(0,index,500)==1)
+        val v6=extended.export(0)!!
+        check(v6.size==90 && v6.copyOfRange(0,8).decodeToString()=="FWRIGHT6")
+        NativeModel().use { second -> check(second.restore(v6) && second.export(0)!!.contentEquals(v6)) }
+        File(args[0],"kotlin-v6.formwright").writeBytes(v6)
+        File(args[0],"kotlin-v6.glb").writeBytes(extended.export(1)!!)
+    }
     println("Kotlin JVM native host smoke passed")
 }

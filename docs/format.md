@@ -1,6 +1,6 @@
 # Versioned project and replay
 
-Project: 44 bytes, canonical, little-endian. 8 ASCII bytes FWRIGHT1, 12 signed i16 morph values in Morph::ALL order (-1000 through 1000), four u8 IDs in Appearance::ALL order (skin 0–7, eyes 0–5, hair 0–3, outfit 0–2), then a u64 FNV-1a fingerprint over the preceding 36 bytes. Offset basis 0xcbf29ce484222325, prime 0x100000001b3, wrapping multiplication. Diagnostic corruption check, not authenticity proof. Reject unsupported versions, malformed sizes, invalid ranges and mismatched checks. Presentation state and undo history are not persisted. The v1 contract is unchanged. A neutral pose always encodes as v1; all
+Project: 44 bytes, canonical, little-endian. 8 ASCII bytes FWRIGHT1, 12 signed i16 morph values in Morph::ALL order (-1000 through 1000), four u8 IDs in Appearance::ALL order (skin 0–7, eyes 0–5, hair 0–3, outfit 0–2), then a u64 FNV-1a fingerprint over the preceding 36 bytes. Offset basis 0xcbf29ce484222325, prime 0x100000001b3, wrapping multiplication. Diagnostic corruption check, not authenticity proof. Reject unsupported versions, malformed sizes, invalid ranges and mismatched checks. Presentation state and undo history are not persisted. The v1 contract is unchanged. A neutral pose with no extended morphs encodes as v1; all
 existing files and replay checkpoints decode unchanged. A nonneutral pose
 uses v2: magic FWRIGHT2, the same 28 bytes of morphs/appearance, followed by
 five signed i16 little-endian joint angles in Joint::ALL order (tenths of a
@@ -30,3 +30,13 @@ Version 5 adds left/right finger curl (0..900) and left/right thumb curl
 (0..650), in that order, after the 15 v4 values. Magic FWRIGHT5, 82 bytes,
 checksum over the same payload convention. If all four new values are
 zero, the exact older canonical format is used. Replay v5 permits all 19 axes.
+
+
+Version 6 adds four signed i16 morphs in appended Morph::ALL order:
+nose projection, mouth width, ear projection, eye opening; each -1000..1000.
+Magic FWRIGHT6, 90 bytes: 8-byte header, 16 morphs (32 bytes), four
+appearance bytes, all 19 joint values (38 bytes), checksum over the
+preceding 82 bytes. v6 is canonical only when at least one of the added
+morphs is nonzero. Resetting all four added fields emits the exact legacy
+v1–v5 representation as applicable; old project fingerprints are unchanged.
+Replay v6 permits the four additional morph names; older replays reject them.

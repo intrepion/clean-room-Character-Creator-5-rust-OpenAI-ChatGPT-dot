@@ -36,5 +36,7 @@ fi
 if [[ "$mode" == both ]]; then
   for extension in formwright glb preview; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
   cmp "$out/swift-rigged.glb" "$out/kotlin-rigged.glb"
+  cmp "$out/swift-v6.formwright" "$out/kotlin-v6.formwright"
+  cmp "$out/swift-v6.glb" "$out/kotlin-v6.glb"
 fi
 echo "Evidence: $out"
