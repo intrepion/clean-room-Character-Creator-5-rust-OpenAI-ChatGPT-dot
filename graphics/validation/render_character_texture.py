@@ -82,7 +82,7 @@ def render(path,angle,center,scale,blend=None,edit=None,size=400,roughness_study
         if 'baseColorTexture' in material:
             tex=material['baseColorTexture'];texture_info=doc['textures'][tex['index']];img=doc['images'][texture_info['source']]
             v=doc['bufferViews'][img['bufferView']]
-            pixels=np.asarray(Image.open(io.BytesIO(data[v['byteOffset']:v['byteOffset']+v['byteLength']])))
+            pixels=np.asarray(Image.open(io.BytesIO(data[v['byteOffset']:v['byteOffset']+v['byteLength']])).convert('RGBA'))
             texture=linear(pixels[:,:,:3].astype(np.float64)/255.)
             alpha=pixels[:,:,3]
             uv=read(doc,data,attr[f'TEXCOORD_{tex.get("texCoord",0)}'])[idx].reshape(-1,3,2)
@@ -127,7 +127,7 @@ def render(path,angle,center,scale,blend=None,edit=None,size=400,roughness_study
     return image,depth>-1e8
 
 
-def compare(original,textured,output,views,blend=None,edit=None,roughness_study=False):
+def compare(original,textured,output,views,blend=None,edit=None,roughness_study=False,pigment_study=False):
     panel=Image.new('RGB',(400*len(views),856),(24,29,38));draw=ImageDraw.Draw(panel);reports=[]
     for i,(label,angle,center,scale) in enumerate(views):
         a,am=render(original,angle,center,scale,blend,edit,roughness_study=roughness_study)
@@ -135,7 +135,7 @@ def compare(original,textured,output,views,blend=None,edit=None,roughness_study=
         assert np.array_equal(am,bm)
         error=np.abs(a.astype(int)-b.astype(int))[am]
         reports.append({'view':label,'pixels':int(am.sum()),'max_channel':int(error.max()),'mean_channel':float(error.mean()),'p99_channel':float(np.percentile(error,99)),**({'changed_pixels':int((error>0).any(axis=1).sum())} if roughness_study else {})})
-        labels=('Uniform skin roughness','Original roughness map') if roughness_study else ('Original vertex pigment','Texture-baked pigment')
+        labels=('Uniform skin roughness','Original roughness map') if roughness_study else (('Original baked pigment','Optional fine pigment variation') if pigment_study else ('Original vertex pigment','Texture-baked pigment'))
         for row,(kind,im) in enumerate(zip(labels,(a,b))):
             panel.paste(Image.fromarray(im),(400*i,428*row+28));draw.text((400*i+8,428*row+8),f'{kind}: {label}',fill='white')
     with Path(output).open('xb') as f:panel.save(f,format='PNG')
@@ -145,7 +145,7 @@ def compare(original,textured,output,views,blend=None,edit=None,roughness_study=
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('original','textured','output'):parser.add_argument(name)
-    parser.add_argument('--expression',action='store_true');parser.add_argument('--pose',action='store_true');parser.add_argument('--roughness-study',action='store_true')
+    parser.add_argument('--expression',action='store_true');parser.add_argument('--pose',action='store_true');parser.add_argument('--roughness-study',action='store_true');parser.add_argument('--pigment-study',action='store_true')
     args=parser.parse_args()
     views=[('body front',0,[0,.9,0],195),('head 35°',35,[0,1.63,.06],1900)] if not args.pose else [('posed front',0,[0,.9,0],195),('posed back',145,[0,.9,0],195)]
-    print(json.dumps(compare(args.original,args.textured,args.output,views,[.25,.5,.25] if args.expression else None,'Left elbow' if args.expression else None,args.roughness_study)))
+    print(json.dumps(compare(args.original,args.textured,args.output,views,[.25,.5,.25] if args.expression else None,'Left elbow' if args.expression else None,args.roughness_study,args.pigment_study)))
