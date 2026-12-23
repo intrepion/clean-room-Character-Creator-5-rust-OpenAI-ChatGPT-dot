@@ -76,6 +76,9 @@ if [[ "$mode" == both ]]; then
   for extension in formwright glb preview; do cmp "$out/swift-thigh.$extension" "$out/kotlin-thigh.$extension"; done
   cmp "$out/swift-thigh-rigged.glb" "$out/kotlin-thigh-rigged.glb"
   for stem in angle-front angle-left angle-back angle-right; do cmp "$out/swift-$stem.camera" "$out/kotlin-$stem.camera"; done
+  for stem in lower-body posed-legs; do cmp "$out/swift-$stem.camera" "$out/kotlin-$stem.camera"; done
+  for extension in formwright glb preview; do cmp "$out/swift-posed-legs.$extension" "$out/kotlin-posed-legs.$extension"; done
+  cmp "$out/swift-posed-legs-rigged.glb" "$out/kotlin-posed-legs-rigged.glb"
   for stem in left-hand right-hand posed-hand; do cmp "$out/swift-$stem.camera" "$out/kotlin-$stem.camera"; done
   for extension in formwright glb preview; do cmp "$out/swift-posed-hand.$extension" "$out/kotlin-posed-hand.$extension"; done
   cmp "$out/swift-posed-hand-rigged.glb" "$out/kotlin-posed-hand-rigged.glb"

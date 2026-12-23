@@ -535,3 +535,31 @@ fn exact_view_control_is_visible_and_changes_with_free_orbit() {
 fn invalid_pose_range_returns_the_first_page() {
     assert_eq!(formwright_desktop::panel::pose_range(usize::MAX), 0..5);
 }
+
+#[test]
+fn lower_body_header_is_disjoint_and_highlights_only_when_selected() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    assert_eq!(
+        layout.command(layout.point(178., 20.)),
+        Some(Command::FrameLowerBody)
+    );
+    assert_eq!(
+        layout.command(layout.point(160., 20.)),
+        Some(Command::FrameFace(false))
+    );
+    assert_eq!(
+        layout.command(layout.point(200., 20.)),
+        Some(Command::FrameFace(true))
+    );
+    let mut vertices = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    let body = vertices.clone();
+    s.apply(Action::FrameLowerBody);
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_ne!(body, vertices);
+    s.apply(Action::FrameFace(false));
+    build(layout, &s, Morph::Height, "READY", &mut vertices);
+    assert_eq!(body, vertices);
+}

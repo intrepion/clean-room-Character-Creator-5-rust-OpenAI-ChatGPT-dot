@@ -410,3 +410,41 @@ fn optional_expression_rig_contains_editable_lids_without_changing_default_expor
     assert_ne!(bytes, standard);
     assert!(expression_rigged_character_glb(&Character::default()).is_some());
 }
+
+#[test]
+fn lower_body_inspection_tracks_hips_and_both_posed_foot_targets() {
+    use formwright_engine::Morph;
+    use formwright_geometry::{foot_view_target, lower_body_view_target};
+    let mut e = Editor::default();
+    let neutral = lower_body_view_target(e.character());
+    assert!(neutral[0].abs() < 1e-6);
+    assert!((neutral[1] - 0.4775).abs() < 1e-5);
+    e.apply(Command::SetMorph(Morph::Height, 800)).unwrap();
+    e.apply(Command::SetMorph(Morph::LegLength, 600)).unwrap();
+    let long = lower_body_view_target(e.character());
+    assert!(long[1] > neutral[1] + 0.045);
+    e.apply(Command::SetJoint(Joint::LeftHipAbduction, 450))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftHipFlex, 450)).unwrap();
+    e.apply(Command::SetJoint(Joint::LeftKneeBend, 200))
+        .unwrap();
+    let left = foot_view_target(e.character(), true);
+    let right = foot_view_target(e.character(), false);
+    let posed = lower_body_view_target(e.character());
+    let hip_y = (0.91 + 0.08 * 0.6) * 1.08;
+    let expected = [
+        (left[0] + right[0]) * 0.25,
+        (2. * hip_y + left[1] + right[1]) * 0.25,
+        (-0.014 + left[2] + right[2]) * 0.25,
+    ];
+    for (a, b) in posed.into_iter().zip(expected) {
+        assert!((a - b).abs() < 1e-6);
+    }
+    assert!((posed[0] - long[0]).abs() > 0.02);
+    assert!((posed[2] - long[2]).abs() > 0.02);
+    assert!(e.mirror_pose());
+    let reflected = lower_body_view_target(e.character());
+    assert!((posed[0] + reflected[0]).abs() < 1e-6);
+    assert!((posed[1] - reflected[1]).abs() < 1e-6);
+    assert!((posed[2] - reflected[2]).abs() < 1e-6);
+}

@@ -88,6 +88,7 @@ pub enum Command {
     FrameFace(bool),
     FrameHand(bool),
     FrameFoot(bool),
+    FrameLowerBody,
     ToggleProjection,
     CycleAngle,
 }
@@ -138,11 +139,12 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(40., 10., 32., 22.), Command::FrameFoot(false));
     f(Rect::new(74., 10., 32., 22.), Command::FrameHand(true));
     f(Rect::new(108., 10., 32., 22.), Command::FrameHand(false));
-    f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
+    f(Rect::new(142., 10., 24., 22.), Command::FrameFace(false));
     f(Rect::new(8., 52., 68., 13.), Command::ToggleFine);
     f(Rect::new(79., 52., 66., 13.), Command::ToggleShapeGroup);
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
-    f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
+    f(Rect::new(190., 10., 26., 22.), Command::FrameFace(true));
+    f(Rect::new(168., 10., 20., 22.), Command::FrameLowerBody);
     f(Rect::new(146., 706., 70., 16.), Command::ToggleProjection);
     f(Rect::new(8., 742., 64., 16.), Command::MarkReference);
     f(Rect::new(76., 742., 64., 16.), Command::CycleAngle);
@@ -447,6 +449,7 @@ pub fn build(
             let active = matches!(cmd,Command::Select(m) if m==selected)
                 || matches!(cmd,Command::FrameFace(face) if session.inspection()==if face {formwright_render::Inspection::Face} else {formwright_render::Inspection::Body})
                 || matches!(cmd,Command::FrameHand(left) if session.inspection()==if left {formwright_render::Inspection::LeftHand} else {formwright_render::Inspection::RightHand})
+                || matches!(cmd,Command::FrameLowerBody if session.inspection()==formwright_render::Inspection::LowerBody)
                 || matches!(cmd,Command::FrameFoot(left) if session.inspection()==if left {formwright_render::Inspection::LeftFoot} else {formwright_render::Inspection::RightFoot})
                 || (cmd == Command::ToggleProjection && session.orthographic())
                 || (cmd == Command::ToggleFine && layout.fine)
@@ -655,13 +658,14 @@ pub fn build(
                 Command::ExportRigged => c.button_text(r, "RIG / F7"),
                 Command::ExportExpression => c.button_text(r, "FACE / F11"),
                 Command::FrameFace(face) => c.text(
-                    r.x + 4.,
+                    r.x + 1.,
                     r.y + 7.,
                     if face { "FACE" } else { "BODY" },
                     1.,
                     color,
                     5,
                 ),
+                Command::FrameLowerBody => c.text(r.x + 1., r.y + 7., "LEG", 1., color, 3),
                 Command::FrameHand(left) => c.text(
                     r.x + 2.,
                     r.y + 7.,

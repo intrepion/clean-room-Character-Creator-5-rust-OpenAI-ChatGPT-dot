@@ -36,6 +36,7 @@ pub enum Inspection {
     RightHand,
     LeftFoot,
     RightFoot,
+    LowerBody,
 }
 impl Inspection {
     pub fn target(self, character: &Character) -> [f32; 3] {
@@ -46,12 +47,14 @@ impl Inspection {
             Self::RightHand => formwright_geometry::hand_view_target(character, false),
             Self::LeftFoot => formwright_geometry::foot_view_target(character, true),
             Self::RightFoot => formwright_geometry::foot_view_target(character, false),
+            Self::LowerBody => formwright_geometry::lower_body_view_target(character),
         }
     }
     pub fn distance(self) -> f32 {
         match self {
             Self::Body => 3.4,
             Self::Face => 0.95,
+            Self::LowerBody => 1.9,
             Self::LeftHand | Self::RightHand | Self::LeftFoot | Self::RightFoot => 0.60,
         }
     }

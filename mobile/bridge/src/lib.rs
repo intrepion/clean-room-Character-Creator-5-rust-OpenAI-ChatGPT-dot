@@ -171,6 +171,18 @@ pub unsafe extern "C" fn fw_foot_view_target(model: *const Model, side: u32) -> 
 }
 
 /// # Safety
+/// Null or a live model with no concurrent access. Null returns three NaNs.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_lower_body_view_target(model: *const Model) -> HandTarget {
+    // SAFETY: serialized caller keeps the live model owned throughout.
+    let [x, y, z] = match unsafe { model.as_ref() } {
+        Some(model) => formwright_geometry::lower_body_view_target(model.0.display_character()),
+        None => [f32::NAN; 3],
+    };
+    HandTarget { x, y, z }
+}
+
+/// # Safety
 /// Null or a live model with exclusive access. 0 mirrors, 1 resets.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_pose_tool(model: *mut Model, operation: u32) -> i32 {

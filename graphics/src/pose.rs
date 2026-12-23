@@ -472,7 +472,10 @@ pub fn hand_view_target(character: &Character, left: bool) -> [f32; 3] {
 /// Center the selected foot between the ankle and toe pads in posed world
 /// space. Uses the ankle chain, with no mesh rebuild or allocation.
 pub fn foot_view_target(character: &Character, left: bool) -> [f32; 3] {
-    let rig = Rig::new(character, &[]);
+    foot_target(&Rig::new(character, &[]), left)
+}
+
+fn foot_target(rig: &Rig, left: bool) -> [f32; 3] {
     let (sign, ankle) = if left { (-1., 13) } else { (1., 14) };
     rig.skin(
         [sign * 0.102 * rig.hip, rig.y(0.045), 0.070],
@@ -483,4 +486,13 @@ pub fn foot_view_target(character: &Character, left: bool) -> [f32; 3] {
         },
     )
     .0
+}
+
+// Frame the hips and both posed feet, reusing a single lightweight rig.
+// It follows asymmetric flex/spread without rebuilding the displayed mesh.
+pub fn lower_body_view_target(character: &Character) -> [f32; 3] {
+    let rig = Rig::new(character, &[]);
+    let left = foot_target(&rig, true);
+    let right = foot_target(&rig, false);
+    std::array::from_fn(|i| (rig.pivots[7][i] + rig.pivots[9][i] + left[i] + right[i]) * 0.25)
 }

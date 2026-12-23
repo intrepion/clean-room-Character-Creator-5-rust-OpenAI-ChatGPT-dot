@@ -381,3 +381,24 @@ fn foot_view_target_tracks_working_or_reference_without_editing() {
         fw_free(model);
     }
 }
+
+#[test]
+fn lower_body_target_follows_reference_or_current_without_editing() {
+    unsafe {
+        assert!(fw_lower_body_view_target(ptr::null()).x.is_nan());
+        let model = fw_new();
+        let before = fw_lower_body_view_target(model);
+        assert!(before.x.abs() < 1e-6 && (before.y - 0.4775).abs() < 1e-6);
+        assert_eq!(fw_reference(model, 0), 0);
+        assert_eq!(fw_set(model, 2, 6, 450), 1);
+        let posed = fw_lower_body_view_target(model);
+        assert_ne!(before, posed);
+        let working = bytes(fw_export(model, 0));
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_lower_body_view_target(model), before);
+        assert_eq!(bytes(fw_export(model, 0)), working);
+        assert_eq!(fw_reference(model, 1), 1);
+        assert_eq!(fw_lower_body_view_target(model), posed);
+        fw_free(model);
+    }
+}

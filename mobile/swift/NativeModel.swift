@@ -22,6 +22,7 @@ final class NativeModel {
     func reference(_ operation: UInt32) -> Int32 { fw_reference(model,operation) }
     func faceViewTarget() -> Float { fw_face_view_target(model) }
     func handViewTarget(_ left:Bool) -> FwHandTarget { fw_hand_view_target(model,left ? 0 : 1) }
+    func lowerBodyViewTarget() -> FwHandTarget { fw_lower_body_view_target(model) }
     func footViewTarget(_ left:Bool) -> FwHandTarget { fw_foot_view_target(model,left ? 0 : 1) }
     func poseTool(_ operation:UInt32)->Int32 { fw_pose_tool(model,operation) }
     func undo() -> Int32 { fw_undo(model) }

@@ -240,6 +240,27 @@ import Foundation
         precondition(orbit[8]==posedHand[8] && orbit[9]==posedHand[9] && orbit[0] != posedHand[0])
         handStudio.frameFace(false)
         precondition(handStudio.uniforms(width:384,height:384)! == handBody)
+        let legs=StudioSession()
+        let legsProject=legs.save(), legsPacket=legs.preview.data, legsGLB=legs.export(1)!
+        let legsBody=legs.uniforms(width:384,height:384)!
+        legs.frameLowerBody()
+        let focus=legs.uniforms(width:384,height:384)!
+        precondition(focus[4]==1.9 && abs(focus[5]-0.4775)<0.000001 && abs(focus[8])<0.000001)
+        try cameraFile(focus,"lower-body")
+        precondition(legs.save()==legsProject && legs.preview.data==legsPacket && legs.export(1)==legsGLB && legs.revision==0 && legs.undo()==0)
+        precondition(legs.markReference()==0 && legs.set(0,24,1000)==1 && legs.set(2,23,450)==1 && legs.set(2,6,450)==1)
+        let legsPosed=legs.uniforms(width:384,height:384)!
+        precondition(abs(legsPosed[8]-focus[8])>0.02 && abs(legsPosed[9]-focus[9])>0.02)
+        try cameraFile(legsPosed,"posed-legs")
+        let posedLegProject=legs.save(), posedLegPacket=legs.preview.data
+        try posedLegProject.write(to:dir.appendingPathComponent("swift-posed-legs.formwright"))
+        try posedLegPacket.write(to:dir.appendingPathComponent("swift-posed-legs.preview"))
+        try legs.export(1)!.write(to:dir.appendingPathComponent("swift-posed-legs.glb"))
+        try legs.export(2)!.write(to:dir.appendingPathComponent("swift-posed-legs-rigged.glb"))
+        precondition(legs.toggleComparison()==1 && legs.uniforms(width:384,height:384)! == focus && legs.save()==posedLegProject)
+        precondition(legs.toggleComparison()==1 && legs.uniforms(width:384,height:384)! == legsPosed && legs.preview.data==posedLegPacket)
+        legs.frameFace(false)
+        precondition(legs.uniforms(width:384,height:384)! == legsBody)
         let footStudio=StudioSession()
         let footBody=footStudio.uniforms(width:384,height:384)!
         let footProject=footStudio.save(), footPacket=footStudio.preview.data, footGLB=footStudio.export(1)!

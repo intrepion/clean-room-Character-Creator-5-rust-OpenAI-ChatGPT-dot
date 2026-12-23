@@ -334,10 +334,18 @@ TWIST
 # Sixth page opens the stance without changing the other articulation lanes.
 if [[ "$panel_mode" == panel ]]; then click 70 540; click 160 20; else key p; key b; fi
 grim "$d/hip-neutral.png"
+if [[ "$panel_mode" == panel ]]; then click 178 20; else key d; fi
+grim "$d/legs-neutral.png"
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
+
 for _ in 1 2 3; do
     if [[ "$panel_mode" == panel ]]; then click 206 558; click 206 582; else key 5; key 6; fi
 done
 grim "$d/hip-spread.png"
+if [[ "$panel_mode" == panel ]]; then click 178 20; else key d; fi
+grim "$d/legs-posed.png"
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
+
 key F5
 cp "$d/test.formwright" "$d/hip-v19.formwright"
 python3 - "$d/test.formwright" <<'HIP'
@@ -347,6 +355,10 @@ assert struct.unpack_from('<hh',b,len(b)-12)==(450,450)
 HIP
 if [[ "$panel_mode" == panel ]]; then click 190 540; else key n; fi
 grim "$d/hip-reset.png"
+if [[ "$panel_mode" == panel ]]; then click 178 20; else key d; fi
+grim "$d/legs-reset.png"
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
+
 key F5
 python3 - "$d/test.formwright" <<'HIP'
 import sys
@@ -723,6 +735,10 @@ twist={name:Image.open(d/('twist-'+name+'.png')).convert('RGB').crop((0,0,900,h)
 assert twist['neutral']!=twist['posed'] and twist['neutral']==twist['reset']
 hip={name:Image.open(d/('hip-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','spread','reset')}
 assert hip['neutral']!=hip['spread'] and hip['neutral']==hip['reset']
+legs={name:Image.open(d/('legs-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','posed','reset')}
+assert legs['neutral']!=hip['neutral'] and legs['posed']!=hip['spread']
+assert legs['neutral']!=legs['posed'] and legs['neutral']==legs['reset']
+
 blink=Image.open(d/'blink.png').convert('RGB').crop((0,0,900,h))
 blink_undo=Image.open(d/'blink-undo.png').convert('RGB').crop((0,0,900,h))
 assert blink.tobytes()!=frame['face'].tobytes()
