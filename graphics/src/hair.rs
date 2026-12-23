@@ -68,19 +68,23 @@ fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let temple = 0.009 * (1. - front.abs());
     // Shorter styles reveal more forehead and curve upward around the
     // frontal temple corners. Longer swept styles retain a lower fringe.
-    let front_blend = ((front - 0.15) / 0.55).clamp(0., 1.);
-    let recession = (0.064 - style.volume)
-        * g(x.abs(), 0.055, 0.021)
-        * front_blend.powi(2)
-        * (3. - 2. * front_blend);
+    let front_blend = ((front - 0.15) / 0.32).clamp(0., 1.);
+    let front_weight = front_blend.powi(2) * (3. - 2. * front_blend);
+    let corner = (x.abs() / 0.07).clamp(0., 1.);
+    let corner_squared = corner.powi(2);
+    let corner_ease = 3. - 2. * corner;
+    let rise_limit = 0.014 - 0.20 * style.volume;
+    let rise = rise_limit * corner_squared * corner_ease;
+    let frontal_rim = style.front - 0.006 + rise;
+    // Blend a shallow continuous frontal arc into the side and nape.
+    // This avoids two isolated peaks at the frontal temple corners.
+    let side_rim = style.back + (style.front - style.back) * (front + 1.) * 0.5 + temple;
     // Lift the side hairline around the authored ear helix, fading
     // smoothly into the nape and temple.
     let ear_notch = g(z, -0.018, 0.036) * g(x.abs(), 0.092, 0.050);
-    let baseline = style.back
-        + (style.front - style.back) * (front + 1.) * 0.5
-        + temple
-        + recession
-        + 0.006 * style.flow * x / 0.09;
+    let asymmetry = 0.006 * style.flow * x / 0.09;
+    let front_offset = (frontal_rim - side_rim) * front_weight;
+    let baseline = side_rim + front_offset + asymmetry;
     baseline + (1.705 - baseline).max(0.) * ear_notch
 }
 fn clearance(style: Style, p: [f32; 3]) -> f32 {

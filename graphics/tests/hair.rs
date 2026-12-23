@@ -192,12 +192,26 @@ fn short_hair_reveals_forehead_and_has_receding_temples() {
             .fold(f32::INFINITY, f32::min)
     };
     let center = rim(0.0);
+    // Keep the receding temples shallow and continuous, not two peaks
+    // rising above the center of the forehead like deep scallops.
+    for i in -11..=11 {
+        let x = i as f32 * 0.005;
+        assert!(
+            rim(x) <= center + 0.012,
+            "frontal rim peak at {x}: {}",
+            rim(x)
+        );
+    }
     assert!(
         (1.711..1.742).contains(&center),
         "forehead rim too low or high: {center}"
     );
     for x in [-0.055, 0.055] {
         let side = rim(x);
+        eprintln!(
+            "temple {x}: {side}, center {center}, rise {}",
+            side - center
+        );
         assert!(
             side.is_finite() && side > center + 0.001,
             "temple {x}: {side}, center {center}"
