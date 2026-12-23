@@ -1,0 +1,13 @@
+{
+  "triangles": 22980,
+  "vertices": 11576,
+  "charts": 109,
+  "singleton_charts": 13,
+  "max_chart_triangles": 4843,
+  "chart_vertex_count": 13809,
+  "old_degenerate": 1900,
+  "old_summed_area": 10.977608359768455,
+  "new_degenerate": 0,
+  "new_summed_area": 0.35544626658136813,
+  "pixels_per_meter": 1067.1539200614407
+}
