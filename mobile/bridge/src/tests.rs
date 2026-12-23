@@ -95,7 +95,7 @@ fn invalid_inputs_preserve_model_and_history() {
         assert_eq!(fw_set(m, 0, 0, 0), 0);
         assert_eq!(fw_undo(m), 0);
         assert_eq!(fw_redo(m), 0);
-        assert!(fw_export(m, 3).is_null());
+        assert!(fw_export(m, 4).is_null());
         assert_eq!(bytes(fw_export(m, 0)), Character::default().encode());
         assert!(fw_blob_data(ptr::null()).is_null());
         assert_eq!(fw_blob_len(ptr::null()), 0);
@@ -133,5 +133,66 @@ fn every_index_and_independent_blob_lifetime() {
         assert_eq!(fw_set(model, 0, 0, -100), 1);
         fw_free(model);
         assert_eq!(bytes(blob), expected.character().encode());
+    }
+}
+
+#[test]
+fn preview_packet_matches_shared_scene_and_survives_edits() {
+    // SAFETY: model is live and unique. The returned blob is independent.
+    unsafe {
+        let model = fw_new();
+        let packet = fw_export(model, 3);
+        assert!(!packet.is_null());
+        let first = bytes(packet);
+        let scene = formwright_geometry::character_scene(&Character::default()).unwrap();
+        let vertices: usize = scene
+            .parts
+            .iter()
+            .map(|part| part.mesh.positions.len())
+            .sum();
+        let indices: usize = scene.parts.iter().map(|part| part.mesh.indices.len()).sum();
+        assert_eq!(&first[..8], b"FWVIEW01");
+        assert_eq!(
+            u32::from_le_bytes(first[8..12].try_into().unwrap()) as usize,
+            vertices
+        );
+        assert_eq!(
+            u32::from_le_bytes(first[12..16].try_into().unwrap()) as usize,
+            indices
+        );
+        assert_eq!(first.len(), 16 + vertices * 36 + indices * 4);
+        let mut offset = 16;
+        let mut idx = 16 + vertices * 36;
+        let mut base = 0;
+        for part in &scene.parts {
+            for (i, (position, normal)) in part
+                .mesh
+                .positions
+                .iter()
+                .zip(&part.mesh.normals)
+                .enumerate()
+            {
+                let color = std::array::from_fn::<_, 3, _>(|k| {
+                    part.material.color[k] * (f32::from(part.vertex_tint(i)[k]) / 255.)
+                });
+                for value in position.iter().chain(normal).chain(&color) {
+                    assert_eq!(&first[offset..offset + 4], &value.to_le_bytes());
+                    offset += 4;
+                }
+            }
+            for i in &part.mesh.indices {
+                assert_eq!(&first[idx..idx + 4], &(base + i).to_le_bytes());
+                idx += 4;
+            }
+            base += part.mesh.positions.len() as u32;
+        }
+        let before = fw_export(model, 3);
+        assert_eq!(fw_set(model, 0, 0, 350), 1);
+        let edited = bytes(fw_export(model, 3));
+        assert_ne!(edited, first);
+        assert_eq!(fw_undo(model), 1);
+        assert_eq!(bytes(fw_export(model, 3)), first);
+        fw_free(model);
+        assert_eq!(bytes(before), first);
     }
 }

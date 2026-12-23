@@ -15,7 +15,7 @@ export LD_LIBRARY_PATH="$lib"
 export DYLD_LIBRARY_PATH="$lib"
 if [[ "$mode" == swift || "$mode" == both ]]; then
   swiftc -I mobile/bridge/include -L "$lib" -lformwright_mobile \
-    mobile/swift/NativeModel.swift mobile/swift/Smoke.swift -o "$out/swift-smoke"
+    mobile/swift/NativeModel.swift mobile/swift/PreviewPacket.swift mobile/swift/Smoke.swift -o "$out/swift-smoke"
   "$out/swift-smoke" "$out"
 fi
 if [[ "$mode" == kotlin || "$mode" == both ]]; then
@@ -29,12 +29,12 @@ if [[ "$mode" == kotlin || "$mode" == both ]]; then
     -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/$os" -I mobile/bridge/include \
     mobile/kotlin/formwright_jni.c -L "$lib" -lformwright_mobile \
     -o "$out/libformwright_jni.$extension"
-  kotlinc mobile/kotlin/NativeModel.kt mobile/kotlin/Smoke.kt -include-runtime -d "$out/kotlin-smoke.jar"
+  kotlinc mobile/kotlin/NativeModel.kt mobile/kotlin/PreviewPacket.kt mobile/kotlin/Smoke.kt -include-runtime -d "$out/kotlin-smoke.jar"
   java -Xcheck:jni --enable-native-access=ALL-UNNAMED -Djava.library.path="$out" \
     -jar "$out/kotlin-smoke.jar" "$out"
 fi
 if [[ "$mode" == both ]]; then
-  for extension in formwright glb; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
+  for extension in formwright glb preview; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
   cmp "$out/swift-rigged.glb" "$out/kotlin-rigged.glb"
 fi
 echo "Evidence: $out"

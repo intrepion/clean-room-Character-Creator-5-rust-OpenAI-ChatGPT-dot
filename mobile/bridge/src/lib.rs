@@ -2,6 +2,7 @@
 //! Handles are uniquely owned and must be used on one serialized host thread.
 use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph, PROJECT_BYTES};
 use std::{ptr, slice};
+mod preview;
 
 pub struct Model(Editor);
 pub struct Blob(Vec<u8>);
@@ -128,6 +129,7 @@ pub unsafe extern "C" fn fw_export(model: *const Model, kind: u32) -> *mut Blob 
         0 => Some(c.encode()),
         1 => formwright_geometry::character_glb(c),
         2 => formwright_geometry::rigged_character_glb(c),
+        3 => preview::character_packet(c),
         _ => None,
     };
     bytes.map_or(ptr::null_mut(), |b| Box::into_raw(Box::new(Blob(b))))
