@@ -45,10 +45,16 @@ def bone_matrices(doc,data,edit=None):
     return np.array([visit(i) for i in skin['joints']])@inverse
 
 
-def deform(doc,data,primitive,mats):
+def deform(doc,data,primitive,mats,blend=None):
     attr=primitive['attributes']
     p=read(doc,data,attr['POSITION']).astype(np.float64)
     n=read(doc,data,attr['NORMAL']).astype(np.float64)
+    if blend is not None:
+        for strength,target in zip(blend,primitive['targets'],strict=True):
+            if not strength:continue
+            for k,array in [('POSITION',p),('NORMAL',n)]:
+                i=target[k]
+                if 'bufferView' in doc['accessors'][i]:array+=strength*read(doc,data,i).astype(np.float64)
     joints=read(doc,data,attr['JOINTS_0'])
     weights=read(doc,data,attr['WEIGHTS_0']).astype(np.float64)
     assert np.allclose(weights.sum(axis=1),1,rtol=0,atol=1e-6)

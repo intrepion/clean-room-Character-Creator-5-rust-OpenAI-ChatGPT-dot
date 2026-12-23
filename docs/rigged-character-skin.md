@@ -12,8 +12,8 @@ A matching original bake replaces only the skin primitive's vertex
 pigment and skin material base color. The texture remains attached
 when the original rig moves; it is not a pose-specific image.
 The remaining character materials continue using their existing
-representation. Expression morph-target GLBs are deliberately rejected
-by this utility until explicit target preservation is verified.
+representation. The [expression-ready variant](textured-expression-rig.md) explicitly
+preserves its three authored eyelid/lash targets as well.
 
 ## Thin-face texture coverage
 
