@@ -194,6 +194,7 @@ pub(crate) struct DigitGuide {
     pub middle: [f32; 3],
     pub points: Vec<[f32; 3]>,
     pub ring_len: usize,
+    pub attachments: Vec<[f32; 3]>,
 }
 fn record_digit(
     mesh: &Mesh,
@@ -212,6 +213,7 @@ fn record_digit(
         middle: add(root, direction.map(|v| v * length * 0.46)),
         points: mesh.positions[start..].to_vec(),
         ring_len: boundary.len(),
+        attachments: Vec::new(),
     }
 }
 pub(crate) fn standing_body_and_digits(character: &Character) -> (Mesh, Vec<DigitGuide>) {
