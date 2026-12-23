@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Keep Windows compiler outputs within linker path limits
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$env:RUNNER_TEMP\fw-render" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: cargo fmt --manifest-path graphics/render/Cargo.toml --all --check
       - run: cargo clippy --manifest-path graphics/render/Cargo.toml --locked --all-targets -- -D warnings
       - run: cargo test --manifest-path graphics/render/Cargo.toml --locked
