@@ -327,7 +327,7 @@ impl App {
     fn title(&self) {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
-            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | G group | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | G group | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB | F12 reload • {}",
                 if self.session.is_comparing() && self.session.dirty() { "REFERENCE VIEW * " } else if self.session.is_comparing() { "REFERENCE VIEW " } else if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
@@ -522,6 +522,29 @@ impl App {
                     .save(&self.project)
                     .map(|()| "Saved".into())
                     .unwrap_or_else(|e| format!("Save failed: {e}"));
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F12) => {
+                self.discard_armed = false;
+                self.status = match self.session.prepare_reload(&self.project) {
+                    Ok(Some(candidate)) => {
+                        if let Some(gpu) = &mut self.gpu {
+                            match Gpu::upload(&gpu.device, &candidate) {
+                                Ok(mesh) => {
+                                    gpu.mesh = mesh;
+                                    self.session = candidate;
+                                    "Reloaded saved project".into()
+                                }
+                                Err(error) => format!("Reload failed: {error}"),
+                            }
+                        } else {
+                            "Reload unavailable".into()
+                        }
+                    }
+                    Ok(None) => "Unsaved changes: save or undo before reloading".into(),
+                    Err(error) => format!("Reload failed: {error}"),
+                };
                 self.title();
                 return;
             }

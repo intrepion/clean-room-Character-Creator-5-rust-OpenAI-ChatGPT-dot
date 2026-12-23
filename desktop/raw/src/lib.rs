@@ -204,6 +204,22 @@ impl Session {
         self.source = Some(path.to_owned());
         Ok(())
     }
+    /// Prepare an external saved revision without discarding the active
+    /// editor. Dirty documents are refused; the caller can upload the
+    /// replacement geometry before swapping the two sessions.
+    pub fn prepare_reload(&self, path: &Path) -> Result<Option<Self>, formwright_storage::Error> {
+        if self.dirty() {
+            return Ok(None);
+        }
+        let character = formwright_storage::load(path)?;
+        Ok(Some(Self {
+            saved: character.clone(),
+            editor: Editor::new(character),
+            source: Some(path.to_owned()),
+            camera: self.camera,
+            inspection: self.inspection,
+        }))
+    }
     pub fn save(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
         let expected = (self.source.as_deref() == Some(path)).then_some(&self.saved);
         formwright_storage::save(path, expected, self.character())?;
