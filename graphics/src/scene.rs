@@ -1004,13 +1004,24 @@ fn lip_tints(mesh: &Mesh, character: &Character) -> Vec<[u8; 4]> {
 // outermost row retains the exact underlying skin multiplier.
 fn lid_tints(mesh: &Mesh, character: &Character) -> Vec<[u8; 4]> {
     let mut colors = skin_tints(mesh, character);
-    for (color, &[u, t]) in colors.iter_mut().zip(&mesh.uvs) {
-        let upper = (TAU * u.rem_euclid(1.)).sin().max(0.);
+    for ((color, &[u, t]), p) in colors.iter_mut().zip(&mesh.uvs).zip(&mesh.positions) {
+        let (s, c) = (TAU * u.rem_euclid(1.)).sin_cos();
+        let upper = s.max(0.);
         let margin = (0.13 + 0.12 * upper) * g(t, 0., 0.17);
         let crease = 0.10 * upper * g(t, 0.5, 0.13);
         let shadow = (margin + crease) * (1. - t);
-        for (value, scale) in color[..3].iter_mut().zip([0.80, 1.00, 1.04]) {
-            *value = (f32::from(*value) * (1. - scale * shadow)).round() as u8;
+        // At the nose-side canthus, a small warm margin suggests the
+        // vascular tear-duct region. Mirror in bind space and fade out
+        // before the sampled skin attachment. This is pigment, not a
+        // separate tear-duct mesh or additional lighting.
+        let medial = (-c * p[0].signum()).max(0.).powi(8) * g(t, 0., 0.25) * (1. - t);
+        for (value, (scale, warmth)) in
+            color[..3]
+                .iter_mut()
+                .zip([(0.80, 0.00), (1.00, 0.12), (1.04, 0.16)])
+        {
+            *value =
+                (f32::from(*value) * (1. - scale * shadow) * (1. - warmth * medial)).round() as u8;
         }
     }
     colors

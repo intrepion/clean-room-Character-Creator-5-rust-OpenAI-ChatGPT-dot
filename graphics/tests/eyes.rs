@@ -1813,3 +1813,43 @@ fn eyelid_fold_has_bounded_relief_without_moving_the_aperture_or_attachment() {
         }
     }
 }
+
+#[test]
+fn medial_lid_margin_is_warmer_than_temporal_edge_and_fades_into_skin() {
+    for closure in [-1000, 0, 1000] {
+        let mut editor = Editor::default();
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, closure))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let lids = part(&scene.parts, "Eyelid skin");
+        let colors = lids.tints.as_ref().unwrap();
+        let half = colors.len() / 2;
+        for eye in 0..2 {
+            let start = eye * half;
+            let sample = |u: f32, v: f32| {
+                let i = lids.mesh.uvs[start..start + half]
+                    .iter()
+                    .position(|uv| (uv[0] - u).abs() < 1e-6 && (uv[1] - v).abs() < 1e-6)
+                    .unwrap();
+                colors[start + i]
+            };
+            let (medial, temporal) = if eye == 0 { (0., 0.5) } else { (0.5, 0.) };
+            let inner = sample(medial, 0.);
+            let outer = sample(temporal, 0.);
+            assert!(
+                inner[1] + 12 <= outer[1] && inner[2] + 18 <= outer[2],
+                "medial color should be warmer: {inner:?}, {outer:?}"
+            );
+            assert!((i32::from(inner[0]) - i32::from(outer[0])).abs() <= 5);
+            assert!(sample(medial, 0.5)[1] > inner[1]);
+            assert_eq!(sample(medial, 1.)[0], 255);
+            assert_eq!(sample(0., 0.), sample(1., 0.));
+        }
+        assert!(
+            colors
+                .iter()
+                .all(|c| c[3] == 255 && c[..3].iter().all(|&v| v >= 155))
+        );
+    }
+}
