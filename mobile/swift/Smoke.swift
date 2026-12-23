@@ -101,11 +101,22 @@ import Foundation
         try colors.preview.data.write(to:dir.appendingPathComponent("swift-colors.preview"))
         precondition(colors.open(colorSaved) && colors.get(1,5)==4 && colors.get(1,6)==2)
         precondition(colors.set(1,5,0)==1 && colors.set(1,6,0)==1 && colors.save()==originalColors)
+        let jaw=StudioSession()
+        let originalJaw=jaw.save()
+        precondition(jaw.set(0,20,1000)==1 && jaw.text(0,20)=="1000")
+        let jawSaved=jaw.save()
+        precondition(jawSaved.count==103 && jawSaved.prefix(8)==Data("FWRIGHTD".utf8))
+        try jawSaved.write(to:dir.appendingPathComponent("swift-jaw.formwright"))
+        try jaw.export(1)!.write(to:dir.appendingPathComponent("swift-jaw.glb"))
+        try jaw.export(2)!.write(to:dir.appendingPathComponent("swift-jaw-rigged.glb"))
+        try jaw.preview.data.write(to:dir.appendingPathComponent("swift-jaw.preview"))
+        precondition(jaw.open(jawSaved) && jaw.get(0,20)==1000)
+        precondition(jaw.set(0,20,-1000)==1 && jaw.set(0,20,0)==1 && jaw.save()==originalJaw)
         let regions=StudioSession()
         let initialRegions=regions.save(), regionRevision=regions.revision
-        let bodyIndices=(0..<20).filter { regions.morphRegion(UInt32($0))==0 }
+        let bodyIndices=(0..<21).filter { regions.morphRegion(UInt32($0))==0 }
         precondition(bodyIndices==[0,1,2,3,10,11,18,19])
-        precondition((0..<20).filter { regions.morphRegion(UInt32($0))==1 }.count==12)
+        precondition((0..<21).filter { regions.morphRegion(UInt32($0))==1 }.count==13)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!

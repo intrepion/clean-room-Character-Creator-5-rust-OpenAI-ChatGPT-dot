@@ -113,11 +113,24 @@ fun main(args: Array<String>) {
         check(colors.open(saved) && colors.get(1,5)==4 && colors.get(1,6)==2)
         check(colors.set(1,5,0)==1 && colors.set(1,6,0)==1 && colors.save().contentEquals(original))
     }
+    StudioSession().use { jaw ->
+        val original=jaw.save()
+        check(jaw.set(0,20,1000)==1 && jaw.text(0,20)=="1000")
+        val saved=jaw.save()
+        check(saved.size==103 && saved.copyOfRange(0,8).decodeToString()=="FWRIGHTD")
+        File(args[0],"kotlin-jaw.formwright").writeBytes(saved)
+        File(args[0],"kotlin-jaw.glb").writeBytes(jaw.export(1)!!)
+        File(args[0],"kotlin-jaw-rigged.glb").writeBytes(jaw.export(2)!!)
+        val packet=jaw.preview.data()
+        File(args[0],"kotlin-jaw.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(jaw.open(saved) && jaw.get(0,20)==1000)
+        check(jaw.set(0,20,-1000)==1 && jaw.set(0,20,0)==1 && jaw.save().contentEquals(original))
+    }
     StudioSession().use { regions ->
         val saved=regions.save()
         val packet=regions.preview
-        check((0 until 20).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
-        check((0 until 20).count { regions.morphRegion(it)==1 }==12)
+        check((0 until 21).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19))
+        check((0 until 21).count { regions.morphRegion(it)==1 }==13)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->

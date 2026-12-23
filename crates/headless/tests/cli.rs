@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 13 default\n".to_vec(),
+        b"formwright-replay 14 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -547,4 +547,43 @@ fn garment_color_cli_and_replay_v12() {
         .success()
     );
     assert_eq!(fs::read(dir.0.join("cloth.formwright")).unwrap(), original);
+}
+
+#[test]
+fn jaw_opening_cli_and_versioned_replay() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "jaw.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("jaw.formwright")).unwrap();
+    for value in ["-1000", "1000"] {
+        assert!(
+            run(&dir, &["set-morph", "jaw.formwright", "jaw-opening", value])
+                .status
+                .success()
+        );
+        let v13 = fs::read(dir.0.join("jaw.formwright")).unwrap();
+        assert_eq!(&v13[..8], b"FWRIGHTD");
+        assert_eq!(v13.len(), 103);
+        assert!(
+            String::from_utf8(run(&dir, &["inspect", "jaw.formwright"]).stdout)
+                .unwrap()
+                .contains(&format!("jaw-opening={value}"))
+        );
+    }
+    for v in [12, 13] {
+        fs::write(
+            dir.0.join("jaw.replay"),
+            format!("formwright-replay {v} default\nmorph jaw-opening 1000\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            run(&dir, &["replay", "jaw.replay"]).status.success(),
+            v == 13
+        );
+    }
+    assert!(
+        run(&dir, &["set-morph", "jaw.formwright", "jaw-opening", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("jaw.formwright")).unwrap(), neutral);
 }

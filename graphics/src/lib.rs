@@ -204,9 +204,17 @@ fn position(character: &Character, ring: usize, side: usize) -> [f32; 3] {
     } else {
         0.
     };
+    let jaw = morph(character, Morph::JawOpening);
+    // A modest signed lower-jaw deformation, localized below the mouth.
+    // Positive opens; negative presses the lips. The upper skull stays fixed.
+    let jaw_motion = jaw
+        * (if jaw >= 0. { 0.010 } else { 0.002 })
+        * g(y, 1.566, 0.024)
+        * (0.55 + 0.45 * cos.max(0.));
     [
         x * width + ear + mandible,
-        vertical_position(character, y),
+        vertical_position(character, y)
+            - jaw_motion * (1. + 0.10 * morph(character, Morph::Height)),
         centre + rz * cos + front * features + malar_relief + neck_detail + upper_sternum,
     ]
 }

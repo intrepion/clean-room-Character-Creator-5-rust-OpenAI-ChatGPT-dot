@@ -116,3 +116,14 @@ both restores the exact applicable v1–v11 encoding. Older versions
 implicitly use both style defaults. Replay header
 `formwright-replay 12 default` permits `appearance top-color VALUE`
 and `appearance bottom-color VALUE`; older headers reject them.
+
+## V13 signed jaw opening
+
+Magic FWRIGHTD, 103 bytes: eight header bytes, 21 signed i16
+morphs, seven appearances, 19 signed joint values, and eight
+checksum bytes. Jaw opening at byte offset 48 is bounded to
+-1000..1000, negative lip compression and positive opening.
+V13 is canonical only when the new field is nonzero; clearing
+it restores the precise applicable v1–v12 format. Replay header
+`formwright-replay 13 default` permits `morph jaw-opening VALUE`;
+older headers reject that command.

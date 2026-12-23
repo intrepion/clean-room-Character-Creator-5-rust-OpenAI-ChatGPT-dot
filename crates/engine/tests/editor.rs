@@ -617,7 +617,7 @@ fn authored_shape_regions_are_complete_and_stable() {
             .into_iter()
             .filter(|m| m.region() == ShapeRegion::Face)
             .count(),
-        12
+        13
     );
 }
 
@@ -673,4 +673,50 @@ fn independent_garment_colors_v12_preserve_old_canonical_projects() {
         assert_eq!(c.appearance(Appearance::BottomColor), 0);
         assert_eq!(c.encode(), original);
     }
+}
+
+#[test]
+fn signed_jaw_opening_v13_preserves_prior_canonical_projects() {
+    let mut e = Editor::default();
+    let neutral = e.character().encode();
+    e.apply(Command::SetAppearance(Appearance::TopColor, 4))
+        .unwrap();
+    let v12 = e.character().encode();
+    assert_eq!(&v12[..8], b"FWRIGHTC");
+    assert_eq!(v12.len(), 101);
+    for value in [-1000, 1000] {
+        assert!(
+            e.apply(Command::SetMorph(Morph::JawOpening, value))
+                .unwrap()
+        );
+        let bytes = e.character().encode();
+        assert_eq!(&bytes[..8], b"FWRIGHTD");
+        assert_eq!(bytes.len(), 103);
+        assert_eq!(i16::from_le_bytes(bytes[48..50].try_into().unwrap()), value);
+        assert_eq!(Character::decode(&bytes), Ok(e.character().clone()));
+        let mut invalid = bytes.clone();
+        invalid[7] = b'E';
+        assert!(Character::decode(&invalid).is_err());
+        for malformed in [0i16, 1001] {
+            let mut invalid = bytes.clone();
+            invalid[48..50].copy_from_slice(&malformed.to_le_bytes());
+            let end = invalid.len() - 8;
+            let hash = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, x| {
+                (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+            });
+            invalid[end..].copy_from_slice(&hash.to_le_bytes());
+            assert!(Character::decode(&invalid).is_err());
+        }
+    }
+    assert!(e.apply(Command::SetMorph(Morph::JawOpening, 1001)).is_err());
+    assert!(e.undo());
+    assert_eq!(e.character().morph(Morph::JawOpening), -1000);
+    assert!(e.redo());
+    assert_eq!(e.character().morph(Morph::JawOpening), 1000);
+    e.apply(Command::SetMorph(Morph::JawOpening, 0)).unwrap();
+    assert_eq!(e.character().encode(), v12);
+    e.apply(Command::SetAppearance(Appearance::TopColor, 0))
+        .unwrap();
+    assert_eq!(e.character().encode(), neutral);
+    assert_eq!(Character::decode(&v12).unwrap().morph(Morph::JawOpening), 0);
 }

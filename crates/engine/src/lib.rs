@@ -14,12 +14,14 @@ const MAGIC_LIP_FULLNESS: &[u8; 8] = b"FWRIGHT9";
 const MAGIC_ARM_LENGTH: &[u8; 8] = b"FWRIGHTA";
 const MAGIC_CHEST_DEPTH: &[u8; 8] = b"FWRIGHTB";
 const MAGIC_GARMENT_COLOR: &[u8; 8] = b"FWRIGHTC";
+const MAGIC_JAW_OPENING: &[u8; 8] = b"FWRIGHTD";
 const LEGACY_APPEARANCES: usize = 4;
 const V8_APPEARANCES: usize = 5;
 const V6_MORPHS: usize = 16;
 const V7_MORPHS: usize = 17;
 const V9_MORPHS: usize = 18;
 const V10_MORPHS: usize = 19;
+const V11_MORPHS: usize = 20;
 const LEGACY_MORPHS: usize = 12;
 pub const HISTORY_LIMIT: usize = 128;
 pub const PROJECT_V1_BYTES: usize = 8 + 12 * 2 + 4 + 8;
@@ -34,7 +36,8 @@ pub const PROJECT_V8_BYTES: usize = PROJECT_V7_BYTES + 1;
 pub const PROJECT_V9_BYTES: usize = PROJECT_V8_BYTES + 2;
 pub const PROJECT_V10_BYTES: usize = PROJECT_V9_BYTES + 2;
 pub const PROJECT_V11_BYTES: usize = PROJECT_V10_BYTES + 2;
-pub const PROJECT_BYTES: usize = PROJECT_V11_BYTES + 2;
+pub const PROJECT_V12_BYTES: usize = PROJECT_V11_BYTES + 2;
+pub const PROJECT_BYTES: usize = PROJECT_V12_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +62,7 @@ pub enum Morph {
     LipFullness,
     ArmLength,
     ChestDepth,
+    JawOpening,
 }
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,10 +93,11 @@ impl Morph {
             | Self::EarProjection
             | Self::EyeOpening
             | Self::Smile
-            | Self::LipFullness => ShapeRegion::Face,
+            | Self::LipFullness
+            | Self::JawOpening => ShapeRegion::Face,
         }
     }
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Height,
         Self::ShoulderWidth,
         Self::WaistWidth,
@@ -113,6 +118,7 @@ impl Morph {
         Self::LipFullness,
         Self::ArmLength,
         Self::ChestDepth,
+        Self::JawOpening,
     ];
 }
 /// Original starting shapes; appearance and pose are deliberately independent.
@@ -131,15 +137,15 @@ impl ProportionPreset {
             Self::Balanced => [0; Morph::ALL.len()],
             Self::Longline => [
                 400, -200, -300, -200, -100, 100, -200, -100, 100, -100, -300, 400, 200, -200,
-                -200, 100, 0, 0, 0, 0,
+                -200, 100, 0, 0, 0, 0, 0,
             ],
             Self::Broad => [
                 100, 500, 300, 400, 100, -100, 300, 100, -100, 200, 400, -100, -100, 200, 200,
-                -100, 0, 0, 0, 0,
+                -100, 0, 0, 0, 0, 0,
             ],
             Self::Compact => [
                 -400, 0, 100, 100, 200, 200, -200, 100, 200, -100, 100, -400, 0, -100, 100, 200, 0,
-                0, 0, 0,
+                0, 0, 0, 0,
             ],
         }
     }
@@ -316,7 +322,8 @@ impl Character {
         }
     }
     fn appearance_count(&self) -> usize {
-        if self.appearance(Appearance::TopColor) != 0
+        if self.morph(Morph::JawOpening) != 0
+            || self.appearance(Appearance::TopColor) != 0
             || self.appearance(Appearance::BottomColor) != 0
         {
             Appearance::ALL.len()
@@ -331,8 +338,10 @@ impl Character {
         }
     }
     fn morph_count(&self) -> usize {
-        if self.morph(Morph::ChestDepth) != 0 || self.appearance_count() > V8_APPEARANCES {
+        if self.morph(Morph::JawOpening) != 0 {
             Morph::ALL.len()
+        } else if self.morph(Morph::ChestDepth) != 0 || self.appearance_count() > V8_APPEARANCES {
+            V11_MORPHS
         } else if self.morph(Morph::ArmLength) != 0 {
             V10_MORPHS
         } else if self.morph(Morph::LipFullness) != 0 {
@@ -356,7 +365,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if appearance_count > V8_APPEARANCES {
+        let magic = if morph_count > V11_MORPHS {
+            MAGIC_JAW_OPENING
+        } else if appearance_count > V8_APPEARANCES {
             MAGIC_GARMENT_COLOR
         } else if morph_count > V10_MORPHS {
             MAGIC_CHEST_DEPTH
@@ -427,9 +438,12 @@ impl Character {
                 (Joint::ALL.len(), V10_MORPHS, V8_APPEARANCES)
             }
             PROJECT_V11_BYTES if &bytes[..8] == MAGIC_CHEST_DEPTH => {
-                (Joint::ALL.len(), Morph::ALL.len(), V8_APPEARANCES)
+                (Joint::ALL.len(), V11_MORPHS, V8_APPEARANCES)
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_GARMENT_COLOR => {
+            PROJECT_V12_BYTES if &bytes[..8] == MAGIC_GARMENT_COLOR => {
+                (Joint::ALL.len(), V11_MORPHS, Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_JAW_OPENING => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
