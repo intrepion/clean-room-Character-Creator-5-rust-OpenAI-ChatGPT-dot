@@ -341,3 +341,50 @@ fn hand_inspection_is_mirrored_and_tracks_deformed_wrist_chain() {
         );
     }
 }
+
+#[test]
+fn foot_inspection_tracks_each_posed_ankle_and_nail_plates() {
+    use formwright_engine::{Command, Editor, Joint, Morph};
+    use formwright_geometry::{character_scene, foot_view_target};
+    let mut e = Editor::default();
+    let left = foot_view_target(e.character(), true);
+    let right = foot_view_target(e.character(), false);
+    assert_eq!(left, [-right[0], right[1], right[2]]);
+    assert!(left[0] < -0.09 && (0.03..0.08).contains(&left[1]));
+    e.apply(Command::SetMorph(Morph::Height, 1000)).unwrap();
+    e.apply(Command::SetMorph(Morph::LegLength, 1000)).unwrap();
+    e.apply(Command::SetMorph(Morph::HipWidth, 1000)).unwrap();
+    let broad = foot_view_target(e.character(), true);
+    assert!(broad[0] < left[0] && broad[1] > left[1]);
+    let neutral_right = foot_view_target(e.character(), false);
+    for (joint, val) in [
+        (Joint::LeftHipFlex, 550),
+        (Joint::LeftKneeBend, 600),
+        (Joint::LeftAnkleFlex, 300),
+    ] {
+        e.apply(Command::SetJoint(joint, val)).unwrap();
+    }
+    let posed = foot_view_target(e.character(), true);
+    assert!(posed.iter().all(|v| v.is_finite()));
+    assert!((posed[2] - broad[2]).abs() > 0.05);
+    assert_eq!(foot_view_target(e.character(), false), neutral_right);
+    let scene = character_scene(e.character()).unwrap();
+    let plates = &scene
+        .parts
+        .iter()
+        .find(|p| p.material.name == "Natural toenail plates")
+        .unwrap()
+        .mesh
+        .positions;
+    for (center, points) in [(posed, &plates[..90]), (neutral_right, &plates[90..])] {
+        assert!(points.iter().all(|point| {
+            point
+                .iter()
+                .zip(center)
+                .map(|(a, b)| (a - b).powi(2))
+                .sum::<f32>()
+                .sqrt()
+                < 0.18
+        }));
+    }
+}

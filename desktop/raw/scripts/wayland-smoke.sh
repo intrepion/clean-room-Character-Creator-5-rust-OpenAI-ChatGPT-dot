@@ -115,6 +115,10 @@ if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
 grim "$d/left-hand.png"
 if [[ "$panel_mode" == panel ]]; then click 124 20; else key k; fi
 grim "$d/right-hand.png"
+if [[ "$panel_mode" == panel ]]; then click 24 20; else key u; fi
+grim "$d/left-foot.png"
+if [[ "$panel_mode" == panel ]]; then click 56 20; else key i; fi
+grim "$d/right-foot.png"
 if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
 grim "$d/body-return.png"
 for _ in 1 2 3 4; do if [[ "$panel_mode" == panel ]]; then click 200 510; else key c; fi; done
@@ -414,6 +418,12 @@ for name,pixels in hands.items():
     assert pixels.tobytes()!=frame['face'].tobytes()
     assert sum(n for (r,g,b),n in Counter(pixels.crop((300,240,600,560)).getdata()).items() if r>100 and r>g>b)>4000,name
 assert hands['left-hand'].tobytes()!=hands['right-hand'].tobytes()
+feet={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-foot','right-foot')}
+for name,pixels in feet.items():
+    assert pixels.tobytes()!=frame['front'].tobytes()
+    assert pixels.tobytes()!=hands['left-hand'].tobytes()
+    assert sum(n for (r,g,b),n in Counter(pixels.crop((300,240,600,560)).getdata()).items() if r>100 and r>g>b)>4000,name
+assert feet['left-foot'].tobytes()!=feet['right-foot'].tobytes()
 
 colored=Image.open(d/'hair-color.png').convert('RGB').crop((0,0,900,h))
 assert sum(p!=(0,0,0) for p in ImageChops.difference(frame['front'],colored).getdata())>100

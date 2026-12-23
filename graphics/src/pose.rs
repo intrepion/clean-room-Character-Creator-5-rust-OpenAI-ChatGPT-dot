@@ -401,3 +401,19 @@ pub fn hand_view_target(character: &Character, left: bool) -> [f32; 3] {
     )
     .0
 }
+
+/// Center the selected foot between the ankle and toe pads in posed world
+/// space. Uses the ankle chain, with no mesh rebuild or allocation.
+pub fn foot_view_target(character: &Character, left: bool) -> [f32; 3] {
+    let rig = Rig::new(character, &[]);
+    let (sign, ankle) = if left { (-1., 13) } else { (1., 14) };
+    rig.skin(
+        [sign * 0.102 * rig.hip, rig.y(0.045), 0.070],
+        [0., 1., 0.],
+        Weights {
+            joints: [ankle, 0, 0, 0],
+            values: [1., 0., 0., 0.],
+        },
+    )
+    .0
+}

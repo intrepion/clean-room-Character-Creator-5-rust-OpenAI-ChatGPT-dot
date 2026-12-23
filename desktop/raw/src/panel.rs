@@ -84,6 +84,7 @@ pub enum Command {
     Zoom(i8),
     FrameFace(bool),
     FrameHand(bool),
+    FrameFoot(bool),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -115,6 +116,8 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     let mut f = f;
     let shape_step = if fine { 1 } else { 100 };
     let pose_step = if fine { 1 } else { 150 };
+    f(Rect::new(8., 10., 30., 22.), Command::FrameFoot(true));
+    f(Rect::new(40., 10., 32., 22.), Command::FrameFoot(false));
     f(Rect::new(74., 10., 32., 22.), Command::FrameHand(true));
     f(Rect::new(108., 10., 32., 22.), Command::FrameHand(false));
     f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
@@ -392,7 +395,7 @@ pub fn build(
     };
     c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
     c.rect(Rect::new(0., 0., 3., H), ACCENT);
-    c.text(8., 18., "FORMWRIGHT", 1., TEXT, 10);
+
     controls(
         layout.pose_page,
         layout.fine,
@@ -401,6 +404,7 @@ pub fn build(
             let active = matches!(cmd,Command::Select(m) if m==selected)
                 || matches!(cmd,Command::FrameFace(face) if session.inspection()==if face {formwright_render::Inspection::Face} else {formwright_render::Inspection::Body})
                 || matches!(cmd,Command::FrameHand(left) if session.inspection()==if left {formwright_render::Inspection::LeftHand} else {formwright_render::Inspection::RightHand})
+                || matches!(cmd,Command::FrameFoot(left) if session.inspection()==if left {formwright_render::Inspection::LeftFoot} else {formwright_render::Inspection::RightFoot})
                 || (cmd == Command::ToggleFine && layout.fine)
                 || (cmd == Command::ToggleShapeGroup && layout.shape_group != ShapeGroup::All);
             c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
@@ -579,6 +583,14 @@ pub fn build(
                     1.,
                     color,
                     5,
+                ),
+                Command::FrameFoot(left) => c.text(
+                    r.x + 3.,
+                    r.y + 7.,
+                    if left { "L FT" } else { "R FT" },
+                    1.,
+                    color,
+                    4,
                 ),
                 Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
                 Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
