@@ -295,7 +295,16 @@ impl Rig {
         let spine = smooth((source[1] - self.y(1.0)) / (self.y(1.20) - self.y(1.0)));
         let (ids, values) = if lower > 0. {
             let hip = if left { 7 } else { 9 };
-            let knee = lower * smooth((self.y(0.60) - source[1]) / (self.y(0.60) - self.y(0.51)));
+            // Spread compression over the back of the knee so the
+            // fitted shell does not fold through its adjacent skin.
+            let back = smooth((0.01 - source[2]) / 0.04);
+            let scale = self.height * (1. + self.leg / 0.91);
+            let spread = 0.045 / scale.min(1.);
+            let knee = lower
+                * smooth(
+                    (self.y(0.60 + spread * back) - source[1])
+                        / (self.y(0.60 + spread * back) - self.y(0.51 - spread * back)),
+                );
             {
                 let ankle =
                     knee * smooth((self.y(0.14) - source[1]) / (self.y(0.14) - self.y(0.065)));
