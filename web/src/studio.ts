@@ -1,3 +1,4 @@
+import { projectKey as key, readProject, writeProject } from './project-store';
 import initialise, { BrowserModel, BrowserStudio } from './generated/formwright_web.js';
 import { prepareOffline } from './offline';
 
@@ -8,7 +9,6 @@ const field = <T extends HTMLElement>(id: string): T => {
 };
 const state = field<HTMLParagraphElement>('state');
 const backend = field<HTMLParagraphElement>('backend');
-const key='formwright.project.v1';
 const ranges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-morph]'));
 let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
@@ -93,13 +93,24 @@ function attachCanvas(){
   });
   new ResizeObserver(()=>schedule()).observe(canvas);
 }
-function save(){
+async function save(){
+  const button=field<HTMLButtonElement>('save');
+  if(button.disabled)return;
+  button.disabled=true;
   try{
-    if(!storeUsable||localStorage.getItem(key)!==previous)throw new Error('Local project changed or is unavailable. Download a project copy.');
+    const locks=navigator.locks;
+    if(!locks||typeof locks.request!=='function')throw new Error('Exclusive local saving is unavailable. Download a project copy.');
     const snapshot=bytes();
-    localStorage.setItem(key,snapshot);previous=snapshot;saved=snapshot;
-    update('Saved locally');
+    message('Waiting to save locally…');
+    // The compare and write are one same-origin exclusive operation.
+    // Capture the requested edit now; later edits remain unsaved.
+    await locks.request(key,{mode:'exclusive'},async()=>{
+      if(!storeUsable)throw new Error('Local project unavailable. Download a project copy.');
+      await writeProject(previous,snapshot);previous=snapshot;saved=snapshot;
+    });
+    update(dirty()?'Saved earlier snapshot. Newer edits are unsaved.':'Saved locally');
   }catch(error){message('Save failed: '+String(error));}
+  finally{button.disabled=false;}
 }
 function download(data:Uint8Array,name:string,type:string){
   if(!data.length){message('Export failed');return;}
@@ -146,7 +157,7 @@ async function main(){
   model=new BrowserModel();
   let loadNotice:string|undefined;
   try{
-    previous=localStorage.getItem(key);
+    previous=await readProject();
     if(previous!==null){
       if(previous.length!==60||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
     }
