@@ -172,3 +172,12 @@ fn region_metadata_matches_every_engine_morph_without_editing() {
     assert_eq!(model.morph_region(99), -1);
     assert_eq!(model.snapshot(), before);
 }
+
+#[test]
+fn browser_file_limit_tracks_shared_canonical_format() {
+    let model = BrowserModel::new();
+    assert_eq!(
+        model.project_max_bytes() as usize,
+        formwright_engine::PROJECT_BYTES
+    );
+}

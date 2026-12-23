@@ -195,7 +195,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93&&file.size!==95&&file.size!==97&&file.size!==99&&file.size!==101)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92-, 93-, 95-, 97-, 99- or 101-byte Formwright project');
+    if(file.size>model.project_max_bytes())throw new Error('Formwright project exceeds the shared size limit');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -233,7 +233,7 @@ async function main(){
   try{
     previous=await readProject();
     if(previous!==null){
-      if((previous.length!==60&&previous.length!==72&&previous.length!==88&&previous.length!==100&&previous.length!==112&&previous.length!==120&&previous.length!==124&&previous.length!==128&&previous.length!==132)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
+      if(previous.length>4*Math.ceil(model.project_max_bytes()/3)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
     }
   }catch(error){storeUsable=false;loadNotice='Saved project unavailable; download edits as a separate copy.';}
   saved=bytes();
