@@ -218,3 +218,75 @@ fn preview_packs_roughness_without_growing_vertex_stride() {
     scene.parts[0].material.roughness = 1.1;
     assert!(prepare(&scene).is_none());
 }
+
+#[test]
+fn cardinal_orientations_use_exact_rotation_basis_across_platforms() {
+    use formwright_render::Inspection;
+    use std::f32::consts::{FRAC_PI_2, PI};
+    let character = Character::default();
+    let base = Camera {
+        distance: 0.95,
+        orthographic: true,
+        ..Camera::default()
+    }
+    .aim(Inspection::Face, &character);
+    for (yaw, expected) in [
+        (0., [0., 1.]),
+        (FRAC_PI_2, [1., 0.]),
+        (PI, [0., -1.]),
+        (3. * FRAC_PI_2, [-1., 0.]),
+        (-FRAC_PI_2, [-1., 0.]),
+        (-PI, [0., -1.]),
+        (-3. * FRAC_PI_2, [1., 0.]),
+    ] {
+        let uniform = Camera { yaw, ..base }.uniform(384, 384).unwrap();
+        assert_eq!(
+            [uniform[0].to_bits(), uniform[1].to_bits()],
+            expected.map(f32::to_bits)
+        );
+        assert_eq!(&uniform[2..], &base.uniform(384, 384).unwrap()[2..]);
+    }
+    let adjacent = FRAC_PI_2.next_up();
+    let rotation = Camera {
+        yaw: adjacent,
+        ..base
+    }
+    .uniform(384, 384)
+    .unwrap();
+    let (s, c) = adjacent.sin_cos();
+    assert_eq!(&rotation[..2], &[s, c]);
+    assert_ne!(rotation[1], 0.);
+}
+
+#[test]
+fn camera_packets_match_real_swift_and_kotlin_cardinal_fixtures() {
+    use formwright_render::Inspection;
+    use std::f32::consts::{FRAC_PI_2, PI};
+    for (yaw, packet) in [
+        (0., include_bytes!("fixtures/mobile-angle-front.camera")),
+        (
+            FRAC_PI_2,
+            include_bytes!("fixtures/mobile-angle-left.camera"),
+        ),
+        (PI, include_bytes!("fixtures/mobile-angle-back.camera")),
+        (
+            3. * FRAC_PI_2,
+            include_bytes!("fixtures/mobile-angle-right.camera"),
+        ),
+    ] {
+        let camera = Camera {
+            yaw,
+            distance: 0.95,
+            orthographic: true,
+            ..Camera::default()
+        }
+        .aim(Inspection::Face, &Character::default());
+        let bytes: Vec<u8> = camera
+            .uniform(384, 384)
+            .unwrap()
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        assert_eq!(bytes.as_slice(), packet);
+    }
+}

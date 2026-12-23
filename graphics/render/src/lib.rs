@@ -82,7 +82,20 @@ impl Camera {
         {
             return None;
         }
-        let (s, c) = self.yaw.sin_cos();
+        // Exact cardinal bases match the native mobile camera packets.
+        // An adjacent free-orbit angle must still use its actual rotation.
+        use std::f32::consts::{FRAC_PI_2, PI};
+        const THREE_QUARTERS: f32 = 3. * FRAC_PI_2;
+        const NEG_HALF_PI: f32 = -FRAC_PI_2;
+        const NEG_PI: f32 = -PI;
+        const NEG_THREE_QUARTERS: f32 = -THREE_QUARTERS;
+        let (s, c) = match self.yaw {
+            0. => (0., 1.),
+            FRAC_PI_2 | NEG_THREE_QUARTERS => (1., 0.),
+            PI | NEG_PI => (0., -1.),
+            THREE_QUARTERS | NEG_HALF_PI => (-1., 0.),
+            yaw => yaw.sin_cos(),
+        };
         let (sp, cp) = self.pitch.clamp(-1.45, 1.45).sin_cos();
         Some([
             s,
