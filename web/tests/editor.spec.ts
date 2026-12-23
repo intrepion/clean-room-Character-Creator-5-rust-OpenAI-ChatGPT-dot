@@ -440,3 +440,26 @@ test('lip fullness edits the closeup and v9 restores without changing legacy byt
   await expect(page.locator('#morph-17')).toHaveValue('0');
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
+
+test('one field reset preserves other edits, supports undo and leaves no-op redo intact',async({page})=>{
+  await load(page,'./');
+  const original=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#morph-0').press('End'));
+  const tall=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#morph-17').press('End'));
+  const full=await download(page,'#project');
+  expect(full.length).toBe(95);
+  await changedFrame(page,()=>page.getByRole('button',{name:'Reset Lip fullness',exact:true}).click());
+  expect(await page.locator('#morph-17').inputValue()).toBe('0');
+  expect((await download(page,'#project')).equals(tall)).toBe(true);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(full)).toBe(true);
+  await page.getByRole('button',{name:'Reset Smile / frown',exact:true}).click();
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(tall)).toBe(true);
+  await changedFrame(page,()=>page.locator('#joint-1').press('End'));
+  await changedFrame(page,()=>page.getByRole('button',{name:'Reset Left arm raise',exact:true}).click());
+  expect((await download(page,'#project')).equals(tall)).toBe(true);
+  await changedFrame(page,()=>page.getByRole('button',{name:'Reset Height',exact:true}).click());
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+});

@@ -16,6 +16,7 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert_eq!(cmd(200., 20.), Some(Command::FrameFace(true)));
         assert_eq!(cmd(40., 750.), Some(Command::MarkReference));
         assert_eq!(cmd(150., 750.), Some(Command::ToggleComparison));
+        assert_eq!(cmd(182., 59.), Some(Command::ResetSelected));
         for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
             assert_eq!(
                 cmd(30. + 53. * i as f32, 44.),

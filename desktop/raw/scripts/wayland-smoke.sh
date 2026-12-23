@@ -134,6 +134,12 @@ else
 fi
 window | tee "$d/edited-title.txt" | grep 'Height: 100'
 grim "$d/edited.png"
+if [[ "$panel_mode" != panel ]]; then
+    key Home
+    window | grep 'Height: 0'
+    key z
+    window | grep 'Height: 100'
+fi
 if [[ "$panel_mode" == panel ]]; then
     click 40 407
     click 40 407
@@ -252,6 +258,13 @@ b=open(sys.argv[1],'rb').read()
 assert b[:8]==b'FWRIGHT9' and len(b)==95
 assert struct.unpack_from('<h',b,42)==(100,)
 LIPS
+    cp "$d/test.formwright" "$d/lips-before-reset.formwright"
+    click 182 59
+    click 40 441
+    cmp "$d/legacy.formwright" "$d/test.formwright"
+    click 40 407
+    click 40 441
+    cmp "$d/lips-before-reset.formwright" "$d/test.formwright"
     click 40 407
     click 40 441
     cmp "$d/legacy.formwright" "$d/test.formwright"

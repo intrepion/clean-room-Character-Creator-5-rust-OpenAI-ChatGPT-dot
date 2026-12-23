@@ -1,4 +1,4 @@
-use formwright_desktop::{Action, Session};
+use formwright_desktop::{Action, Change, Session};
 use formwright_engine::{Appearance, Morph};
 use std::{
     fs,
@@ -266,4 +266,26 @@ fn hair_color_is_independent_and_undoable() {
     assert_eq!(s.character().encode(), color);
     assert!(s.apply(Action::Undo).geometry);
     assert_eq!(s.character().encode(), before);
+}
+
+#[test]
+fn individual_shape_reset_is_one_undoable_edit_and_noop_preserves_redo() {
+    let mut state = Session::new();
+    state.apply(Action::Adjust(Morph::Height, 350));
+    state.apply(Action::Cycle(Appearance::HairColor));
+    state.apply(Action::Adjust(Morph::LipFullness, 700));
+    let edited = state.character().encode();
+    let change = state.apply(Action::ResetMorph(Morph::LipFullness));
+    assert!(change.redraw && change.geometry);
+    assert_eq!(state.character().morph(Morph::LipFullness), 0);
+    assert_eq!(state.character().morph(Morph::Height), 350);
+    assert_eq!(state.character().appearance(Appearance::HairColor), 1);
+    assert!(state.apply(Action::Undo).geometry);
+    assert_eq!(state.character().encode(), edited);
+    assert_eq!(
+        state.apply(Action::ResetMorph(Morph::Smile)),
+        Change::default()
+    );
+    assert!(state.apply(Action::Redo).geometry);
+    assert_eq!(state.character().morph(Morph::LipFullness), 0);
 }

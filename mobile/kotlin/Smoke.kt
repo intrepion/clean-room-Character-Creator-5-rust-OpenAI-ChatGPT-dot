@@ -168,6 +168,9 @@ fun main(args: Array<String>) {
         File(args[0],"kotlin-lips.glb").writeBytes(lips.export(1)!!)
         File(args[0],"kotlin-lips-rigged.glb").writeBytes(lips.export(2)!!)
         val packet=lips.preview()!!.data();File(args[0],"kotlin-lips.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(lips.set(0,17,0)==1 && lips.export(0)!!.contentEquals(neutral))
+        check(lips.undo()==1 && lips.export(0)!!.contentEquals(saved))
+        check(lips.set(0,16,0)==0)
         check(lips.undo()==1 && lips.export(0)!!.contentEquals(neutral))
     }
     println("Kotlin JVM native host smoke passed")

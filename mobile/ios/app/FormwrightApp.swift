@@ -91,6 +91,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         let toolbar=UIStackView(arrangedSubviews:[
             button("−","decrement") { [weak self] in self?.change(-1) },
             button("+","increment") { [weak self] in self?.change(1) },
+            button("Zero","reset-field") { [weak self] in self?.resetSelected() },
             button("Undo","undo") { [weak self] in if let self { changed(session.undo()) } },
             button("Redo","redo") { [weak self] in if let self { changed(session.redo()) } }
         ])
@@ -141,6 +142,9 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         let field=fields[selected]
         value.text=(session.isComparing() ? "Reference view • " : "")+"\(field.name): \(session.get(field.kind,field.index))"
         surface.setNeedsDisplay()
+    }
+    private func resetSelected() {
+        let field=fields[selected]; changed(session.set(field.kind,field.index,0))
     }
     private func change(_ direction:Int32) {
         let field=fields[selected]

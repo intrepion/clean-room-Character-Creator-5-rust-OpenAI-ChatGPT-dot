@@ -388,6 +388,9 @@ impl App {
                 self.action(Action::Adjust(m, n));
                 self.title();
             }
+            PanelCommand::ResetSelected => {
+                self.action(Action::ResetMorph(Morph::ALL[self.selected]))
+            }
             PanelCommand::MirrorPose => self.action(Action::MirrorPose),
             PanelCommand::ResetPose => self.action(Action::ResetPose),
             PanelCommand::TogglePosePage => {
@@ -419,6 +422,7 @@ impl App {
             Key::Named(NamedKey::ArrowDown) => Action::Orbit(0., -0.1),
             Key::Named(NamedKey::F8) => Action::MarkReference,
             Key::Named(NamedKey::F9) => Action::ToggleComparison,
+            Key::Named(NamedKey::Home) => Action::ResetMorph(Morph::ALL[self.selected]),
             Key::Named(NamedKey::PageUp) => Action::Zoom(-0.25),
             Key::Named(NamedKey::PageDown) => Action::Zoom(0.25),
             Key::Character(c) if matches!(c.as_str(), "=" | "+") => {

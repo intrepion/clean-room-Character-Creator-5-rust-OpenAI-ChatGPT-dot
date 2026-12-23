@@ -84,7 +84,7 @@ class MainActivity : Activity() {
         row("Full body" to { session.frameFace(false); surface.refresh() }, "Face" to { session.frameFace(true); surface.refresh() })
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
-        row("−" to { change(-1) }, "+" to { change(1) },
+        row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
         row("Open project" to { requestOpen() },"Copy project" to { export(3) })
@@ -114,6 +114,9 @@ class MainActivity : Activity() {
             used+=n
         }
         return buffer.copyOf(used)
+    }
+    private fun resetSelected() {
+        val f=fields[selected]; changed(session.set(f.kind,f.index,0))
     }
     private fun change(delta: Int) {
         val f=fields[selected]

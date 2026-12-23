@@ -29,3 +29,5 @@ button:hover{background:#354957}button:focus-visible,select:focus-visible,input:
 #import-file{max-width:100%;font-size:.8rem;margin:.4rem 0}
 #import-pending{margin-top:.5rem;padding:.5rem;border:1px solid #a8e6dd;border-radius:4px;font-size:.84rem}
 #import-pending p{margin:.25rem 0 .5rem}
+
+.reset-value{padding:.2rem .3rem;min-width:0;text-align:right;color:#a8e6dd;background:#1c2c3a;border-color:#385665;cursor:pointer}

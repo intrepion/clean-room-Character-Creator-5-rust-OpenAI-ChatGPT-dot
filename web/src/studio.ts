@@ -232,6 +232,12 @@ async function main(){
     range.addEventListener('input',()=>{field<HTMLOutputElement>('pose-value-'+index).value=String(Number(range.value)/10)+'°';});
     range.addEventListener('change',()=>{model.set_joint(index,Number(range.value));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reset-morph]')){
+    button.addEventListener('click',()=>{model.set_morph(Number(button.dataset.resetMorph),0);update();});
+  }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reset-joint]')){
+    button.addEventListener('click',()=>{model.set_joint(Number(button.dataset.resetJoint),0);update();});
+  }
   for(const [id,index] of [['skin',0],['eyes',1],['hair',2],['outfit',3],['hair-color',4]] as const){
     field<HTMLSelectElement>(id).addEventListener('change',e=>{model.set_appearance(index,Number((e.target as HTMLSelectElement).value));update();});
   }

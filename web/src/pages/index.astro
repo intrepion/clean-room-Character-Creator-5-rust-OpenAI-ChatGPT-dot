@@ -27,7 +27,7 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
       <fieldset><legend>Shape</legend>
         <div class="actions" aria-label="Starting proportions">{['Balanced','Longline','Broad','Compact'].map((name,i)=><button type="button" data-preset={i}>{name}</button>)}</div>
         <p>Change proportions only. Undo restores your previous shape.</p>
-        {morphs.map((name,i)=><div class="shape"><label for={`morph-${i}`}>{name}</label><input id={`morph-${i}`} type="range" min="-1000" max="1000" step="100" value="0" data-morph={i}/><output for={`morph-${i}`} id={`value-${i}`}>0</output></div>)}
+        {morphs.map((name,i)=><div class="shape"><label for={`morph-${i}`}>{name}</label><input id={`morph-${i}`} type="range" min="-1000" max="1000" step="100" value="0" data-morph={i}/><button class="reset-value" type="button" data-reset-morph={i} aria-label={`Reset ${name}`} title={`Reset ${name} to zero`}><output for={`morph-${i}`} id={`value-${i}`}>0</output></button></div>)}
       </fieldset>
       <fieldset><legend>Appearance</legend>
         <label for="skin">Skin</label><select id="skin">{Array.from({length:8},(_,i)=><option value={i}>Skin {i+1}</option>)}</select>
@@ -38,7 +38,7 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
       </fieldset>
       <fieldset><legend>Pose</legend>
         <div class="actions"><button type="button" id="mirror-pose">Mirror pose</button><button type="button" id="reset-pose">Reset pose</button></div>
-        {joints.map(([name,min,max],i)=><div class="shape"><label for={`joint-${i}`}>{name}</label><input id={`joint-${i}`} type="range" min={min} max={max} step="50" value="0" data-joint={i}/><output for={`joint-${i}`} id={`pose-value-${i}`}>0°</output></div>)}
+        {joints.map(([name,min,max],i)=><div class="shape"><label for={`joint-${i}`}>{name}</label><input id={`joint-${i}`} type="range" min={min} max={max} step="50" value="0" data-joint={i}/><button class="reset-value" type="button" data-reset-joint={i} aria-label={`Reset ${name}`} title={`Reset ${name} to zero`}><output for={`joint-${i}`} id={`pose-value-${i}`}>0°</output></button></div>)}
       </fieldset>
       <fieldset><legend>Project</legend>
         <div class="actions"><button type="button" id="mark-reference">Set reference</button><button type="button" id="compare" aria-pressed="false">Compare</button></div>

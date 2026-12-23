@@ -180,6 +180,9 @@ import Foundation
         try lips.export(1)!.write(to:dir.appendingPathComponent("swift-lips.glb"))
         try lips.export(2)!.write(to:dir.appendingPathComponent("swift-lips-rigged.glb"))
         try lips.preview()!.data.write(to:dir.appendingPathComponent("swift-lips.preview"))
+        precondition(lips.set(0,17,0)==1 && lips.export(0)==lipsNeutral)
+        precondition(lips.undo()==1 && lips.export(0)==lipsSaved)
+        precondition(lips.set(0,16,0)==0)
         precondition(lips.undo()==1 && lips.export(0)==lipsNeutral)
         print("Swift native host smoke passed")
     }
