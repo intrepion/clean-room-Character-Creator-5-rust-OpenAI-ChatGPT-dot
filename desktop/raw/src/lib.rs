@@ -220,6 +220,23 @@ impl Session {
             inspection: self.inspection,
         }))
     }
+    /// Write the current working character to a separate, unused recovery
+    /// file. The active project and saved baseline never change.
+    pub fn save_recovery_copy(&self, path: &Path) -> Result<PathBuf, formwright_storage::Error> {
+        use formwright_storage::Error;
+        if path.file_name().is_none() {
+            return Err(Error::InvalidFile);
+        }
+        for n in 1..=100 {
+            let copy = path.with_extension(format!("recovery-{n}.formwright"));
+            match formwright_storage::save(&copy, None, self.character()) {
+                Ok(()) => return Ok(copy),
+                Err(Error::Conflict | Error::Busy | Error::InvalidFile) => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(Error::Conflict)
+    }
     pub fn save(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
         let expected = (self.source.as_deref() == Some(path)).then_some(&self.saved);
         formwright_storage::save(path, expected, self.character())?;

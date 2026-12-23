@@ -327,7 +327,7 @@ impl App {
     fn title(&self) {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
-            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | G group | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB | F12 reload • {}",
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | G group | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F4 recovery copy | F5 save | F6 GLB | F12 reload • {}",
                 if self.session.is_comparing() && self.session.dirty() { "REFERENCE VIEW * " } else if self.session.is_comparing() { "REFERENCE VIEW " } else if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
@@ -512,6 +512,15 @@ impl App {
                     .iter()
                     .position(|&m| m == next)
                     .expect("known shape");
+                self.title();
+                return;
+            }
+            Key::Named(NamedKey::F4) => {
+                self.discard_armed = false;
+                self.status = match self.session.save_recovery_copy(&self.project) {
+                    Ok(path) => format!("Recovery saved: {}", path.display()),
+                    Err(error) => format!("Recovery failed: {error}"),
+                };
                 self.title();
                 return;
             }

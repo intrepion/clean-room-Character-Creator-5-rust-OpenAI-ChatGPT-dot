@@ -424,3 +424,83 @@ fn prepare_reload_refuses_dirty_state_preserves_view_and_never_mutates_original(
     assert!(session.apply(Action::Redo).geometry);
     assert_eq!(session.character().morph(Morph::NoseWidth), 100);
 }
+
+#[test]
+fn recovery_copy_never_overwrites_or_changes_working_session() {
+    let tmp = Temp::new();
+    let path = tmp.0.join("working.formwright");
+    let mut session = Session::new();
+    session.save(&path).unwrap();
+    let original = fs::read(&path).unwrap();
+    let mut other = Session::new();
+    other.reload(&path).unwrap();
+    other.apply(Action::Adjust(Morph::Height, 200));
+    other.save(&path).unwrap();
+    let external = fs::read(&path).unwrap();
+    assert_ne!(external, original);
+    session.apply(Action::Adjust(Morph::Height, 300));
+    assert!(session.save(&path).is_err());
+    let first = tmp.0.join("working.recovery-1.formwright");
+    fs::write(&first, b"existing invalid copy").unwrap();
+    let second = tmp.0.join("working.recovery-2.formwright");
+    fs::write(second.with_extension("formwright.lock"), b"lock").unwrap();
+    let third = tmp.0.join("working.recovery-3.formwright");
+    formwright_storage::save(&third, None, other.character()).unwrap();
+    let third_bytes = fs::read(&third).unwrap();
+    let copy = session.save_recovery_copy(&path).unwrap();
+    assert_eq!(copy, tmp.0.join("working.recovery-4.formwright"));
+    assert_eq!(fs::read(&third).unwrap(), third_bytes);
+    assert_eq!(
+        formwright_storage::load(&copy).unwrap(),
+        *session.character()
+    );
+    assert_eq!(fs::read(&path).unwrap(), external);
+    assert_eq!(fs::read(&first).unwrap(), b"existing invalid copy");
+    assert_eq!(
+        fs::read(second.with_extension("formwright.lock")).unwrap(),
+        b"lock"
+    );
+    assert!(session.dirty());
+    assert!(session.prepare_reload(&path).unwrap().is_none());
+    assert!(session.save(&path).is_err());
+    assert!(
+        session
+            .save_recovery_copy(&tmp.0.join("missing/file.formwright"))
+            .is_err()
+    );
+    assert!(session.apply(Action::Undo).geometry);
+    assert!(!session.dirty());
+    let reloaded = session.prepare_reload(&path).unwrap().unwrap();
+    assert_eq!(reloaded.character().morph(Morph::Height), 200);
+}
+
+#[test]
+fn recovery_copy_has_a_bounded_collision_search() {
+    let tmp = Temp::new();
+    let path = tmp.0.join("working.formwright");
+    for n in 1..=100 {
+        fs::write(
+            tmp.0.join(format!("working.recovery-{n}.formwright")),
+            b"existing",
+        )
+        .unwrap();
+    }
+    let mut session = Session::new();
+    session.apply(Action::Adjust(Morph::Height, 100));
+    assert!(matches!(
+        session.save_recovery_copy(&path),
+        Err(formwright_storage::Error::Conflict)
+    ));
+    assert!(session.dirty());
+    assert!(matches!(
+        session.save_recovery_copy(std::path::Path::new("")),
+        Err(formwright_storage::Error::InvalidFile)
+    ));
+    assert!(!path.exists());
+    for n in 1..=100 {
+        assert_eq!(
+            fs::read(tmp.0.join(format!("working.recovery-{n}.formwright"))).unwrap(),
+            b"existing"
+        );
+    }
+}
