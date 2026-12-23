@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 #[derive(Clone, Copy)]
 struct Outfit {
     collar: f32,
+    sleeveless: bool,
     sleeve: f32,
     pants_hem: f32,
     top: [f32; 3],
@@ -19,6 +20,7 @@ struct Outfit {
 const OUTFITS: [Outfit; 3] = [
     Outfit {
         collar: 1.415,
+        sleeveless: false,
         sleeve: 1.135,
         pants_hem: 0.095,
         top: [0.035, 0.22, 0.24],
@@ -26,6 +28,7 @@ const OUTFITS: [Outfit; 3] = [
     },
     Outfit {
         collar: 1.44,
+        sleeveless: false,
         sleeve: 0.93,
         pants_hem: 0.095,
         top: [0.26, 0.065, 0.045],
@@ -33,6 +36,7 @@ const OUTFITS: [Outfit; 3] = [
     },
     Outfit {
         collar: 1.395,
+        sleeveless: true,
         sleeve: 1.34,
         pants_hem: 0.50,
         top: [0.46, 0.38, 0.28],
@@ -142,6 +146,12 @@ pub(crate) fn outfit_parts(body: &Mesh, character: &Character) -> ([Part; 2], Me
             let shoulder = lateral * lateral * (3. - 2. * lateral);
             let forward = (z / 0.065).clamp(0., 1.);
             let collar = outfit.collar + 0.040 * shoulder - 0.015 * (1. - shoulder) * forward;
+            if outfit.sleeveless {
+                // Smooth mirrored side opening, narrower around the arm root
+                // and shoulder, broader around the torso below the armpit.
+                let armhole = 0.182 - 0.048 * crate::g(y, 1.30, 0.075);
+                return (collar - y).min(y - 1.02).min(armhole - x.abs());
+            }
             let span = ((x.abs() - 0.155) / 0.05).clamp(0., 1.);
             let transition = span * span * (3. - 2. * span);
             let hem = 1.02 + (outfit.sleeve - 1.02) * transition;

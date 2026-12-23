@@ -83,5 +83,18 @@ fun main(args: Array<String>) {
         File(args[0],"kotlin-preset.formwright").writeBytes(after)
         File(args[0],"kotlin-preset.glb").writeBytes(preset.export(1)!!)
     }
+    NativeModel().use { tank ->
+        val before=tank.export(0)!!
+        check(tank.set(1,3,2)==1)
+        val after=tank.export(0)!!
+        check(tank.get(1,3)==2)
+        File(args[0],"kotlin-tank.formwright").writeBytes(after)
+        File(args[0],"kotlin-tank.glb").writeBytes(tank.export(1)!!)
+        File(args[0],"kotlin-tank-rigged.glb").writeBytes(tank.export(2)!!)
+        val preview=tank.preview()!!.data()
+        File(args[0],"kotlin-tank.preview").writeBytes(ByteArray(preview.remaining()).also { preview.get(it) })
+        check(tank.undo()==1 && tank.export(0)!!.contentEquals(before))
+        check(tank.redo()==1 && tank.export(0)!!.contentEquals(after))
+    }
     println("Kotlin JVM native host smoke passed")
 }

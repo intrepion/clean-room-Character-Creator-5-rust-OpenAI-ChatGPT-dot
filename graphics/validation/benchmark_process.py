@@ -12,7 +12,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--common", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--common", action="store_true")
+    group.add_argument("--tank", action="store_true")
     args = parser.parse_args()
     if not sys.platform.startswith("linux"):
         parser.error("Linux resource units required")
@@ -23,7 +25,7 @@ def main():
         output / "fixture.txt"
     ).open("w") as fixture:
         start = time.perf_counter()
-        command = [str(binary)] + (["--common"] if args.common else [])
+        command = [str(binary)] + (["--common"] if args.common else ["--tank"] if args.tank else [])
         process = subprocess.Popen(command, stdout=samples, stderr=fixture)
         _, status, usage = os.wait4(process.pid, 0)
         process.returncode = os.waitstatus_to_exitcode(status)

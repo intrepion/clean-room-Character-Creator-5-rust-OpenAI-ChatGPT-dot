@@ -135,6 +135,10 @@ fi
 window | grep 'Height: 100'
 if [[ "$panel_mode" == panel ]]; then click 70 510; else key 3; fi
 grim "$d/outfit.png"
+if [[ "$panel_mode" == panel ]]; then click 70 510; else key 3; fi
+grim "$d/tank.png"
+if [[ "$panel_mode" == panel ]]; then click 40 407; else key z; fi
+grim "$d/tank-undo.png"
 if [[ "$panel_mode" == panel ]]; then click 150 510; else key 4; fi
 grim "$d/hair.png"
 if [[ "$panel_mode" == panel ]]; then click 206 582; else key 6; fi
@@ -220,13 +224,17 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from collections import Counter
 d=Path(sys.argv[1])
-frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','hair','posed','lower-pose','distal-pose','finger-pose','reopened','smaller','larger')}
+frames={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('front','orbit','zoom','edited','outfit','tank','tank-undo','hair','posed','lower-pose','distal-pose','finger-pose','reopened','smaller','larger')}
 for name, frame in frames.items():
     # Original studio background and many shaded model pixels, not empty/blank.
     counts=Counter(frame.getdata())
     assert counts[(36,43,53)] > 100_000, name
     assert sum(n for (r,g,b),n in counts.items() if r>100 and r>g>b) > 5000, name
-for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','hair'),('hair','posed'),('posed','lower-pose'),('lower-pose','distal-pose'),('smaller','larger')):
+# Compare viewport pixels independent of the panel status text.
+w,h=frames['outfit'].size
+assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0,0,900,h)).tobytes()
+assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,900,h)).tobytes()
+for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','tank'),('outfit','hair'),('hair','posed'),('posed','lower-pose'),('lower-pose','distal-pose'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])
     assert sum(pixel != (0,0,0) for pixel in diff.getdata()) > 1000, (a,b)
 PY
