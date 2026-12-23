@@ -44,7 +44,6 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         surface.setNeedsDisplay()
     }
     private var selected = 0
-    private var dirty = false
     private lazy var storage = ProjectStorage(url:projectURL)
     private var exportFolder: URL?
     private var projectURL: URL {
@@ -151,8 +150,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             stack.bottomAnchor.constraint(equalTo:guide.bottomAnchor),
             surface.heightAnchor.constraint(greaterThanOrEqualToConstant:90)
         ])
-        status.text = loaded == .protected ? "Saved project could not be opened; existing file protected." :
-            renderer == nil ? "Metal viewport unavailable" : "Ready"
+        report(loaded == .protected ? "Saved project could not be opened; existing file protected." :
+            renderer == nil ? "Metal viewport unavailable" : "Ready")
         refresh()
     }
     private func button(_ title:String,_ id:String,_ action:@escaping @MainActor ()->Void)->UIButton {
@@ -192,13 +191,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private func change(_ direction:Int32) {
         let field=fields[selected]
         let result=session.adjust(field.kind,field.index,direction)
-        if result < 0 { status.text="Value is at its limit." } else { changed(result) }
+        if result < 0 { report("Value is at its limit.") } else { changed(result) }
     }
     private func referenceChanged(_ result:Int32) {
         if result==1 { refresh() }
     }
+    private func report(_ message:String) {
+        status.text=(session.hasUnsavedEdits() ? "Unsaved edits" : "No unsaved edits")+" • "+message
+    }
     private func changed(_ result:Int32) {
-        if result==1 { dirty=true;status.text="Unsaved changes";refresh() }
+        if result==1 { report("Project updated");refresh() }
     }
     @objc private func orbit(_ gesture:UIPanGestureRecognizer) {
         let delta=gesture.translation(in:surface)
@@ -213,14 +215,14 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     }
     private func save() {
         guard !storage.blocked else {
-            status.text="Existing file protected; copy your current project instead.";return
+            report("Existing file protected; copy your current project instead.");return
         }
         if storage.save(session) {
-            dirty=false;status.text="Saved on this device"
-        } else { status.text="Save failed; previous file preserved" }
+            report("Saved on this device")
+        } else { report("Save failed; previous file preserved") }
     }
     private func requestOpen() {
-        if !dirty { pickProject();return }
+        if !session.hasUnsavedEdits() { pickProject();return }
         let alert=UIAlertController(title:"Open project?",message:"Unsaved edits will be replaced only if a valid project opens.",preferredStyle:.alert)
         alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
         alert.addAction(UIAlertAction(title:"Open",style:.destructive) { [weak self] _ in self?.pickProject() })
@@ -232,7 +234,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         present(picker,animated:true)
     }
     private func export(_ kind:UInt32) {
-        guard let bytes=session.export(kind) else { status.text="Export failed";return }
+        guard let bytes=session.export(kind) else { report("Export failed");return }
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
         do {
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
@@ -243,18 +245,18 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             let picker=UIDocumentPickerViewController(forExporting:[url],asCopy:true)
             picker.delegate=self
             present(picker,animated:true)
-        } catch { try? FileManager.default.removeItem(at:folder);status.text="Export failed" }
+        } catch { try? FileManager.default.removeItem(at:folder);report("Export failed") }
     }
     func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { clearExport() }
     func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
-        if exportFolder != nil { clearExport();status.text="Exported file";return }
+        if exportFolder != nil { clearExport();report("Exported file");return }
         guard let url=urls.first else { return }
         let scoped=url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            guard session.open(try ProjectStorage.readBounded(url)) else { status.text="Invalid project; current edits preserved";return }
-            dirty=true;status.text="Project opened; not saved yet";refresh()
-        } catch { status.text="Open failed; current edits preserved" }
+            guard session.open(try ProjectStorage.readBounded(url)) else { report("Invalid project; current edits preserved");return }
+            report("Project opened");refresh()
+        } catch { report("Open failed; current edits preserved") }
     }
     private func clearExport() {
         if let folder=exportFolder { try? FileManager.default.removeItem(at:folder);exportFolder=nil }

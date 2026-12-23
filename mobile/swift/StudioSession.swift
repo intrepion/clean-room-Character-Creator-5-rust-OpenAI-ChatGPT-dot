@@ -17,7 +17,13 @@ final class StudioSession {
 
     func frameFoot(_ left:Bool) { framing=left ? .leftFoot : .rightFoot; yaw=0; pitch=0; distance=0.60 }
 
-    init() { preview = model.preview()! }
+    private var savedBaseline: Data
+    init() {
+        preview = model.preview()!
+        savedBaseline = model.export(0)!
+    }
+    func hasUnsavedEdits() -> Bool { save() != savedBaseline }
+    func markSaved() { savedBaseline = save() }
 
     func orbit(horizontal: Float, vertical: Float) {
         guard horizontal.isFinite, vertical.isFinite else { return }

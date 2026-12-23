@@ -25,7 +25,6 @@ class MainActivity : Activity() {
     private lateinit var file: AtomicFile
     private var selected = 0
     private var pendingKind = 0
-    private var dirty = false
     private var blockedSave = false
     private var closeCallback: android.window.OnBackInvokedCallback? = null
 
@@ -47,11 +46,14 @@ class MainActivity : Activity() {
         session=StudioSession()
         file=AtomicFile(File(filesDir,"character.formwright"))
         val read = runCatching { file.openRead().use(::readBounded) }
-        val stored=state?.getByteArray("snapshot") ?: read.getOrNull()
-        val loadFailed=stored != null && !session.open(stored)
+        val disk=read.getOrNull()
+        val diskInvalid=disk != null && !session.open(disk)
+        if(disk != null && !diskInvalid) session.markSaved()
+        val restored=state?.getByteArray("snapshot")
+        val restoreFailed=restored != null && !session.open(restored)
+        state?.getByteArray("savedBaseline")?.let(session::restoreSavedBaseline)
         val readFailed=read.isFailure && (file.baseFile.exists() || File(file.baseFile.path+".bak").exists())
-        blockedSave=loadFailed || readFailed || (state?.getBoolean("blockedSave") ?: false)
-        dirty=state?.getBoolean("dirty") ?: false
+        blockedSave=diskInvalid || restoreFailed || readFailed || (state?.getBoolean("blockedSave") ?: false)
         pendingKind=state?.getInt("pendingKind") ?: 0
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         root.setOnApplyWindowInsetsListener { view,insets ->
@@ -165,7 +167,7 @@ class MainActivity : Activity() {
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,closeCallback!!)
         }
         redraw()
-        if(blockedSave) status.text="Saved project could not be opened; existing file is protected."
+        if(blockedSave) report("Saved project could not be opened; existing file is protected.") else report("Ready")
     }
     private fun readBounded(input: InputStream): ByteArray {
         val buffer=ByteArray(4096)
@@ -183,13 +185,16 @@ class MainActivity : Activity() {
     private fun change(delta: Int) {
         val f=fields[selected]
         val result=session.adjust(f.kind,f.index,delta)
-        if(result<0) status.text="Value is at its limit." else changed(result)
+        if(result<0) report("Value is at its limit.") else changed(result)
     }
     private fun referenceChanged(result: Int) {
         if(result==1) redraw()
     }
+    private fun report(message: String) {
+        status.text=(if(session.hasUnsavedEdits()) "Unsaved edits" else "No unsaved edits")+" • "+message
+    }
     private fun changed(result: Int) {
-        if(result==1) { dirty=true;status.text="Unsaved changes";redraw() }
+        if(result==1) { report("Project updated");redraw() }
     }
     private fun redraw(render:Boolean=true) {
         val f=fields[selected]
@@ -197,14 +202,14 @@ class MainActivity : Activity() {
         if(render)surface.refresh()
     }
     private fun save(): Boolean {
-        if(blockedSave) { status.text="Existing project protected; export your current character instead.";return false }
+        if(blockedSave) { report("Existing project protected; export your current character instead.");return false }
         return runCatching {
             val stream=file.startWrite()
             try { stream.write(session.save());file.finishWrite(stream) }
             catch(e: Exception) { file.failWrite(stream);throw e }
         }.fold(
-            onSuccess={dirty=false;status.text="Saved on this device";true},
-            onFailure={status.text="Save failed; existing file preserved";false}
+            onSuccess={session.markSaved();report("Saved on this device");true},
+            onFailure={report("Save failed; existing file preserved");false}
         )
     }
     @Suppress("DEPRECATION")
@@ -218,7 +223,7 @@ class MainActivity : Activity() {
         startActivityForResult(intent,1)
     }
     private fun requestOpen() {
-        if(dirty) AlertDialog.Builder(this).setMessage("Discard unsaved changes if another project opens?")
+        if(session.hasUnsavedEdits()) AlertDialog.Builder(this).setMessage("Discard unsaved changes if another project opens?")
             .setPositiveButton("Open") { _,_->pickProject() }.setNeutralButton("Cancel",null).show()
         else pickProject()
     }
@@ -240,25 +245,25 @@ class MainActivity : Activity() {
         if(kind==4) {
             val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
                 .getOrNull()
-            if(imported!=null && session.open(imported)) { dirty=true;redraw();status.text="Project opened; not saved yet" }
-            else status.text="Invalid project; current edits preserved"
+            if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
+            else report("Invalid project; current edits preserved")
             return
         }
         runCatching {
             val bytes=if(kind==3) session.save() else checkNotNull(session.export(kind))
             checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) }
         }
-            .onSuccess { status.text="Exported file" }.onFailure { status.text="Export failed" }
+            .onSuccess { report("Exported file") }.onFailure { report("Export failed") }
     }
     override fun onSaveInstanceState(state: Bundle) {
         state.putByteArray("snapshot",session.save())
-        state.putBoolean("dirty",dirty);state.putBoolean("blockedSave",blockedSave)
+        state.putByteArray("savedBaseline",session.savedBaseline());state.putBoolean("blockedSave",blockedSave)
         state.putInt("pendingKind",pendingKind);super.onSaveInstanceState(state)
     }
     @Deprecated("Framework back navigation")
     override fun onBackPressed() { requestClose() }
     private fun requestClose() {
-        if(!dirty) { finish();return }
+        if(!session.hasUnsavedEdits()) { finish();return }
         AlertDialog.Builder(this).setMessage("Save changes before closing?")
             .setPositiveButton("Save") { _,_ -> if(save()) finish() }
             .setNegativeButton("Discard") { _,_ -> finish() }

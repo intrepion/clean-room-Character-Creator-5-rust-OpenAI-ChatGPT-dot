@@ -37,6 +37,33 @@ fun main(args: Array<String>) {
         model.close()
         check(runCatching { model.get(0, 0) }.isFailure)
     }
+    StudioSession().use { edits ->
+        check(!edits.hasUnsavedEdits())
+        check(edits.set(0,0,100)==1 && edits.hasUnsavedEdits())
+        val editBytes=edits.save()
+        check(edits.export(0)!!.contentEquals(editBytes) && edits.hasUnsavedEdits())
+        edits.frameFace(true);edits.markReference();edits.toggleComparison()
+        check(edits.hasUnsavedEdits())
+        check(edits.undo()==1 && !edits.hasUnsavedEdits())
+        check(edits.redo()==1 && edits.hasUnsavedEdits())
+        edits.markSaved()
+        check(!edits.hasUnsavedEdits())
+        check(edits.undo()==1 && edits.hasUnsavedEdits())
+        check(edits.redo()==1 && !edits.hasUnsavedEdits())
+        check(!edits.open(byteArrayOf(1,2,3)) && !edits.hasUnsavedEdits())
+        val baseline=edits.savedBaseline()
+        baseline[0]=0
+        check(!edits.hasUnsavedEdits())
+        val original=edits.savedBaseline()
+        check(edits.set(0,0,200)==1)
+        val working=edits.save()
+        StudioSession().use { restored ->
+            check(restored.open(working))
+            restored.restoreSavedBaseline(original)
+            check(restored.hasUnsavedEdits())
+            check(restored.open(editBytes) && !restored.hasUnsavedEdits())
+        }
+    }
     StudioSession().use { fine ->
         val fineNeutral=fine.save()
         check(!fine.fineMode && fine.adjust(0,17,1)==1 && fine.get(0,17)==50)

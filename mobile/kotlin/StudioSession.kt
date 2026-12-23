@@ -89,6 +89,12 @@ class StudioSession : AutoCloseable {
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)
     fun save(): ByteArray = checkNotNull(model.export(0))
+    private var baseline=save()
+    fun hasUnsavedEdits(): Boolean = !save().contentEquals(baseline)
+    fun markSaved() { baseline=save() }
+    fun savedBaseline(): ByteArray = baseline.copyOf()
+    fun restoreSavedBaseline(bytes: ByteArray) { baseline=bytes.copyOf() }
+
     fun open(bytes: ByteArray): Boolean {
         if (!model.restore(bytes)) return false
         refresh()
