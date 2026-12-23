@@ -491,3 +491,51 @@ fn sculpted_sweeps_have_mirrored_pigment_flow_and_close_crop_has_finer_matte_gra
         "close crop grain not finer"
     );
 }
+
+#[test]
+fn swept_pigment_is_continuous_across_the_canonical_crown_pole() {
+    use std::collections::BTreeMap;
+    let mut editor = Editor::default();
+    let scalp = formwright_geometry::standing_body(editor.character());
+    let atlas = scalp
+        .uvs
+        .iter()
+        .zip(&scalp.positions)
+        .map(|(uv, p)| (uv.map(f32::to_bits), *p))
+        .collect::<BTreeMap<_, _>>();
+    for style in [1, 2] {
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, style))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let cap = hair(&scene.parts);
+        let samples = cap
+            .mesh
+            .uvs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, uv)| {
+                let p = atlas.get(&uv.map(f32::to_bits))?;
+                (p[1] > 1.77).then_some((*p, cap.vertex_tint(i)[0]))
+            })
+            .collect::<Vec<_>>();
+        let mut checked = 0;
+        let mut max_delta = 0;
+        for (i, (a, x)) in samples.iter().enumerate() {
+            for (b, y) in &samples[i + 1..] {
+                let d2 = a.iter().zip(b).map(|(a, b)| (a - b).powi(2)).sum::<f32>();
+                if d2 < 0.002_f32.powi(2) {
+                    checked += 1;
+                    max_delta = max_delta.max(x.abs_diff(*y));
+                }
+            }
+        }
+        println!(
+            "sweep {style}: {checked} close canonical crown pairs, max pigment delta {max_delta}"
+        );
+        assert!(
+            checked > 100 && max_delta <= 18,
+            "angular pigment discontinuity at crown"
+        );
+    }
+}

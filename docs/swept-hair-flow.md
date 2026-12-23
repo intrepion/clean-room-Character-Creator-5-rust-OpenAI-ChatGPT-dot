@@ -1,0 +1,7 @@
+# Original swept hair flow
+
+The two mirrored swept presets now follow a smooth spatial wave field in the canonical bind shape. The brighter strands follow broad sculpted locks instead of converging radially on the crown. Pigment contrast tapers near the top seam so duplicate UV vertices stay identical. The original crop and close-cut presets, mesh topology, UVs, draw submissions, bone bindings and dependencies are unchanged.
+
+![Before and after views of the original swept crown flow](evidence/swept-hair-flow.png)
+
+The crown continuity regression initially failed: 197 pairs of canonical scalp samples within 2 mm differed by up to 41 display-channel steps. Both revised sweeps pass those same pairs with maximum difference 1. Existing mirrored geometry, seam and scalp-edge tests pass. All 140 geometry tests and Clippy pass; measured geometry coverage is 3,399/3,399 lines and 362/362 branches, including hair 170/170 lines and 16/16 branches. Eight before/after GLBs independently validate without errors or warnings. The two non-swept styles are byte-identical; the two swept styles change only the hair positions, normals and pigment (maximum position delta 8.79 mm). Independent strict neutral scalp/hair triangle crossing comparison returned zero before and after in both sweeps. This is a stylized sculpted-hair refinement, not strand-level simulation or an all-poses collision guarantee.
