@@ -259,3 +259,116 @@ fn elbow_surface_remains_clear_through_bend() {
         }
     }
 }
+
+fn check_shoulder_pose(model: &Editor, angles: &[i16], label: &str, ceilings: &[usize]) {
+    let mut ceiling = ceilings.iter();
+    use formwright_engine::Joint;
+    use formwright_geometry::character_scene;
+    for (side, shoulder, elbow) in [
+        (-1., Joint::LeftArmRaise, Joint::LeftElbowBend),
+        (1., Joint::RightArmRaise, Joint::RightElbowBend),
+    ] {
+        let mut e = Editor::new(model.character().clone());
+        let neutral = character_scene(e.character()).unwrap();
+        let neutral = &neutral.parts[0].mesh;
+        let c = e.character();
+        let height = 1. + 0.10 * f32::from(c.morph(Morph::Height)) / 1000.;
+        let leg = 0.08 * f32::from(c.morph(Morph::LegLength)) / 1000.;
+        let band_y = |y: f32| (y * (1. - leg / 0.88) + leg * 1.79 / 0.88) * height;
+        let band: Vec<_> = neutral
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .copied()
+            .filter(|t| {
+                t.iter().all(|&i| {
+                    let p = neutral.positions[i as usize];
+                    p[0] * side > 0.05 && (band_y(1.18)..band_y(1.46)).contains(&p[1])
+                })
+            })
+            .collect();
+        assert!(band.len() > 100);
+        for &angle in angles {
+            e.apply(Command::SetJoint(shoulder, angle)).unwrap();
+            e.apply(Command::SetJoint(elbow, 600)).unwrap();
+            let scene = character_scene(e.character()).unwrap();
+            let posed = &scene.parts[0].mesh;
+            assert_eq!(neutral.indices, posed.indices);
+            let triangles: Vec<Triangle> = band
+                .iter()
+                .map(|t| t.map(|i| posed.positions[i as usize].map(f64::from)))
+                .collect();
+            let mut count = 0;
+            for (i, a) in triangles.iter().enumerate() {
+                for b in triangles.iter().skip(i + 1) {
+                    count += usize::from(crossing(*a, *b));
+                }
+            }
+            let limit = *ceiling.next().expect("one ceiling per pose");
+            assert!(
+                count <= limit,
+                "{label} {shoulder:?} angle {angle}: {count} strict pairs, limit {limit}"
+            );
+        }
+    }
+    assert_eq!(ceiling.next(), None);
+}
+
+#[test]
+fn shoulder_pose_crossings_do_not_regress_through_raise() {
+    use formwright_engine::Appearance;
+    for outfit in 0..3 {
+        let mut e = Editor::default();
+        e.apply(Command::SetAppearance(Appearance::Outfit, outfit))
+            .unwrap();
+        check_shoulder_pose(
+            &e,
+            &[450, 750],
+            &format!("outfit {outfit}"),
+            &[0, 20, 15, 19],
+        );
+    }
+}
+
+#[test]
+fn shoulder_shape_extreme_crossings_do_not_regress() {
+    // The existing shoulder deformation has known folds. Preserve its
+    // measured per-case ceilings until a replacement fixes them.
+    // Each set is left 45/75 degrees, then right 45/75 degrees.
+    for (preset, limits) in ProportionPreset::ALL.into_iter().zip([
+        [0, 20, 15, 19],
+        [0, 15, 15, 19],
+        [0, 18, 13, 23],
+        [0, 22, 13, 19],
+    ]) {
+        let mut e = Editor::default();
+        e.apply_preset(preset);
+        check_shoulder_pose(&e, &[450, 750], &format!("{preset:?}"), &limits);
+    }
+    for (amount, girth, limits) in [
+        (-1000, -1000, [4, 14, 13, 15]),
+        (-1000, 1000, [20, 26, 29, 31]),
+        (1000, -1000, [0, 13, 2, 19]),
+        (1000, 1000, [0, 13, 2, 19]),
+        (-875, -1000, [2, 15, 17, 16]),
+        (-750, -1000, [2, 16, 12, 17]),
+        (-550, -1000, [1, 17, 15, 17]),
+        (-300, -1000, [0, 23, 15, 19]),
+    ] {
+        let mut e = Editor::default();
+        for (field, value) in [
+            (Morph::Height, amount),
+            (Morph::ShoulderWidth, amount),
+            (Morph::UpperArmGirth, girth),
+        ] {
+            e.apply(Command::SetMorph(field, value)).unwrap();
+        }
+        check_shoulder_pose(
+            &e,
+            &[450, 750],
+            &format!("height/shoulder {amount}, girth {girth}"),
+            &limits,
+        );
+    }
+}
