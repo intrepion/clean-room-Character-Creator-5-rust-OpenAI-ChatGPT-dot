@@ -89,7 +89,17 @@ function schedule(){
   });
 }
 function zoom(delta:number){distance=Math.max(.18,Math.min(8,distance+delta));schedule();}
-function orbit(dx:number,dy:number){yaw=(yaw+dx)%(2*Math.PI);pitch=Math.max(-1.45,Math.min(1.45,pitch+dy));schedule();}
+function orbit(dx:number,dy:number){
+  const nextYaw=(yaw+dx)%(2*Math.PI),nextPitch=Math.max(-1.45,Math.min(1.45,pitch+dy));
+  if(nextYaw===yaw&&nextPitch===pitch)return;
+  yaw=nextYaw;pitch=nextPitch;
+  field<HTMLSelectElement>('view-angle').value='free';schedule();
+}
+function orient(angle:string){
+  const turns=['front','side-a','back','side-b'].indexOf(angle);
+  if(turns<0)return;
+  yaw=turns*Math.PI/2;pitch=0;schedule();
+}
 function attachCanvas(){
   canvas.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
@@ -303,7 +313,9 @@ async function main(){
   field('zoom-in').addEventListener('click',()=>zoom(-.25));
   field('zoom-out').addEventListener('click',()=>zoom(.25));
   const views=['reset-view','face-view','left-hand-view','right-hand-view','left-foot-view','right-foot-view'];
-  const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;distance=[3.4,.95,.60,.60,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
+  const angle=field<HTMLSelectElement>('view-angle');
+  angle.addEventListener('change',()=>orient(angle.value));
+  const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;angle.value='front';distance=[3.4,.95,.60,.60,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
   views.slice(1).forEach((id,i)=>field(id).addEventListener('click',()=>frame(i+1)));
   field('reset-view').addEventListener('click',()=>frame(0));
   field('orthographic-view').addEventListener('click',()=>{
