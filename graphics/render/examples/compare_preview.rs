@@ -16,7 +16,16 @@ fn main() {
     assert_eq!(&packet[..8], b"FWVIEW01");
     assert_eq!(&packet[8..12], &(vertices as u32).to_le_bytes());
     assert_eq!(&packet[12..16], &(indices as u32).to_le_bytes());
-    assert_eq!(&packet[16..16 + vertices * 36], &prepared.vertices);
-    assert_eq!(&packet[16 + vertices * 36..], &prepared.indices);
+    let packet_vertices = &packet[16..16 + vertices * 36];
+    // Fail just as strictly as before, but don't dump megabytes of vertex bytes.
+    assert!(
+        packet_vertices == prepared.vertices,
+        "desktop/mobile vertex bytes differ ({} bytes)",
+        packet_vertices.len()
+    );
+    assert!(
+        packet[16 + vertices * 36..] == prepared.indices,
+        "desktop/mobile index bytes differ"
+    );
     println!("Exact desktop match: {vertices} vertices, {indices} indices");
 }

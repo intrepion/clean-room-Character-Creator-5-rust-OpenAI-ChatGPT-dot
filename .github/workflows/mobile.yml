@@ -53,7 +53,9 @@ jobs:
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}.glb" "$out/${{ matrix.mode }}-rigged.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}.preview" "$out/${{ matrix.mode }}.glb"
-          cargo run --manifest-path graphics/render/Cargo.toml --locked --example compare_preview -- "$out/${{ matrix.mode }}.formwright" "$out/${{ matrix.mode }}.preview"
+          # Compare the same optimized floating-point toolchain/profile as the
+          # native bridge, not an unoptimized desktop build against release.
+          mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}.formwright" "$out/${{ matrix.mode }}.preview"
       - name: Install software GLES on ephemeral hosted Linux runner
         if: matrix.mode == 'kotlin'
         run: sudo apt-get update && sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri
