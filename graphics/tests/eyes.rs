@@ -566,3 +566,105 @@ fn exposed_limb_tints_add_local_warmth_without_baking_lights_or_pose() {
         Some(colors)
     );
 }
+
+#[test]
+fn upper_lashes_are_tapered_attached_and_follow_eye_morph_and_pose() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let verify = |c: &Character| {
+        let scene = character_scene(c).unwrap();
+        let lids = part(&scene.parts, "Eyelid skin");
+        let lashes = part(&scene.parts, "Upper lashes");
+        assert_eq!(lashes.mesh.positions.len(), 2 * 21 * 7);
+        assert_eq!(lashes.mesh.indices.len(), 2 * 21 * 30);
+        for (strand, indices) in lashes.mesh.indices.as_chunks::<30>().0.iter().enumerate() {
+            let mut edges = std::collections::BTreeMap::new();
+            for &[a, b, c] in indices.as_chunks::<3>().0 {
+                assert!(
+                    [a, b, c]
+                        .iter()
+                        .all(|&i| (strand * 7..strand * 7 + 7).contains(&(i as usize)))
+                );
+                assert!(a != b && b != c && a != c);
+                for edge in [(a, b), (b, c), (c, a)] {
+                    *edges.entry(edge).or_insert(0) += 1;
+                }
+            }
+            assert!(
+                edges
+                    .iter()
+                    .all(|(&(a, b), &count)| count == 1 && edges.get(&(b, a)) == Some(&1))
+            );
+        }
+        for (eye, (lid, lash)) in lids
+            .mesh
+            .positions
+            .as_chunks::<245>()
+            .0
+            .iter()
+            .zip(lashes.mesh.positions.as_chunks::<147>().0.iter())
+            .enumerate()
+        {
+            for (j, strand) in lash.as_chunks::<7>().0.iter().enumerate() {
+                let center: [f32; 3] =
+                    std::array::from_fn(|k| (strand[0][k] + strand[1][k] + strand[2][k]) / 3.);
+                let root = lid[2 + j];
+                let error = center
+                    .iter()
+                    .zip(root)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!(error < 0.00003, "eye {eye}, root {j}, error {error}");
+                let radius = |ring: &[[f32; 3]]| {
+                    ring[0]
+                        .iter()
+                        .zip(ring[1])
+                        .map(|(a, b)| (a - b).powi(2))
+                        .sum::<f32>()
+                        .sqrt()
+                };
+                assert!(radius(&strand[3..6]) < radius(&strand[0..3]) * 0.70);
+                let length = strand[6]
+                    .iter()
+                    .zip(center)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!((0.002..0.007).contains(&length), "length {length}");
+            }
+        }
+        assert!(
+            lashes
+                .mesh
+                .normals
+                .iter()
+                .all(|n| (n.iter().map(|x| x * x).sum::<f32>() - 1.).abs() < 0.001)
+        );
+        assert!(
+            lashes
+                .mesh
+                .indices
+                .iter()
+                .all(|&i| (i as usize) < lashes.mesh.positions.len())
+        );
+        (lashes.mesh.positions.clone(), lashes.material.color)
+    };
+    let (neutral, color) = verify(editor.character());
+    editor
+        .apply(Command::SetMorph(Morph::EyeOpening, 1000))
+        .unwrap();
+    let (opened, _) = verify(editor.character());
+    assert_ne!(opened, neutral);
+    editor
+        .apply(Command::SetJoint(Joint::HeadYaw, 350))
+        .unwrap();
+    let (posed, _) = verify(editor.character());
+    assert_ne!(posed, opened);
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    let (recolored, new_color) = verify(editor.character());
+    assert_eq!(recolored, posed);
+    assert_ne!(new_color, color);
+}

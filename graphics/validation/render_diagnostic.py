@@ -91,6 +91,14 @@ if mode == '--iris':
             draw.text((c*368+12,r*398+8),f'{p} | iris {a} degrees',fill='white')
     out.save(base/'iris-closeups.png')
     sys.exit(0)
+if mode == '--lashes':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','variant']):
+        for c,a in enumerate([0,20,40]):
+            out.paste(render(base/(p+'.glb'),a,1.665,5500,.034,.09),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | upper lashes {a} degrees',fill='white')
+    out.save(base/'lashes-preview.png')
+    sys.exit(0)
 if mode == '--eyes':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,a in enumerate([0,45,75]):

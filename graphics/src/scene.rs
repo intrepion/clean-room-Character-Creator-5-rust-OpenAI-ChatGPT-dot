@@ -318,6 +318,47 @@ fn eyelid(skin: &[SurfaceTriangle], center: [f32; 3], opening: f32) -> Option<Me
     }
     Some(mesh)
 }
+// Original tapered upper lash wedges. Their roots are sampled directly
+// from the inner eyelid rim, so eye spacing/opening and bind-space pose
+// use the same attachment. Three-sided cross sections avoid decal/culling
+// ambiguity and add only 294 vertices for both eyes.
+fn upper_lashes(lid: &Mesh, side: f32) -> Mesh {
+    let mut mesh = empty();
+    for j in 2..=22 {
+        let root = lid.positions[j];
+        let (s, c) = angle(j);
+        let direction = unit([0.30 * c, 0.20 + 0.34 * s, 0.92]);
+        let a = unit(cross([0., 1., 0.], direction));
+        let b = cross(direction, a);
+        let length = (0.0030 + 0.0013 * s + 0.0007 * side * c) * [0.84, 1.04, 0.94, 1.0][j % 4];
+        let mid = add(
+            add(root, direction.map(|v| v * length * 0.60)),
+            [0., 0.0004, 0.],
+        );
+        let tip = add(add(root, direction.map(|v| v * length)), [0., 0.0009, 0.]);
+        let base = mesh.positions.len() as u32;
+        for (centre, radius, t) in [(root, 0.00012, 0.), (mid, 0.000055, 0.60)] {
+            for k in 0..3 {
+                let (sn, cs) = (TAU * k as f32 / 3.).sin_cos();
+                let n = add(a.map(|v| v * cs), b.map(|v| v * sn));
+                vertex(
+                    &mut mesh,
+                    add(centre, n.map(|v| v * radius)),
+                    n,
+                    [k as f32 / 3., t],
+                );
+            }
+        }
+        vertex(&mut mesh, tip, direction, [0.5, 1.]);
+        mesh.indices.extend([base, base + 2, base + 1]);
+        for k in 0..3 {
+            let next = (k + 1) % 3;
+            let (a, b, c, d) = (base + k, base + next, base + k + 3, base + next + 3);
+            mesh.indices.extend([a, b, c, b, d, c, c, d, base + 6]);
+        }
+    }
+    mesh
+}
 // Open only the forward-facing skin under the eyelid annuli, preserving
 // the original closed standing control cage and its garment/scalp atlas.
 // The cut ellipse is slightly wider than the almond aperture and lies
@@ -576,6 +617,11 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     );
     let mut pupil = part("Pupil", [0.008, 0.006, 0.004], 0.20);
     let mut lids = part("Eyelid skin", color, 0.66);
+    let mut lashes = part(
+        "Upper lashes",
+        crate::hair::brow_color(character).map(|v| v * 0.40),
+        0.82,
+    );
     let reference_y = 1.666;
     let y = body_y(character, vertical_position(character, reference_y));
     let width = 1.0
@@ -592,7 +638,9 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
         append(&mut pupil.mesh, globe_band(center, 0.0, 0.25, 3));
         append(&mut iris.mesh, globe_band(center, 0.25, 0.52, 4));
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
-        append(&mut lids.mesh, eyelid(&patch, center, opening)?);
+        let lid = eyelid(&patch, center, opening)?;
+        append(&mut lashes.mesh, upper_lashes(&lid, sign));
+        append(&mut lids.mesh, lid);
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
     let hair = crate::hair::hair_part(&skin, character);
@@ -618,6 +666,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     parts.extend(landmarks);
     parts.extend(garments);
     parts.push(hair);
+    parts.push(lashes);
     Some((Scene { parts }, guides))
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
@@ -875,7 +924,8 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 11);
+        assert_eq!(scene.parts.len(), 12);
+        assert_eq!(scene.parts.last().unwrap().material.name, "Upper lashes");
     }
     #[test]
     fn missing_skin_surface_refuses_lid_construction() {
