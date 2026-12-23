@@ -51,6 +51,11 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <div class="actions"><button type="button" id="mark-reference">Set reference</button><button type="button" id="compare" aria-pressed="false">Compare</button></div>
         <p id="comparison-state" role="status">Working view</p>
         <div class="actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="save">Save locally</button><button type="button" id="export">Export GLB</button><button type="button" id="export-rigged">Export rigged GLB</button><button type="button" id="export-expression">Export expression rig</button><button type="button" id="project">Download project</button></div>
+        <details><summary>Editable shape cage (experimental)</summary>
+          <p>Exports an unposed, unclothed mesh without eyes, hair, clothing or rig, with minimum and maximum targets for one shape control. Your project and regular GLBs are unchanged.</p>
+          <label for="cage-field">Shape target</label><select id="cage-field">{morphs.map((name,i)=><option value={i}>{name}</option>)}</select>
+          <button type="button" id="export-cage">Export shape cage GLB</button>
+        </details>
         <label for="import-file" class="import-label">Open a project file</label>
         <input id="import-file" type="file" accept=".formwright,application/octet-stream" />
         <div id="import-pending" hidden>

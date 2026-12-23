@@ -571,3 +571,25 @@ fn lower_body_view_preserves_project_and_uses_display_pose() {
     assert_eq!(s.camera(), camera);
     assert!(!s.apply(Action::FrameLowerBody).geometry);
 }
+
+#[test]
+fn selected_rest_cage_export_never_overwrites_or_edits() {
+    let dir = Temp::new();
+    let mut session = Session::new();
+    assert!(session.apply(Action::Adjust(Morph::JawWidth, 500)).geometry);
+    assert!(session.apply(Action::ToggleComparison).geometry);
+    let before = session.character().encode();
+    let path = dir.0.join("jaw.cage.glb");
+    session.export_cage_morph(&path, Morph::JawWidth).unwrap();
+    let original = fs::read(&path).unwrap();
+    assert_eq!(
+        original,
+        formwright_geometry::body_morph_glb(session.character(), Morph::JawWidth).unwrap()
+    );
+    assert!(session.export_cage_morph(&path, Morph::ThighGirth).is_err());
+    assert_eq!(fs::read(&path).unwrap(), original);
+    assert_eq!(session.character().encode(), before);
+    assert!(session.dirty());
+    assert!(session.apply(Action::Undo).geometry);
+    assert_eq!(session.character().morph(Morph::JawWidth), 0);
+}

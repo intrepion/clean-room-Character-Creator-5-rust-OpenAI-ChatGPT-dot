@@ -307,6 +307,12 @@ impl Session {
             formwright_geometry::expression_rigged_character_glb(self.character()),
         )
     }
+    pub fn export_cage_morph(&self, path: &Path, field: Morph) -> io::Result<()> {
+        Self::publish_glb(
+            path,
+            formwright_geometry::body_morph_glb(self.character(), field),
+        )
+    }
     fn publish_glb(path: &Path, bytes: Option<Vec<u8>>) -> io::Result<()> {
         let bytes = bytes.ok_or_else(|| io::Error::other("character geometry invalid"))?;
         use io::Write;

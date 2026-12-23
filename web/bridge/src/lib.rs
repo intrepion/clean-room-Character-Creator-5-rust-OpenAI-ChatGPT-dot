@@ -109,6 +109,15 @@ impl BrowserModel {
         formwright_geometry::expression_rigged_character_glb(self.editor.character())
             .unwrap_or_default()
     }
+    /// Separate unposed, unclothed rest cage; no edits to the project.
+    pub fn cage_morph_glb(&self, index: u32) -> Vec<u8> {
+        Morph::ALL
+            .get(index as usize)
+            .map_or_else(Vec::new, |&field| {
+                formwright_geometry::body_morph_glb(self.editor.character(), field)
+                    .unwrap_or_default()
+            })
+    }
     pub fn glb(&self) -> Vec<u8> {
         formwright_geometry::character_glb(self.editor.character()).unwrap_or_default()
     }

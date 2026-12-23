@@ -1094,3 +1094,30 @@ test('lower body framing follows posed legs without changing project or export',
   await changedFrame(page,()=>page.locator('#reset-view').click());
   expect((await canvas.screenshot()).equals(full)).toBe(true);
 });
+
+test('selected rest cage export leaves current project and ordinary GLBs intact',async({page},info)=>{
+  await page.goto('./');
+  await expect(page.locator('#backend')).toContainText(/WebGL2|WebGPU/);
+  await page.locator('#morph-5').fill('500');
+  await page.locator('#morph-5').dispatchEvent('change');
+  const project=await download(page,'#project');
+  const ordinary=await download(page,'#export');
+  const rigged=await download(page,'#export-rigged');
+  const expression=await download(page,'#export-expression');
+  await page.getByText('Editable shape cage (experimental)',{exact:true}).click();
+  await expect(page.locator('#cage-field option')).toHaveCount(25);
+  for(const [index,name] of [['5','JawWidth'],['24','ThighGirth']]){
+    await page.locator('#cage-field').selectOption(index);
+    const cage=await download(page,'#export-cage');
+    expect(cage.subarray(0,4).toString()).toBe('glTF');
+    const json=JSON.parse(cage.subarray(20,20+cage.readUInt32LE(12)).toString());
+    expect(json.meshes[0].weights).toEqual([0,0]);
+    expect(json.meshes[0].extras.targetNames).toEqual([name+' Minimum',name+' Maximum']);
+    expect(json.skins??[]).toEqual([]);
+    await writeFile(info.outputPath(name+'.cage.glb'),cage);
+  }
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  expect((await download(page,'#export')).equals(ordinary)).toBe(true);
+  expect((await download(page,'#export-rigged')).equals(rigged)).toBe(true);
+  expect((await download(page,'#export-expression')).equals(expression)).toBe(true);
+});

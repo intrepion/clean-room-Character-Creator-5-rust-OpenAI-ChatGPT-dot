@@ -534,6 +534,15 @@ if [[ "$panel_mode" == panel ]]; then click 70 685; else key F7; fi
 cmp "$d/test.rigged.glb" "$d/reopened.rigged.glb"
 if [[ "$panel_mode" == panel ]]; then click 150 685; else key F11; fi
 cmp "$d/test.expression.glb" "$d/reopened.expression.glb"
+# The reopened window selects Height. Cage export is explicit and non-destructive.
+if [[ "$panel_mode" == panel ]]; then click 190 685; else key x; fi
+window | grep 'Rest cage exported: Height'
+test -s "$d/reopened.Height.cage.glb"
+cp "$d/reopened.Height.cage.glb" "$d/rest-cage-first.glb"
+if [[ "$panel_mode" == panel ]]; then click 190 685; else key x; fi
+window | grep 'Cage export failed'
+cmp "$d/rest-cage-first.glb" "$d/reopened.Height.cage.glb"
+
 if [[ "$panel_mode" == panel ]]; then
     cp "$d/test.formwright" "$d/legacy.formwright"
     click 136 44

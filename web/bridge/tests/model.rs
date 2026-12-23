@@ -186,3 +186,28 @@ fn browser_file_limit_tracks_shared_canonical_format() {
         formwright_engine::PROJECT_BYTES
     );
 }
+
+#[test]
+fn selected_cage_export_is_bounded_and_preserves_working_shape() {
+    let mut model = BrowserModel::new();
+    assert!(model.set_morph(5, 500));
+    assert!(model.set_joint(3, 400));
+    assert!(model.toggle_comparison());
+    let before = model.snapshot();
+    let ordinary = model.glb();
+    let rigged = model.rigged_glb();
+    for (index, field) in Morph::ALL.into_iter().enumerate() {
+        assert_eq!(
+            model.cage_morph_glb(index as u32),
+            formwright_geometry::body_morph_glb(&Character::decode(&before).unwrap(), field)
+                .unwrap()
+        );
+    }
+    assert!(model.cage_morph_glb(u32::MAX).is_empty());
+    assert_eq!(model.snapshot(), before);
+    assert_eq!(model.glb(), ordinary);
+    assert_eq!(model.rigged_glb(), rigged);
+    assert!(model.is_comparing());
+    assert!(model.undo());
+    assert_eq!(model.joint(3), 0);
+}
