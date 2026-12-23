@@ -109,6 +109,42 @@ close() {
 }
 launch "$d/test.glb"
 grim "$d/front.png"
+# Missing or corrupt reload is non-destructive; a saved external change
+# is loaded only when clean and its GPU mesh is prepared before swapping.
+key F12
+window | grep 'Reload failed'
+key F5
+cp "$d/test.formwright" "$d/reload-original.formwright"
+python3 - "$d/test.formwright" <<'RELOAD'
+from pathlib import Path
+import struct,sys
+p=Path(sys.argv[1])
+b=bytearray(p.read_bytes())
+assert len(b)==44 and b[:8]==b'FWRIGHT1'
+struct.pack_into('<h',b,8,200)
+h=0xcbf29ce484222325
+for n in b[:-8]:
+    h=((h^n)*0x100000001b3)&0xffffffffffffffff
+b[-8:]=h.to_bytes(8,'little')
+p.write_bytes(b)
+RELOAD
+cp "$d/test.formwright" "$d/reload-external.formwright"
+key F12
+window | grep 'Height: 200' | grep 'Reloaded saved project'
+grim "$d/reload-external.png"
+key equal
+window | grep 'Height: 300'
+key F12
+window | grep 'Height: 300' | grep 'Unsaved changes: save or undo before reloading'
+cmp "$d/test.formwright" "$d/reload-external.formwright"
+grim "$d/reload-blocked.png"
+key z
+window | grep 'Height: 200'
+cp "$d/reload-original.formwright" "$d/test.formwright"
+key F12
+window | grep 'Height: 0' | grep 'Reloaded saved project'
+grim "$d/reload-restored.png"
+cmp "$d/test.formwright" "$d/reload-original.formwright"
 if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
 grim "$d/orthographic.png"
 if [[ "$panel_mode" == panel ]]; then click 180 714; else key o; fi
@@ -567,7 +603,8 @@ assert ortho.tobytes()!=frame['front'].tobytes()
 assert perspective.tobytes()==frame['front'].tobytes()
 # The GPU overlay is cached separately: the toggle must visibly change
 # its status label, not merely render the correct scene behind it.
-projection_panel={name:Image.open(d/(name+'.png')).convert('RGB').crop((w-100,h-80,w,h-35)).tobytes() for name in ('front','orthographic','perspective-return')}
+# Exclude the separate save/reload status line below the projection button.
+projection_panel={name:Image.open(d/(name+'.png')).convert('RGB').crop((w-100,h-80,w,h-45)).tobytes() for name in ('front','orthographic','perspective-return')}
 assert projection_panel['front']!=projection_panel['orthographic'], "stale projection label"
 assert projection_panel['front']==projection_panel['perspective-return']
 
@@ -595,6 +632,13 @@ girth=Image.open(d/'girth.png').convert('RGB').crop((0,0,900,h))
 girth_undo=Image.open(d/'girth-undo.png').convert('RGB').crop((0,0,900,h))
 assert girth.tobytes()!=girth_before.tobytes()
 assert girth_undo.tobytes()==girth_before.tobytes()
+reload_external=Image.open(d/'reload-external.png').convert('RGB').crop((0,0,900,h))
+reload_blocked=Image.open(d/'reload-blocked.png').convert('RGB').crop((0,0,900,h))
+reload_restored=Image.open(d/'reload-restored.png').convert('RGB').crop((0,0,900,h))
+assert reload_external.tobytes()!=frame['front'].tobytes()
+assert reload_blocked.tobytes()!=reload_external.tobytes()
+assert reload_restored.tobytes()==frame['front'].tobytes()
+
 
 
 

@@ -374,3 +374,53 @@ fn orthographic_mode_is_camera_only_and_survives_framing() {
     s.apply(Action::ToggleProjection);
     assert_eq!(s.camera(), front);
 }
+
+#[test]
+fn prepare_reload_refuses_dirty_state_preserves_view_and_never_mutates_original() {
+    let tmp = Temp::new();
+    let path = tmp.0.join("reload.formwright");
+    let mut session = Session::new();
+    session.save(&path).unwrap();
+    session.apply(Action::Orbit(0.4, 0.2));
+    session.apply(Action::ToggleProjection);
+    session.apply(Action::FrameFace(true));
+    let mut external = Session::new();
+    external.reload(&path).unwrap();
+    external.apply(Action::Adjust(Morph::Height, 200));
+    external.save(&path).unwrap();
+    session.apply(Action::Adjust(Morph::NoseWidth, 100));
+    assert!(session.prepare_reload(&path).unwrap().is_none());
+    assert_eq!(session.character().morph(Morph::NoseWidth), 100);
+    assert!(session.dirty());
+    assert!(session.apply(Action::Undo).geometry);
+    assert!(!session.dirty());
+    let camera = session.camera();
+    let mut prepared = session.prepare_reload(&path).unwrap().unwrap();
+    assert_eq!(session.character().morph(Morph::Height), 0);
+    assert_eq!(prepared.character().morph(Morph::Height), 200);
+    assert!(!prepared.dirty());
+    assert_eq!(prepared.inspection(), session.inspection());
+    assert_eq!(prepared.orthographic(), session.orthographic());
+    assert_eq!(prepared.camera().yaw, camera.yaw);
+    assert_eq!(prepared.camera().pitch, camera.pitch);
+    assert!(!prepared.apply(Action::Undo).geometry);
+    assert!(!prepared.apply(Action::Redo).geometry);
+    assert!(!prepared.is_comparing());
+    prepared.apply(Action::Adjust(Morph::JawWidth, 100));
+    prepared.save(&path).unwrap();
+    assert_eq!(
+        formwright_storage::load(&path).unwrap(),
+        *prepared.character()
+    );
+    assert!(session.prepare_reload(&tmp.0.join("missing")).is_err());
+    fs::write(tmp.0.join("invalid.formwright"), b"bad").unwrap();
+    assert!(
+        session
+            .prepare_reload(&tmp.0.join("invalid.formwright"))
+            .is_err()
+    );
+    assert_eq!(session.character().morph(Morph::Height), 0);
+    // Preparing a replacement must not erase the original session's redo.
+    assert!(session.apply(Action::Redo).geometry);
+    assert_eq!(session.character().morph(Morph::NoseWidth), 100);
+}
