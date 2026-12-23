@@ -112,3 +112,58 @@ fn hair_tint_matches_shared_export_multiplier_without_new_vertex_stride() {
     malformed.parts[0].mesh.uvs[0][0] = f32::NAN;
     assert!(prepare(&malformed).is_none());
 }
+
+#[test]
+fn camera_supports_off_axis_center_and_rejects_nonfinite_targets() {
+    let camera = Camera {
+        target_x: -0.35,
+        target_z: 0.21,
+        ..Camera::default()
+    };
+    let u = camera.uniform(640, 480).unwrap();
+    assert_eq!([u[8], u[9]], [-0.35, 0.21]);
+    assert!(
+        Camera {
+            target_x: f32::NAN,
+            ..camera
+        }
+        .uniform(640, 480)
+        .is_none()
+    );
+    assert!(
+        Camera {
+            target_z: f32::INFINITY,
+            ..camera
+        }
+        .uniform(640, 480)
+        .is_none()
+    );
+}
+
+#[test]
+fn inspection_presets_follow_character_without_changing_camera_orientation() {
+    use formwright_render::Inspection;
+    let c = Character::default();
+    let cam = Camera {
+        yaw: 0.4,
+        pitch: 0.3,
+        ..Camera::default()
+    };
+    for (view, distance) in [
+        (Inspection::Body, 3.4),
+        (Inspection::Face, 0.95),
+        (Inspection::LeftHand, 0.60),
+        (Inspection::RightHand, 0.60),
+    ] {
+        assert_eq!(view.distance(), distance);
+        let aimed = cam.aim(view, &c);
+        assert_eq!(
+            [aimed.target_x, aimed.target_y, aimed.target_z],
+            view.target(&c)
+        );
+        assert_eq!(
+            [aimed.yaw, aimed.pitch, aimed.distance],
+            [cam.yaw, cam.pitch, cam.distance]
+        );
+    }
+}

@@ -51,7 +51,7 @@ impl Renderer {
         });
         let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Studio camera"),
-            size: 32,
+            size: 48,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -63,7 +63,7 @@ impl Renderer {
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
-                    min_binding_size: wgpu::BufferSize::new(32),
+                    min_binding_size: wgpu::BufferSize::new(48),
                 },
                 count: None,
             }],
@@ -187,7 +187,7 @@ impl Renderer {
                 height,
             });
         }
-        let mut bytes = [0u8; 32];
+        let mut bytes = [0u8; 48];
         for (chunk, value) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(view) {
             *chunk = value.to_le_bytes();
         }

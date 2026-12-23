@@ -30,7 +30,7 @@ struct PanelKey {
     size: [u32; 2],
     character: formwright_engine::Character,
     comparing: bool,
-    face_view: bool,
+    inspection: formwright_render::Inspection,
     selected: Morph,
     pose_page: usize,
     fine: bool,
@@ -124,7 +124,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && k.shape_group == view.shape_group
                 && k.dirty == dirty
                 && k.comparing == view.session.is_comparing()
-                && k.face_view == view.session.face_view()
+                && k.inspection == view.session.inspection()
                 && k.status == view.status
         }) {
             let layout = Layout::new(view.size)
@@ -157,7 +157,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 shape_group: view.shape_group,
                 dirty,
                 comparing: view.session.is_comparing(),
-                face_view: view.session.face_view(),
+                inspection: view.session.inspection(),
                 status: view.status.into(),
             });
         }
@@ -420,6 +420,7 @@ impl App {
             PanelCommand::Export => self.key(&Key::Named(NamedKey::F6), ev),
             PanelCommand::ExportRigged => self.key(&Key::Named(NamedKey::F7), ev),
             PanelCommand::FrameFace(face) => self.action(Action::FrameFace(face)),
+            PanelCommand::FrameHand(left) => self.action(Action::FrameHand(left)),
             PanelCommand::Zoom(n) => self.action(Action::Zoom(n as f32 * 0.25)),
         }
     }
@@ -481,6 +482,8 @@ impl App {
             }
             Key::Character(c) if c.eq_ignore_ascii_case("h") => Action::FrameFace(true),
             Key::Character(c) if c.eq_ignore_ascii_case("b") => Action::FrameFace(false),
+            Key::Character(c) if c.eq_ignore_ascii_case("j") => Action::FrameHand(true),
+            Key::Character(c) if c.eq_ignore_ascii_case("k") => Action::FrameHand(false),
             Key::Character(c) if c.eq_ignore_ascii_case("m") => Action::MirrorPose,
             Key::Character(c) if c.eq_ignore_ascii_case("n") => Action::ResetPose,
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,

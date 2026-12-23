@@ -384,3 +384,20 @@ pub(crate) fn apply_pose(
         }
     }
 }
+
+/// Center the hand at its authored knuckle ring in posed world space.
+/// This only evaluates the selected wrist and its ancestors; no mesh rebuild.
+pub fn hand_view_target(character: &Character, left: bool) -> [f32; 3] {
+    let rig = Rig::new(character, &[]);
+    let (sign, wrist) = if left { (-1., 11) } else { (1., 12) };
+    let [dx, dy] = crate::body::arm_length_offset(0.828, rig.arm_length);
+    rig.skin(
+        [sign * (0.356 + dx) * rig.shoulder, rig.y(0.828 + dy), 0.],
+        [0., 1., 0.],
+        Weights {
+            joints: [wrist, 0, 0, 0],
+            values: [1., 0., 0., 0.],
+        },
+    )
+    .0
+}

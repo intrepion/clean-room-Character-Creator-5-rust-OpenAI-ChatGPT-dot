@@ -1,6 +1,6 @@
 // Original minimal studio lighting. Camera rotates in presentation space;
 // no model mutation or per-frame vertex uploads are needed for orbit/zoom.
-struct Camera { rotation: vec4<f32>, view: vec4<f32> }
+struct Camera { rotation: vec4<f32>, view: vec4<f32>, center: vec4<f32> }
 @group(0) @binding(0) var<uniform> camera: Camera;
 struct VertexInput {
     @location(0) position: vec3<f32>,
@@ -22,7 +22,7 @@ fn rotate(p: vec3<f32>) -> vec3<f32> {
 }
 @vertex fn vs_main(v: VertexInput) -> VertexOutput {
     var out: VertexOutput;
-    let p = rotate(v.position - vec3<f32>(0., camera.view.y, 0.));
+    let p = rotate(v.position - vec3<f32>(camera.center.x, camera.view.y, camera.center.y));
     let depth = camera.view.x - p.z;
     let near = 0.05;
     let far = 20.0;

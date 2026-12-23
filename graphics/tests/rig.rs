@@ -281,3 +281,45 @@ fn arm_length_morph_keeps_opposite_arm_and_legs_still_when_bending() {
         assert!(rigged_character_glb(e.character()).is_some());
     }
 }
+
+#[test]
+fn hand_inspection_is_mirrored_and_tracks_deformed_wrist_chain() {
+    use formwright_engine::{Command, Editor, Joint, Morph};
+    use formwright_geometry::{character_scene, hand_view_target};
+    let mut e = Editor::default();
+    let left = hand_view_target(e.character(), true);
+    let right = hand_view_target(e.character(), false);
+    assert_eq!(left, [-right[0], right[1], right[2]]);
+    assert!(left[0] < -0.35 && left[1] > 0.8);
+    e.apply(Command::SetMorph(Morph::ArmLength, 1000)).unwrap();
+    let long = hand_view_target(e.character(), true);
+    assert!(long[1] < left[1] - 0.04);
+    let long_right = hand_view_target(e.character(), false);
+    for (joint, val) in [
+        (Joint::LeftArmRaise, 300),
+        (Joint::LeftElbowBend, 650),
+        (Joint::LeftWristFlex, 300),
+    ] {
+        e.apply(Command::SetJoint(joint, val)).unwrap();
+    }
+    let posed = hand_view_target(e.character(), true);
+    assert!(posed.iter().all(|v| v.is_finite()));
+    assert!((posed[2] - long[2]).abs() > 0.05);
+    assert_eq!(hand_view_target(e.character(), false), long_right);
+    let scene = character_scene(e.character()).unwrap();
+    let plates = &scene.parts.last().unwrap().mesh.positions;
+    for (center, points) in [(posed, &plates[..60]), (long_right, &plates[60..])] {
+        assert!(
+            points.iter().all(|point| {
+                let distance = point
+                    .iter()
+                    .zip(center)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                distance < 0.14
+            }),
+            "nail plate is outside hand inspection center"
+        );
+    }
+}
