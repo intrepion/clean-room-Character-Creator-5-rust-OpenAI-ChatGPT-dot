@@ -137,6 +137,14 @@ if mode == '--ears':
         draw.text((c*368+12,8),f'Ear relief | {a}°',fill='white')
     out.save(base/'ear-closeups.png')
     sys.exit(0)
+if mode == '--nail-beds':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['before','after']):
+        for c,a in enumerate([160,180,200]):
+            out.paste(render(base/(p+'.glb'),a,.78,2300,.36),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | distal fingers {a}°',fill='white')
+    out.save(base/'nail-beds.png')
+    sys.exit(0)
 if mode == '--hand-pose':
     out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for r,p in enumerate(['neutral','hand']):

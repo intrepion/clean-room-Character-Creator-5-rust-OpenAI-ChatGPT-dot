@@ -683,6 +683,44 @@ fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
         })
         .collect()
 }
+// Fingernail beds follow the original digit atlas. Limit pigment to the
+// dorsal faces of the last two phalanx rings; the palmar and tip vertices
+// retain their original skin tint. Use exact bind coordinates so the
+// shape survives morphs, garment edge subdivision and posing unchanged.
+fn nail_tints(mesh: &Mesh, c: &Character, guides: &[crate::body::DigitGuide]) -> Vec<[u8; 4]> {
+    let mut colors = skin_tints(mesh, c);
+    let mut pigment = BTreeMap::new();
+    for guide in guides {
+        for (row, warmth) in [(3, 31.), (4, 24.)] {
+            let ring = &guide.points[row * guide.ring_len..(row + 1) * guide.ring_len];
+            let (lo, hi) = ring
+                .iter()
+                .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), p| {
+                    (lo.min(p[2]), hi.max(p[2]))
+                });
+            for p in ring {
+                let dorsal = ((hi - p[2]) / (hi - lo) * 2. - 1.).clamp(0., 1.);
+                let strength = ((dorsal - 0.4) / 0.6).clamp(0., 1.).powi(2);
+                pigment.insert(
+                    p.map(f32::to_bits),
+                    [
+                        (strength * warmth).round() as u8,
+                        (strength * warmth * 0.78).round() as u8,
+                    ],
+                );
+            }
+        }
+    }
+    for ((color, p), uv) in colors.iter_mut().zip(&mesh.positions).zip(&mesh.uvs) {
+        if uv[1] == 0.43
+            && let Some(&[green, blue]) = pigment.get(&p.map(f32::to_bits))
+        {
+            color[1] = color[1].saturating_sub(green).max(225);
+            color[2] = color[2].saturating_sub(blue).max(225);
+        }
+    }
+    colors
+}
 // Vermilion has gradual pigment boundaries rather than a flat opaque
 // painted polygon. Blend bind-space skin multipliers toward modest upper
 // and lower lip tones, reaching the local skin exactly at the outer rim
@@ -767,7 +805,7 @@ fn bind_scene(character: &Character) -> Option<(Scene, Vec<crate::body::DigitGui
     let hair = crate::hair::hair_part(&skin, character);
     let (garments, skin) = crate::outfit::outfit_parts(&skin, character);
     let skin = eye_openings(&skin, distance, y, opening);
-    let tints = Some(skin_tints(&skin, character));
+    let tints = Some(nail_tints(&skin, character, &guides));
     lids.tints = Some(lid_tints(&lids.mesh, character));
     let mut parts = vec![
         Part {
