@@ -340,6 +340,21 @@ const ARM: [[f32; 4]; 11] = [
     [0.342, 0.872, 0.032, 0.018],
     [0.356, 0.828, 0.035, 0.012],
 ];
+// Original depth relief (metres): anterior muscle/crease and posterior
+// muscle/olecranon. Values taper to zero before the fixed hand atlas.
+const ARM_RELIEF: [[f32; 2]; 11] = [
+    [0.002, 0.001],
+    [0.005, 0.003],
+    [0.006, 0.004],
+    [-0.004, 0.004],
+    [0.005, 0.003],
+    [0.003, 0.002],
+    [0.001, 0.001],
+    [0., 0.],
+    [0., 0.],
+    [0., 0.],
+    [0., 0.],
+];
 fn arm(
     mesh: &mut Mesh,
     boundary: &[u32],
@@ -378,12 +393,15 @@ fn arm(
             let phase = start + blend * (sign * TAU * 15. / 38. - start);
             let angle = phase + signed_area.signum() * TAU * i as f32 / boundary.len() as f32;
             let (s, c) = angle.sin_cos();
+            let [front, back] = ARM_RELIEF[row];
+            let depth =
+                rz * mass * s + mass * (front * s.max(0.).powi(2) - back * s.min(0.).powi(2));
             next.push(push(
                 mesh,
                 [
                     sign * (cx * shoulder + 0.93 * rx * mass * c),
                     y * height + 0.37 * rx * mass * c,
-                    rz * mass * s,
+                    depth,
                 ],
                 [i as f32 / boundary.len() as f32, y / 1.8],
             ));
