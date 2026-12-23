@@ -535,3 +535,30 @@ test('arm length edits visibly extend reach and roundtrip canonical v10',async({
   await expect(control).toHaveValue('0');
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
+
+test('hand framing follows arm length without mutating saved project or exports',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project'), glb=await download(page,'#export');
+  const front=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#left-hand-view').click());
+  const left=await canvas.screenshot({path:info.outputPath('left-hand.png')});
+  expect(left.equals(front)).toBe(false);
+  await expect(page.locator('#left-hand-view')).toHaveAttribute('aria-pressed','true');
+  await changedFrame(page,()=>page.locator('#right-hand-view').click());
+  const right=await canvas.screenshot({path:info.outputPath('right-hand.png')});
+  expect(right.equals(left)).toBe(false);
+  await expect(page.locator('#left-hand-view')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#right-hand-view')).toHaveAttribute('aria-pressed','true');
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>page.locator('#reset-view').click());
+  expect((await canvas.screenshot()).equals(front)).toBe(true);
+  await changedFrame(page,()=>page.locator('#left-hand-view').click());
+  await changedFrame(page,()=>page.locator('#morph-18').press('End'));
+  const extended=await canvas.screenshot({path:info.outputPath('extended-hand.png')});
+  expect(extended.equals(left)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await canvas.screenshot()).equals(left)).toBe(true);
+});

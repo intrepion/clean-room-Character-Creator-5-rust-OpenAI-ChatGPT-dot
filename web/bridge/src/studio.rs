@@ -214,7 +214,7 @@ impl BrowserStudio {
         yaw: f32,
         pitch: f32,
         distance: f32,
-        face_view: bool,
+        inspection: u8,
     ) -> Result<bool, JsValue> {
         if let Some(failure) = self.lost.lock().map_err(error)?.as_ref() {
             return Err(error(failure));
@@ -224,16 +224,20 @@ impl BrowserStudio {
         if size[0] == 0 || size[1] == 0 || size[0] > max || size[1] > max {
             return Ok(false);
         }
+        let view = match inspection {
+            0 => formwright_render::Inspection::Body,
+            1 => formwright_render::Inspection::Face,
+            2 => formwright_render::Inspection::LeftHand,
+            3 => formwright_render::Inspection::RightHand,
+            _ => return Ok(false),
+        };
         let camera = Camera {
             yaw,
             pitch,
             distance,
-            target_y: if face_view {
-                formwright_geometry::face_view_target(model.editor.display_character())
-            } else {
-                0.90
-            },
-        };
+            ..Camera::default()
+        }
+        .aim(view, model.editor.display_character());
         if camera.uniform(size[0], size[1]).is_none() {
             return Ok(false);
         }

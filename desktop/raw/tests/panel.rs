@@ -12,6 +12,8 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(layout.viewport_width() < size[0]);
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
+        assert_eq!(cmd(90., 20.), Some(Command::FrameHand(true)));
+        assert_eq!(cmd(124., 20.), Some(Command::FrameHand(false)));
         assert_eq!(cmd(160., 20.), Some(Command::FrameFace(false)));
         assert_eq!(cmd(200., 20.), Some(Command::FrameFace(true)));
         assert_eq!(cmd(40., 750.), Some(Command::MarkReference));
@@ -344,4 +346,25 @@ fn shape_rows_fit_more_controls_without_touching_appearance() {
         let pitch = shape_row_pitch(count);
         assert!(pitch >= 12. && 67. + pitch * count as f32 <= 358.);
     }
+}
+
+#[test]
+fn each_hand_view_highlights_only_its_own_header_button() {
+    use formwright_desktop::Action;
+    let mut s = Session::new();
+    let layout = Layout::new([1280, 900]).unwrap();
+    let mut current = Vec::new();
+    build(layout, &s, Morph::Height, "READY", &mut current);
+    let body = current.clone();
+    s.apply(Action::FrameHand(true));
+    build(layout, &s, Morph::Height, "READY", &mut current);
+    let left = current.clone();
+    assert_ne!(left, body);
+    s.apply(Action::FrameHand(false));
+    build(layout, &s, Morph::Height, "READY", &mut current);
+    assert_ne!(current, left);
+    assert_ne!(current, body);
+    s.apply(Action::FrameFace(false));
+    build(layout, &s, Morph::Height, "READY", &mut current);
+    assert_eq!(current, body);
 }

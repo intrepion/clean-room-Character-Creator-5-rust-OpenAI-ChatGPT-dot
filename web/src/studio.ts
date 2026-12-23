@@ -14,7 +14,7 @@ const poseRanges=Array.from(document.querySelectorAll<HTMLInputElement>('[data-j
 let canvas=field<HTMLCanvasElement>('viewport');
 let model: BrowserModel;
 let studio: BrowserStudio | undefined;
-let yaw=0,pitch=0,distance=3.4,faceView=false;
+let yaw=0,pitch=0,distance=3.4,inspection=0;
 let scheduled=false, pending=false, retry=0, recovering=false;
 let resizeObserver:ResizeObserver|undefined;
 let previous:string|null=null;
@@ -70,7 +70,7 @@ function schedule(){
     size();
     pending=false;
     try{
-      if(studio?.draw(model,yaw,pitch,distance,faceView)){
+      if(studio?.draw(model,yaw,pitch,distance,inspection)){
         canvas.dataset.rendered='true';
         canvas.dataset.frame=String(Number(canvas.dataset.frame??0)+1);
         retry=0;
@@ -283,9 +283,10 @@ async function main(){
   field('import-cancel').addEventListener('click',()=>{cancelImport();update('Import canceled. Existing edits preserved.');});
   field('zoom-in').addEventListener('click',()=>zoom(-.25));
   field('zoom-out').addEventListener('click',()=>zoom(.25));
-  const frame=(face:boolean)=>{faceView=face;yaw=0;pitch=0;distance=face ? .95 : 3.4;field('face-view').setAttribute('aria-pressed',String(face));field('reset-view').setAttribute('aria-pressed',String(!face));schedule();};
-  field('face-view').addEventListener('click',()=>frame(true));
-  field('reset-view').addEventListener('click',()=>frame(false));
+  const views=['reset-view','face-view','left-hand-view','right-hand-view'];
+  const frame=(view:number)=>{inspection=view;yaw=0;pitch=0;distance=[3.4,.95,.60,.60][view];views.forEach((id,i)=>field(id).setAttribute('aria-pressed',String(i===view)));schedule();};
+  views.slice(1).forEach((id,i)=>field(id).addEventListener('click',()=>frame(i+1)));
+  field('reset-view').addEventListener('click',()=>frame(0));
   size();
   const experimentalWebGPU=new URLSearchParams(location.search).get('backend')==='webgpu';
   try{

@@ -289,3 +289,34 @@ fn individual_shape_reset_is_one_undoable_edit_and_noop_preserves_redo() {
     assert!(state.apply(Action::Redo).geometry);
     assert_eq!(state.character().morph(Morph::LipFullness), 0);
 }
+
+#[test]
+fn hand_views_follow_pose_and_reference_without_editing_geometry() {
+    use formwright_engine::Joint;
+    let mut s = Session::new();
+    let original = s.character().encode();
+    let body = s.camera();
+    let change = s.apply(Action::FrameHand(true));
+    assert!(change.redraw && !change.geometry);
+    let left = s.camera();
+    assert!(left.target_x < -0.3 && left.distance < 0.8);
+    assert!(!s.apply(Action::FrameHand(true)).redraw);
+    let right = {
+        s.apply(Action::FrameHand(false));
+        s.camera()
+    };
+    assert_eq!(left.target_x, -right.target_x);
+    assert_eq!(left.target_y, right.target_y);
+    assert_eq!(s.character().encode(), original);
+    assert!(!s.dirty() && !s.apply(Action::Undo).geometry);
+    s.apply(Action::FrameHand(true));
+    s.apply(Action::MarkReference);
+    s.apply(Action::Adjust(Morph::ArmLength, 1000));
+    assert!(s.camera().target_y < left.target_y - 0.04);
+    s.apply(Action::AdjustJoint(Joint::LeftElbowBend, 650));
+    assert!((s.camera().target_z - left.target_z).abs() > 0.05);
+    s.apply(Action::ToggleComparison);
+    assert_eq!(s.camera(), left);
+    s.apply(Action::FrameFace(false));
+    assert_eq!(s.camera(), body);
+}

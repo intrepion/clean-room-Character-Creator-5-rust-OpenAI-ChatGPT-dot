@@ -200,6 +200,45 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
     );
     assert!(foreground(&orbit) > 1000);
     assert!(orbit != front);
+    let framed_hand = |renderer: &mut Renderer, view| {
+        read_frame(
+            &device,
+            &queue,
+            renderer,
+            &mesh,
+            [256, 256],
+            Camera {
+                distance: 0.60,
+                ..camera
+            }
+            .aim(view, &Character::default()),
+            None,
+        )
+    };
+    let left = framed_hand(&mut renderer, formwright_render::Inspection::LeftHand);
+    let right = framed_hand(&mut renderer, formwright_render::Inspection::RightHand);
+    assert_ne!(left, right);
+    assert_ne!(left, front);
+    for hand in [&left, &right] {
+        let n = (96..160)
+            .flat_map(|y| (96..160).map(move |x| (y * 256 + x) * 4))
+            .filter(|&i| hand[i] > 100 && hand[i] > hand[i + 1] && hand[i + 1] > hand[i + 2])
+            .count();
+        assert!(n > 500, "hand not centered: {n} skin pixels");
+    }
+    assert_eq!(
+        read_frame(
+            &device,
+            &queue,
+            &mut renderer,
+            &mesh,
+            [256, 256],
+            camera,
+            None
+        ),
+        front
+    );
+
     let mut editor = Editor::default();
     editor
         .apply(Command::SetAppearance(Appearance::Skin, 5))

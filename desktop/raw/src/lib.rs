@@ -1,6 +1,6 @@
 //! Native editing session: model edits invalidate geometry; camera changes do not.
 use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph, ProportionPreset};
-use formwright_render::Camera;
+use formwright_render::{Camera, Inspection};
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -23,6 +23,7 @@ pub enum Action {
     Orbit(f32, f32),
     Zoom(f32),
     FrameFace(bool),
+    FrameHand(bool),
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Change {
@@ -34,7 +35,7 @@ pub struct Session {
     saved: Character,
     source: Option<PathBuf>,
     camera: Camera,
-    face_view: bool,
+    inspection: Inspection,
 }
 impl Default for Session {
     fn default() -> Self {
@@ -48,7 +49,7 @@ impl Session {
             saved: Character::default(),
             source: None,
             camera: Camera::default(),
-            face_view: false,
+            inspection: Inspection::Body,
         }
     }
     pub fn character(&self) -> &Character {
@@ -61,17 +62,13 @@ impl Session {
         self.editor.is_comparing()
     }
     pub fn camera(&self) -> Camera {
-        Camera {
-            target_y: if self.face_view {
-                formwright_geometry::face_view_target(self.display_character())
-            } else {
-                0.90
-            },
-            ..self.camera
-        }
+        self.camera.aim(self.inspection, self.display_character())
     }
     pub fn face_view(&self) -> bool {
-        self.face_view
+        self.inspection == Inspection::Face
+    }
+    pub fn inspection(&self) -> Inspection {
+        self.inspection
     }
     pub fn dirty(&self) -> bool {
         self.character() != &self.saved
@@ -137,16 +134,18 @@ impl Session {
                 };
             }
             Action::FrameFace(face) => {
-                let before = self.camera();
-                self.face_view = face;
-                self.camera = Camera {
-                    distance: if face { 0.95 } else { 3.4 },
-                    ..Camera::default()
-                };
-                return Change {
-                    redraw: before != self.camera(),
-                    geometry: false,
-                };
+                return self.frame(if face {
+                    Inspection::Face
+                } else {
+                    Inspection::Body
+                });
+            }
+            Action::FrameHand(left) => {
+                return self.frame(if left {
+                    Inspection::LeftHand
+                } else {
+                    Inspection::RightHand
+                });
             }
             Action::Zoom(delta) => {
                 if !delta.is_finite() {
@@ -163,6 +162,19 @@ impl Session {
         Change {
             redraw: changed,
             geometry: changed,
+        }
+    }
+    fn frame(&mut self, view: Inspection) -> Change {
+        let before = self.camera();
+        let previous = self.inspection;
+        self.inspection = view;
+        self.camera = Camera {
+            distance: view.distance(),
+            ..Camera::default()
+        };
+        Change {
+            redraw: previous != view || before != self.camera(),
+            geometry: false,
         }
     }
     pub fn reload(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {

@@ -111,6 +111,10 @@ launch "$d/test.glb"
 grim "$d/front.png"
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
 grim "$d/face.png"
+if [[ "$panel_mode" == panel ]]; then click 90 20; else key j; fi
+grim "$d/left-hand.png"
+if [[ "$panel_mode" == panel ]]; then click 124 20; else key k; fi
+grim "$d/right-hand.png"
 if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
 grim "$d/body-return.png"
 for _ in 1 2 3 4; do if [[ "$panel_mode" == panel ]]; then click 200 510; else key c; fi; done
@@ -390,6 +394,13 @@ assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,90
 frame={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('front','face','body-return')}
 assert frame['front'].tobytes()==frame['body-return'].tobytes()
 assert frame['front'].tobytes()!=frame['face'].tobytes()
+hands={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('left-hand','right-hand')}
+for name,pixels in hands.items():
+    assert pixels.tobytes()!=frame['front'].tobytes()
+    assert pixels.tobytes()!=frame['face'].tobytes()
+    assert sum(n for (r,g,b),n in Counter(pixels.crop((300,240,600,560)).getdata()).items() if r>100 and r>g>b)>4000,name
+assert hands['left-hand'].tobytes()!=hands['right-hand'].tobytes()
+
 colored=Image.open(d/'hair-color.png').convert('RGB').crop((0,0,900,h))
 assert sum(p!=(0,0,0) for p in ImageChops.difference(frame['front'],colored).getdata())>100
 # The cached graphical panel must also update its selected frame indicator.

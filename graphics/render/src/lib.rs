@@ -1,5 +1,6 @@
 //! Raw wgpu studio renderer. Host owns surface, device and pacing;
 //! immutable model uploads are reused for camera changes.
+use formwright_engine::Character;
 use formwright_geometry::Scene;
 mod gpu;
 pub use gpu::{Frame, Renderer, Uploaded};
@@ -10,6 +11,8 @@ pub struct Camera {
     pub pitch: f32,
     pub distance: f32,
     pub target_y: f32,
+    pub target_x: f32,
+    pub target_z: f32,
 }
 impl Default for Camera {
     fn default() -> Self {
@@ -18,16 +21,58 @@ impl Default for Camera {
             pitch: 0.,
             distance: 3.4,
             target_y: 0.90,
+            target_x: 0.,
+            target_z: 0.,
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inspection {
+    Body,
+    Face,
+    LeftHand,
+    RightHand,
+}
+impl Inspection {
+    pub fn target(self, character: &Character) -> [f32; 3] {
+        match self {
+            Self::Body => [0., 0.90, 0.],
+            Self::Face => [0., formwright_geometry::face_view_target(character), 0.],
+            Self::LeftHand => formwright_geometry::hand_view_target(character, true),
+            Self::RightHand => formwright_geometry::hand_view_target(character, false),
+        }
+    }
+    pub fn distance(self) -> f32 {
+        match self {
+            Self::Body => 3.4,
+            Self::Face => 0.95,
+            Self::LeftHand | Self::RightHand => 0.60,
         }
     }
 }
 impl Camera {
-    pub fn uniform(self, width: u32, height: u32) -> Option<[f32; 8]> {
+    pub fn aim(self, view: Inspection, character: &Character) -> Self {
+        let [target_x, target_y, target_z] = view.target(character);
+        Self {
+            target_x,
+            target_y,
+            target_z,
+            ..self
+        }
+    }
+    pub fn uniform(self, width: u32, height: u32) -> Option<[f32; 12]> {
         if width == 0
             || height == 0
-            || ![self.yaw, self.pitch, self.distance, self.target_y]
-                .iter()
-                .all(|x| x.is_finite())
+            || ![
+                self.yaw,
+                self.pitch,
+                self.distance,
+                self.target_y,
+                self.target_x,
+                self.target_z,
+            ]
+            .iter()
+            .all(|x| x.is_finite())
         {
             return None;
         }
@@ -42,6 +87,10 @@ impl Camera {
             self.target_y.clamp(-0.2, 2.2),
             width as f32 / height as f32,
             2.4142137,
+            self.target_x.clamp(-2.2, 2.2),
+            self.target_z.clamp(-2.2, 2.2),
+            0.,
+            0.,
         ])
     }
 }

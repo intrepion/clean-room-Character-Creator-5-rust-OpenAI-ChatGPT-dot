@@ -6,8 +6,8 @@ root = Path(__file__).resolve().parents[1]
 # main.rs is an OS/GPU event-loop adapter. It is exercised through the isolated
 # Wayland smoke; it is deliberately not represented as session branch coverage.
 floors = {
-    root / "src/lib.rs": (("lines", 157, 157), ("branches", 10, 10)),
-    root / "src/panel.rs": (("lines", 468, 468), ("branches", 70, 70)),
+    root / "src/lib.rs": (("lines", 165, 165), ("branches", 12, 12)),
+    root / "src/panel.rs": (("lines", 478, 478), ("branches", 78, 78)),
 }
 expected = set(floors)
 assert set((root / "src").rglob("*.rs")) == expected | {root / "src/main.rs"}, "Desktop coverage inventory changed"

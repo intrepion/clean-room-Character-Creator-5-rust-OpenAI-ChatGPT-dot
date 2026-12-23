@@ -85,6 +85,7 @@ pub enum Command {
     ExportRigged,
     Zoom(i8),
     FrameFace(bool),
+    FrameHand(bool),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -116,6 +117,8 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     let mut f = f;
     let shape_step = if fine { 1 } else { 100 };
     let pose_step = if fine { 1 } else { 150 };
+    f(Rect::new(74., 10., 32., 22.), Command::FrameHand(true));
+    f(Rect::new(108., 10., 32., 22.), Command::FrameHand(false));
     f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
     f(Rect::new(8., 52., 68., 13.), Command::ToggleFine);
     f(Rect::new(79., 52., 66., 13.), Command::ToggleShapeGroup);
@@ -390,14 +393,15 @@ pub fn build(
     };
     c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
     c.rect(Rect::new(0., 0., 3., H), ACCENT);
-    c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
+    c.text(8., 18., "FORMWRIGHT", 1., TEXT, 10);
     controls(
         layout.pose_page,
         layout.fine,
         layout.shape_group,
         |r, cmd| {
             let active = matches!(cmd,Command::Select(m) if m==selected)
-                || matches!(cmd,Command::FrameFace(face) if face==session.face_view())
+                || matches!(cmd,Command::FrameFace(face) if session.inspection()==if face {formwright_render::Inspection::Face} else {formwright_render::Inspection::Body})
+                || matches!(cmd,Command::FrameHand(left) if session.inspection()==if left {formwright_render::Inspection::LeftHand} else {formwright_render::Inspection::RightHand})
                 || (cmd == Command::ToggleFine && layout.fine)
                 || (cmd == Command::ToggleShapeGroup && layout.shape_group != ShapeGroup::All);
             c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
@@ -569,6 +573,14 @@ pub fn build(
                     r.x + 4.,
                     r.y + 7.,
                     if face { "FACE" } else { "BODY" },
+                    1.,
+                    color,
+                    5,
+                ),
+                Command::FrameHand(left) => c.text(
+                    r.x + 2.,
+                    r.y + 7.,
+                    if left { "L HND" } else { "R HND" },
                     1.,
                     color,
                     5,
