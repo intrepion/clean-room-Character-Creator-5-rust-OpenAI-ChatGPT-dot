@@ -21,11 +21,11 @@
   },
   "crates/storage/src/lib.rs": {
     "lines": [
-      71,
-      73
+      76,
+      76
     ],
     "branches": [
-      10,
+      12,
       12
     ]
   }
