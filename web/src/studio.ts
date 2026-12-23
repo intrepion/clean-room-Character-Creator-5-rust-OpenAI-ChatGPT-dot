@@ -237,6 +237,8 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){
     button.addEventListener('click',()=>{model.preset(Number(button.dataset.preset));update();});
   }
+  field('mirror-pose').addEventListener('click',()=>{model.mirror_pose();update();});
+  field('reset-pose').addEventListener('click',()=>{model.reset_pose();update();});
   field('mark-reference').addEventListener('click',()=>{model.mark_reference();update('Reference set');});
   field('compare').addEventListener('click',()=>{model.toggle_comparison();update();});
   field('undo').addEventListener('click',()=>{model.undo();update();});

@@ -14,6 +14,8 @@ pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
     TogglePosePage,
+    MirrorPose,
+    ResetPose,
     ResetJoint(Joint),
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
@@ -75,7 +77,9 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
         Rect::new(114., 498., 102., 30.),
         Command::Cycle(Appearance::Hair),
     );
-    f(Rect::new(8., 532., 208., 16.), Command::TogglePosePage);
+    f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
+    f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
+    f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
     let start = pose_page * 5;
     for (i, j) in Joint::ALL[start..(start + 5).min(Joint::ALL.len())]
         .iter()
@@ -316,6 +320,8 @@ pub fn build(
                 TEXT,
                 1,
             ),
+            Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
+            Command::ResetPose => c.text(r.x + 3., r.y + 4., "RESET", 1., TEXT, 7),
             Command::TogglePosePage => c.text(
                 r.x + 5.,
                 r.y + 4.,

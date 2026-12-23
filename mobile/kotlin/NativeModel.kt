@@ -11,6 +11,7 @@ class NativeModel : AutoCloseable {
         write(live(), kind, index, value)
     @Synchronized fun preset(index: Int): Int = applyPreset(live(), index)
     @Synchronized fun reference(operation: Int): Int = compare(live(), operation)
+    @Synchronized fun poseTool(operation: Int): Int = poseEdit(live(),operation)
     @Synchronized fun undo(): Int = step(live(), false)
     @Synchronized fun redo(): Int = step(live(), true)
     @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
@@ -29,6 +30,7 @@ class NativeModel : AutoCloseable {
     private external fun write(handle: Long, kind: Int, index: Int, value: Int): Int
     private external fun applyPreset(handle: Long, index: Int): Int
     private external fun compare(handle: Long, operation: Int): Int
+    private external fun poseEdit(handle: Long, operation: Int): Int
     private external fun step(handle: Long, redo: Boolean): Int
     private external fun load(handle: Long, bytes: ByteArray): Int
     private external fun save(handle: Long, kind: Int): ByteArray?

@@ -13,6 +13,8 @@ pub enum Action {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    MirrorPose,
+    ResetPose,
     MarkReference,
     ToggleComparison,
     Undo,
@@ -90,6 +92,8 @@ impl Session {
                     .expect("bounded palette")
             }
             Action::Preset(preset) => self.editor.apply_preset(preset),
+            Action::MirrorPose => self.editor.mirror_pose(),
+            Action::ResetPose => self.editor.reset_pose(),
             Action::MarkReference => {
                 let was_comparing = self.editor.is_comparing();
                 let changed = self.editor.mark_reference();

@@ -189,3 +189,52 @@ fn both_thumb_controls_remain_local_under_extreme_morphs() {
         e.apply(Command::SetJoint(joint, 0)).unwrap();
     }
 }
+
+#[test]
+fn mirror_pose_moves_corresponding_other_limbs_and_reset_restores_mesh() {
+    let neutral = Character::default();
+    let base = formwright_geometry::character_scene(&neutral).unwrap();
+    let mut e = Editor::default();
+    e.apply(Command::SetJoint(Joint::LeftElbowBend, 600))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftKneeBend, 500))
+        .unwrap();
+    e.apply(Command::SetJoint(Joint::LeftFingerCurl, 550))
+        .unwrap();
+    let left = formwright_geometry::character_scene(e.character()).unwrap();
+    assert!(e.mirror_pose());
+    let right = formwright_geometry::character_scene(e.character()).unwrap();
+    let mut count = [[0usize; 2]; 2];
+    for ((p, a), b) in base.parts[0]
+        .mesh
+        .positions
+        .iter()
+        .zip(&left.parts[0].mesh.positions)
+        .zip(&right.parts[0].mesh.positions)
+    {
+        let zone = if p[0].abs() > 0.29 && p[1] < 0.96 {
+            0
+        } else if p[0].abs() > 0.05 && p[1] < 0.46 {
+            1
+        } else {
+            continue;
+        };
+        let moved =
+            |q: &[f32; 3]| p.iter().zip(q).map(|(a, b)| (a - b).powi(2)).sum::<f32>() > 0.0004;
+        if p[0] < 0. {
+            assert!(!moved(b));
+            if moved(a) {
+                count[zone][0] += 1;
+            }
+        } else {
+            assert!(!moved(a));
+            if moved(b) {
+                count[zone][1] += 1;
+            }
+        }
+    }
+    assert!(count.iter().flatten().all(|&n| n > 100), "{count:?}");
+    assert!(rigged_character_glb(e.character()).is_some());
+    assert!(e.reset_pose());
+    assert_eq!(character_glb(e.character()), character_glb(&neutral));
+}

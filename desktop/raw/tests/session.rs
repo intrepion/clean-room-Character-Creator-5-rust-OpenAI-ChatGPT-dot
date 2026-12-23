@@ -203,3 +203,25 @@ fn comparing_is_session_only_and_save_uses_working_shape() {
     assert!(s.apply(Action::Redo).geometry);
     assert!(s.apply(Action::MarkReference).redraw);
 }
+
+#[test]
+fn pose_tools_invalidate_geometry_and_preserve_style() {
+    use formwright_engine::Joint;
+    let mut s = Session::new();
+    assert!(!s.apply(Action::MirrorPose).geometry);
+    assert!(!s.apply(Action::ResetPose).geometry);
+    s.apply(Action::Adjust(Morph::Height, 300));
+    let initial = s.character().clone();
+    s.apply(Action::AdjustJoint(Joint::LeftElbowBend, 600));
+    let posed = s.character().clone();
+    assert!(s.apply(Action::MirrorPose).geometry);
+    assert_eq!(s.character().joint(Joint::LeftElbowBend), 0);
+    assert_eq!(s.character().joint(Joint::RightElbowBend), 600);
+    let mirrored = s.character().clone();
+    assert!(s.apply(Action::ResetPose).geometry);
+    assert_eq!(s.character(), &initial);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &mirrored);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &posed);
+}

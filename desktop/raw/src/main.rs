@@ -385,6 +385,8 @@ impl App {
                 self.action(Action::Adjust(m, n));
                 self.title();
             }
+            PanelCommand::MirrorPose => self.action(Action::MirrorPose),
+            PanelCommand::ResetPose => self.action(Action::ResetPose),
             PanelCommand::TogglePosePage => {
                 self.pose_page = (self.pose_page + 1) % 4;
                 self.title();
@@ -437,6 +439,8 @@ impl App {
                 self.title();
                 return;
             }
+            Key::Character(c) if c.eq_ignore_ascii_case("m") => Action::MirrorPose,
+            Key::Character(c) if c.eq_ignore_ascii_case("n") => Action::ResetPose,
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
             Key::Character(c) if c.eq_ignore_ascii_case("y") => Action::Redo,
             Key::Named(NamedKey::Tab) => {

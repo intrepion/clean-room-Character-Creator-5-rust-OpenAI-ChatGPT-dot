@@ -81,6 +81,7 @@ class MainActivity : Activity() {
         }
         row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
             "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) })
+        row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
         row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
         row("−" to { change(-1) }, "+" to { change(1) },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })

@@ -253,3 +253,29 @@ fn reference_changes_only_preview_and_never_export() {
         fw_free(m);
     }
 }
+
+#[test]
+fn pose_tools_are_bounded_and_undo_as_one_edit() {
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_pose_tool(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_pose_tool(m, 2), -1);
+        assert_eq!(fw_pose_tool(m, 0), 0);
+        assert_eq!(fw_pose_tool(m, 1), 0);
+        assert_eq!(fw_set(m, 0, 0, 300), 1);
+        let initial = bytes(fw_export(m, 0));
+        assert_eq!(fw_set(m, 2, 3, 600), 1);
+        let left = bytes(fw_export(m, 0));
+        assert_eq!(fw_pose_tool(m, 0), 1);
+        assert_eq!(fw_get(m, 2, 4), 600);
+        assert_eq!(fw_get(m, 2, 3), 0);
+        let right = bytes(fw_export(m, 0));
+        assert_eq!(fw_pose_tool(m, 1), 1);
+        assert_eq!(bytes(fw_export(m, 0)), initial);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(bytes(fw_export(m, 0)), right);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(bytes(fw_export(m, 0)), left);
+        fw_free(m);
+    }
+}

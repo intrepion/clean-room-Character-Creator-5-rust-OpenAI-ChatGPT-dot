@@ -350,3 +350,21 @@ Three serial alternating uninstrumented release runs from e8d2e11 with existing 
 | hands / rigged_glb | 5.244 / 5.378 | 5.251 / 5.337 | +0.1% |
 
 [Raw measurements](evidence/reference-preview-benchmark/) preserve fixture and process data.
+
+## Pose mirror and reset controls
+
+Three serial alternating uninstrumented release runs from d67922e using the existing neutral, common and hand fixtures; the original geometry algorithm is unchanged.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.900 / 3.972 | 3.882 / 3.924 | -0.5% |
+| neutral / static_glb | 4.532 / 4.601 | 4.537 / 4.634 | +0.1% |
+| neutral / rigged_glb | 5.143 / 5.232 | 5.182 / 5.280 | +0.8% |
+| common / scene | 4.991 / 5.046 | 4.988 / 5.045 | -0.0% |
+| common / static_glb | 5.721 / 5.778 | 5.682 / 5.778 | -0.7% |
+| common / rigged_glb | 5.225 / 5.286 | 5.207 / 5.276 | -0.4% |
+| hands / scene | 4.989 / 5.048 | 4.966 / 5.018 | -0.5% |
+| hands / static_glb | 5.738 / 5.816 | 5.699 / 5.764 | -0.7% |
+| hands / rigged_glb | 5.231 / 5.318 | 5.209 / 5.283 | -0.4% |
+
+[Raw measurements](evidence/pose-tools-benchmark/) preserve fixture and process data.
