@@ -583,18 +583,18 @@ fn brow_strands(
                 (root[0] + tip[0]) * 0.5,
                 (root[1] + tip[1]) * 0.5 + 0.00015 * height,
             ];
-            let width = 0.00026 * (0.75 + 0.25 * (1. - a * a));
+            let width = 0.00042 * (0.75 + 0.25 * (1. - a * a));
             let base = mesh.positions.len() as u32;
             for (centre, width, t) in [(root, width, 0.), (mid, width * 0.62, 0.5)] {
                 for s in [-1., 1.] {
                     let px = centre[0] + across[0] * width * s;
                     let py = centre[1] + across[1] * width * s;
                     let (z, n) = front_sample(patch, px, py)?;
-                    vertex(&mut mesh, [px, py, z + 0.00035], n, [(s + 1.) * 0.5, t]);
+                    vertex(&mut mesh, [px, py, z + 0.00045], n, [(s + 1.) * 0.5, t]);
                 }
             }
             let (z, n) = front_sample(patch, tip[0], tip[1])?;
-            vertex(&mut mesh, [tip[0], tip[1], z + 0.00035], n, [0.5, 1.]);
+            vertex(&mut mesh, [tip[0], tip[1], z + 0.00045], n, [0.5, 1.]);
             mesh.indices.extend([
                 base,
                 base + 2,
