@@ -1,0 +1,151 @@
+//! Strict interior crossings of the authored digit surface, excluding shared
+//! vertices and contacts. This is not a general collision detector.
+use formwright_engine::{Character, Command, Editor, Morph, ProportionPreset};
+use formwright_geometry::{Mesh, standing_body};
+
+type Point = [f64; 3];
+type Triangle = [Point; 3];
+fn sub(a: Point, b: Point) -> Point {
+    std::array::from_fn(|i| a[i] - b[i])
+}
+fn dot(a: Point, b: Point) -> f64 {
+    a.into_iter().zip(b).map(|(a, b)| a * b).sum()
+}
+fn cross(a: Point, b: Point) -> Point {
+    std::array::from_fn(|i| a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3])
+}
+fn edge_hits(src: Triangle, dst: Triangle) -> bool {
+    let e1 = sub(dst[1], dst[0]);
+    let e2 = sub(dst[2], dst[0]);
+    (0..3).any(|i| {
+        let direction = sub(src[(i + 1) % 3], src[i]);
+        let h = cross(direction, e2);
+        let det = dot(e1, h);
+        if det.abs() <= 1e-15 {
+            return false;
+        }
+        let s = sub(src[i], dst[0]);
+        let u = dot(s, h) / det;
+        let q = cross(s, e1);
+        let v = dot(direction, q) / det;
+        let t = dot(e2, q) / det;
+        let eps = 1e-6;
+        u > eps && v > eps && u + v < 1. - eps && t > eps && t < 1. - eps
+    })
+}
+fn crossing(a: Triangle, b: Triangle) -> bool {
+    let separated = (0..3).any(|i| {
+        let bounds = |t: Triangle| {
+            (
+                t.map(|p| p[i]).into_iter().fold(f64::INFINITY, f64::min),
+                t.map(|p| p[i])
+                    .into_iter()
+                    .fold(f64::NEG_INFINITY, f64::max),
+            )
+        };
+        let (al, ah) = bounds(a);
+        let (bl, bh) = bounds(b);
+        ah < bl - 1e-8 || bh < al - 1e-8
+    });
+    !separated
+        && !a
+            .iter()
+            .any(|p| b.iter().any(|q| sub(*p, *q).iter().all(|x| x.abs() < 1e-6)))
+        && (edge_hits(a, b) || edge_hits(b, a))
+}
+fn hand_triangles(neutral: &Mesh, sign: f32) -> Vec<[u32; 3]> {
+    neutral
+        .indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .copied()
+        .filter(|t| {
+            t.iter().all(|&i| {
+                let p = neutral.positions[i as usize];
+                p[0] * sign > 0.25 && (0.69..0.93).contains(&p[1])
+            })
+        })
+        .collect()
+}
+fn check(c: &Character, neutral: &Mesh, hands: &[Vec<[u32; 3]>; 2], label: &str) {
+    let mesh = standing_body(c);
+    assert_eq!(mesh.indices, neutral.indices);
+    assert_eq!(mesh.uvs, neutral.uvs);
+    for (side, hand) in hands.iter().enumerate() {
+        assert!(hand.len() > 100);
+        let triangles: Vec<Triangle> = hand
+            .iter()
+            .map(|t| t.map(|i| mesh.positions[i as usize].map(f64::from)))
+            .collect();
+        for (i, a) in triangles.iter().enumerate() {
+            for (j, b) in triangles.iter().enumerate().skip(i + 1) {
+                assert!(
+                    !crossing(*a, *b),
+                    "{label}, hand {side}: intersecting triangles {:?} and {:?}",
+                    hand[i],
+                    hand[j]
+                );
+            }
+        }
+    }
+}
+#[test]
+fn digit_clearance_at_rest_across_proportions() {
+    let neutral = standing_body(&Character::default());
+    let hands = [hand_triangles(&neutral, -1.), hand_triangles(&neutral, 1.)];
+    for preset in ProportionPreset::ALL {
+        let mut e = Editor::default();
+        e.apply_preset(preset);
+        check(e.character(), &neutral, &hands, &format!("{preset:?}"));
+    }
+    for height in [-1000, 1000] {
+        let mut e = Editor::default();
+        for field in Morph::ALL {
+            e.apply(Command::SetMorph(field, height)).unwrap();
+        }
+        check(
+            e.character(),
+            &neutral,
+            &hands,
+            &format!("all morphs {height}"),
+        );
+    }
+    for mass in [-1000, 1000] {
+        for arm in [-1000, 1000] {
+            for shoulder in [-1000, 1000] {
+                let mut e = Editor::default();
+                for (field, value) in [
+                    (Morph::BodyMass, mass),
+                    (Morph::ArmLength, arm),
+                    (Morph::ShoulderWidth, shoulder),
+                ] {
+                    e.apply(Command::SetMorph(field, value)).unwrap();
+                }
+                check(
+                    e.character(),
+                    &neutral,
+                    &hands,
+                    &format!("mass {mass}, arm {arm}, shoulder {shoulder}"),
+                );
+            }
+        }
+    }
+}
+#[test]
+fn crossing_detector_distinguishes_strict_hit_from_contacts() {
+    let a = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    assert!(crossing(
+        a,
+        [[0.25, 0.25, -1.], [0.25, 0.25, 1.], [0.75, 0.25, 1.]]
+    ));
+    assert!(!crossing(a, [[0.2, 0., 0.], [0.8, 0., 0.], [0.5, 0., 1.]]));
+    assert!(!crossing(
+        a,
+        [[0., 0., 0.], [0.2, 0.2, -1.], [0.2, 0.2, 1.]]
+    ));
+    assert!(!crossing(
+        a,
+        [[0.25, 0.25, 0.], [0.75, 0.25, 0.], [0.25, 0.75, 0.]]
+    ));
+}
