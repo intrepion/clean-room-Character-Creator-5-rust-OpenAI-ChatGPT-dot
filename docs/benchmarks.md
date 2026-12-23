@@ -272,3 +272,21 @@ Three serial alternating uninstrumented release runs using the same existing fix
 | hands / rigged_glb | 5.034 / 5.145 | 5.122 / 5.192 | +1.8% |
 
 [Raw measurements](evidence/proportion-presets-benchmark/) include fixture and process metrics.
+
+## Arm surface refinement
+
+Three serial alternating uninstrumented release runs from 6240093 against the original arm relief changes.
+
+| Fixture / operation | Before p50 / p95 ms | After p50 / p95 ms | p50 change |
+|---|---:|---:|---:|
+| neutral / scene | 3.745 / 3.792 | 3.743 / 3.809 | -0.0% |
+| neutral / static_glb | 4.341 / 4.448 | 4.363 / 4.482 | +0.5% |
+| neutral / rigged_glb | 5.099 / 5.167 | 5.080 / 5.163 | -0.4% |
+| common / scene | 4.773 / 4.851 | 4.822 / 4.869 | +1.0% |
+| common / static_glb | 5.553 / 5.626 | 5.518 / 5.657 | -0.6% |
+| common / rigged_glb | 5.056 / 5.160 | 5.076 / 5.178 | +0.4% |
+| hands / scene | 4.788 / 4.863 | 4.835 / 4.890 | +1.0% |
+| hands / static_glb | 5.470 / 5.584 | 5.567 / 5.656 | +1.8% |
+| hands / rigged_glb | 5.053 / 5.144 | 5.025 / 5.107 | -0.6% |
+
+[Raw measurements](evidence/arm-relief-benchmark/) preserve fixture and process data.

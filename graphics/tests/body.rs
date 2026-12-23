@@ -284,3 +284,28 @@ fn upper_sternum_flows_into_clavicles_without_a_transverse_valley() {
     }
     validate(&mesh);
 }
+
+#[test]
+fn upper_arm_and_forearm_have_original_anterior_and_posterior_relief() {
+    let mesh = standing_body(&Character::default());
+    let bounds = |y: f32, sign: f32| {
+        let mut lo = f32::INFINITY;
+        let mut hi = f32::NEG_INFINITY;
+        for (p, uv) in mesh.positions.iter().zip(&mesh.uvs) {
+            if (uv[1] - y / 1.8).abs() < 1e-6 && p[0] * sign > 0.17 {
+                lo = lo.min(p[2]);
+                hi = hi.max(p[2]);
+            }
+        }
+        (lo, hi)
+    };
+    for sign in [-1., 1.] {
+        let biceps = bounds(1.169, sign);
+        let elbow = bounds(1.095, sign);
+        let forearm = bounds(1.050, sign);
+        assert!(biceps.1 > 0.041 && biceps.0 < -0.040, "{biceps:?}");
+        assert!(elbow.1 < 0.029 && elbow.0 < -0.033, "{elbow:?}");
+        assert!(forearm.1 > 0.032 && forearm.0 < -0.030, "{forearm:?}");
+    }
+    validate(&mesh);
+}

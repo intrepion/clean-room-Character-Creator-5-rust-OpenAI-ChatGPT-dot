@@ -52,6 +52,14 @@ if mode == '--presets':
             draw.text((c*368+12,r*398+8),f'{p.title()} | {a} degrees',fill='white')
     out.save(base/'presets-preview.png')
     sys.exit(0)
+if mode == '--arm':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for r,p in enumerate(['neutral','variant']):
+        for c,a in enumerate([0,45,90]):
+            out.paste(render(base/(p+'.glb'),a,1.17,850,.24),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p} | arm {a} degrees',fill='white')
+    out.save(base/'arm-preview.png')
+    sys.exit(0)
 if mode == '--feet':
     out=Image.new('RGB',(3*368,398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,(a,pitch) in enumerate([(0,50),(55,35),(90,0)]):
