@@ -410,3 +410,36 @@ fn longer_arms_change_distal_reach_without_moving_legs_or_head() {
         }
     }
 }
+
+#[test]
+fn chest_depth_changes_ribcage_not_head_waist_arms_or_leg_reach() {
+    let before = standing_body(&Character::default());
+    let mut e = Editor::default();
+    for amount in [-1000, 1000] {
+        e.apply(Command::SetMorph(Morph::ChestDepth, amount))
+            .unwrap();
+        let after = standing_body(e.character());
+        assert_eq!(before.indices, after.indices);
+        assert_eq!(before.uvs, after.uvs);
+        let mut anterior = 0;
+        let mut posterior = 0;
+        for (a, b) in before.positions.iter().zip(&after.positions) {
+            if a[1] >= 1.40 || a[1] < 1.06 || a[0].abs() > 0.19 {
+                assert_eq!(a, b);
+            }
+            if a[1] > 1.17 && a[1] < 1.27 && a[0].abs() < 0.06 {
+                let d = (b[2] - a[2]) * amount.signum() as f32;
+                if a[2] > 0.075 && d > 0.010 {
+                    anterior += 1
+                }
+                if a[2] < -0.075 && d < -0.010 {
+                    posterior += 1
+                }
+            }
+        }
+        assert!(
+            anterior > 12 && posterior > 12,
+            "front/back independent depth {anterior}/{posterior}"
+        );
+    }
+}

@@ -94,3 +94,13 @@ for a nonzero arm length. Clearing it selects the appropriate exact
 v1–v9 snapshot, and all previous identifiers and layouts are intact.
 Replay header `formwright-replay 10 default` permits
 `morph arm-length VALUE`; older headers explicitly reject it.
+
+## V11 chest depth
+
+Magic FWRIGHTB, 99 bytes: eight header bytes, 20 signed i16 morphs,
+five appearances, 19 joint values, and eight checksum bytes.
+Chest depth at byte offset 46 is bounded to -1000..1000. V11 is
+canonical only for a nonzero chest depth; clearing it chooses the
+appropriate exact v1–v10 snapshot. Replay header
+`formwright-replay 11 default` permits `morph chest-depth VALUE`; older
+headers reject it.

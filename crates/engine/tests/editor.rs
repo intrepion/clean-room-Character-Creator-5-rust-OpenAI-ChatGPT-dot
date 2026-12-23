@@ -551,3 +551,45 @@ fn arm_length_v10_rejects_zero_extension_and_invalid_values_with_valid_checksum(
     b[n..].copy_from_slice(&hash.to_le_bytes());
     assert!(Character::decode(&b).is_err());
 }
+
+#[test]
+fn chest_depth_v11_preserves_old_formats_and_bounds() {
+    let mut e = Editor::default();
+    let v1 = e.character().encode();
+    e.apply(Command::SetMorph(Morph::ArmLength, 500)).unwrap();
+    let v10 = e.character().encode();
+    assert_eq!(&v10[..8], b"FWRIGHTA");
+    let mut wrong_magic = v10.clone();
+    wrong_magic[7] = b'B';
+    assert!(Character::decode(&wrong_magic).is_err());
+    for value in [-1000, 1000] {
+        assert!(
+            e.apply(Command::SetMorph(Morph::ChestDepth, value))
+                .unwrap()
+        );
+        let v11 = e.character().encode();
+        assert_eq!(v11.len(), 99);
+        assert_eq!(&v11[..8], b"FWRIGHTB");
+        let mut wrong_magic = v11.clone();
+        wrong_magic[7] = b'A';
+        assert!(Character::decode(&wrong_magic).is_err());
+
+        assert_eq!(i16::from_le_bytes(v11[46..48].try_into().unwrap()), value);
+        assert_eq!(Character::decode(&v11), Ok(e.character().clone()));
+        assert!(e.apply(Command::SetMorph(Morph::ChestDepth, 1001)).is_err());
+        for invalid in [0i16, 1001, -1001] {
+            let mut b = v11.clone();
+            b[46..48].copy_from_slice(&invalid.to_le_bytes());
+            let n = b.len() - 8;
+            let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, x| {
+                (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+            });
+            b[n..].copy_from_slice(&hash.to_le_bytes());
+            assert!(Character::decode(&b).is_err());
+        }
+    }
+    e.apply(Command::SetMorph(Morph::ChestDepth, 0)).unwrap();
+    assert_eq!(e.character().encode(), v10);
+    e.apply(Command::SetMorph(Morph::ArmLength, 0)).unwrap();
+    assert_eq!(e.character().encode(), v1);
+}

@@ -193,7 +193,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93&&file.size!==95&&file.size!==97)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92-, 93-, 95- or 97-byte Formwright project');
+    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92&&file.size!==93&&file.size!==95&&file.size!==97&&file.size!==99)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90-, 92-, 93-, 95-, 97- or 99-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
