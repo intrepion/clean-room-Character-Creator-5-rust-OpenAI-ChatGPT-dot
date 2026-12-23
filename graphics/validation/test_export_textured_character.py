@@ -2,9 +2,10 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import Mock, call, patch
 from pathlib import Path
 
-from export_textured_character import export_project
+from export_textured_character import build_pipeline, export_project
 
 
 class ExportProjectTests(unittest.TestCase):
@@ -37,6 +38,78 @@ class ExportProjectTests(unittest.TestCase):
         self.assertEqual(len(result['project_sha256']), 64)
         self.assertEqual(len(result['glb_sha256']), 64)
         self.assertEqual(set(self.root.iterdir()), {self.source, self.output})
+
+    def test_combined_finish_publishes_verified_snapshot(self):
+        def combined(snapshot, scratch, kind, finish, compact):
+            self.assertEqual(snapshot.read_bytes(), b'original project')
+            self.assertEqual((kind, finish, compact), ('expression', 'combined', True))
+            result = scratch / 'combined.glb'
+            result.write_bytes(b'glTF combined verified')
+            return result, {'compacted': True}
+
+        receipt = export_project(self.source, self.output, 'expression', 'combined', True,
+                                 build=combined)
+        self.assertEqual(receipt['finish'], 'combined')
+        self.assertEqual(self.output.read_bytes(), b'glTF combined verified')
+        self.assertEqual(self.source.read_bytes(), b'original project')
+
+    def test_combined_finish_failure_never_publishes_pigment_only(self):
+        def fail(snapshot, scratch, *args):
+            (scratch / 'pigment-only.glb').write_bytes(b'glTF intermediate')
+            raise ValueError('roughness verification failed')
+        with self.assertRaisesRegex(ValueError, 'roughness verification failed'):
+            export_project(self.source, self.output, 'rigged', 'combined', False, build=fail)
+        self.assertFalse(self.output.exists())
+        self.assertEqual(set(self.root.iterdir()), {self.source})
+
+    def test_combined_finish_validates_both_stages_before_publication(self):
+        names = ('paint_atlas', 'bake_skin_texture', 'verify_baked_skin',
+                 'transfer_skin_atlas', 'verify_character_atlas',
+                 'attach_character_skin', 'verify_textured_character',
+                 'compact_character_textures', 'verify_compact_character',
+                 'skin_mottling', 'attach_skin_mottling', 'verify_skin_mottling',
+                 'skin_roughness', 'attach_skin_roughness',
+                 'verify_character_roughness')
+        modules = {name: Mock() for name in names}
+        order = Mock()
+        for module, method, label in (
+            ('skin_mottling', 'bake', 'bake_pigment'),
+            ('verify_skin_mottling', 'verify_field', 'verify_field'),
+            ('attach_skin_mottling', 'attach', 'attach_pigment'),
+            ('verify_skin_mottling', 'verify_character', 'verify_pigment'),
+            ('skin_roughness', 'bake', 'bake_roughness'),
+            ('attach_skin_roughness', 'attach_pigmented', 'attach_combined'),
+            ('verify_character_roughness', 'verify', 'verify_roughness'),
+        ):
+            order.attach_mock(getattr(modules[module], method), label)
+        with patch.dict('sys.modules', modules), \
+                patch('export_textured_character.rust_export'), \
+                patch('export_textured_character.subprocess.run') as process:
+            result, details = build_pipeline(self.source, self.root, 'static',
+                                             'combined', False)
+        canonical = self.root / 'canonical-paint.glb'
+        cage = self.root / 'paint-tinted.glb'
+        atlas = self.root / 'character-atlas.glb'
+        baked = self.root / 'paint-baked.glb'
+        base = self.root / 'character-textured.glb'
+        field = self.root / 'pigment-field.npz'
+        pigmented = self.root / 'character-pigment.glb'
+        roughness = self.root / 'roughness.png'
+        self.assertEqual(result, self.root / 'character-combined.glb')
+        self.assertEqual(details, {'compacted': False})
+        self.assertEqual(order.mock_calls, [
+            call.bake_pigment(canonical, field),
+            call.verify_field(canonical, field),
+            call.attach_pigment(canonical, cage, field, atlas, baked, base, pigmented),
+            call.verify_pigment(base, pigmented, canonical, field),
+            call.bake_roughness(canonical, roughness),
+            call.attach_combined(canonical, cage, roughness, atlas, baked, base,
+                                 field, pigmented, result),
+            call.verify_roughness(pigmented, result, roughness),
+        ])
+        modules['attach_skin_roughness'].attach.assert_not_called()
+        self.assertEqual(process.call_args.args[0][-1], str(result))
+        self.assertTrue(process.call_args.kwargs['check'])
 
     def test_never_overwrite_existing_output(self):
         self.output.write_bytes(b'previous export')
