@@ -112,6 +112,17 @@ class MainActivity : Activity() {
             }
         }
         valueRow.addView(projection,LinearLayout.LayoutParams(0,-2,1f))
+        val lighting=Button(this).apply {
+            text="Studio"
+            contentDescription="Studio lighting: studio"
+            setOnClickListener {
+                session.cycleLight()
+                text=listOf("Studio","Soft","Rake")[session.studioLight]
+                contentDescription="Studio lighting: "+listOf("studio","soft","raking")[session.studioLight]
+                surface.refresh()
+            }
+        }
+        valueRow.addView(lighting,LinearLayout.LayoutParams(0,-2,1f))
         root.addView(valueRow)
         fun row(vararg controls: Pair<String,()->Unit>):List<Button> {
             val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }

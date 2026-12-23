@@ -96,6 +96,7 @@ pub enum Command {
     FrameLowerBody,
     ToggleProjection,
     CycleAngle,
+    CycleLight,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -153,6 +154,7 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(190., 10., 26., 22.), Command::FrameFace(true));
     f(Rect::new(168., 10., 20., 22.), Command::FrameLowerBody);
+    f(Rect::new(78., 706., 64., 16.), Command::CycleLight);
     f(Rect::new(146., 706., 70., 16.), Command::ToggleProjection);
     f(Rect::new(8., 742., 64., 16.), Command::MarkReference);
     f(Rect::new(76., 742., 64., 16.), Command::CycleAngle);
@@ -730,6 +732,18 @@ pub fn build(
                     color,
                     4,
                 ),
+                Command::CycleLight => c.text(
+                    r.x + 4.,
+                    r.y + 4.,
+                    match session.light() {
+                        formwright_render::StudioLight::Studio => "STUDIO/S",
+                        formwright_render::StudioLight::Soft => "SOFT/S",
+                        formwright_render::StudioLight::Raking => "RAKE/S",
+                    },
+                    1.,
+                    TEXT,
+                    10,
+                ),
                 Command::ToggleProjection => c.text(
                     r.x + 4.,
                     r.y + 4.,
@@ -751,13 +765,13 @@ pub fn build(
         12.,
         712.,
         if session.is_comparing() && session.dirty() {
-            "REFERENCE VIEW *"
+            "REF *"
         } else if session.is_comparing() {
-            "REFERENCE VIEW"
+            "REF"
         } else if session.dirty() {
-            "* UNSAVED EDITS"
+            "* UNSAVED"
         } else {
-            "PROJECT READY"
+            "READY"
         },
         1.,
         ACCENT,

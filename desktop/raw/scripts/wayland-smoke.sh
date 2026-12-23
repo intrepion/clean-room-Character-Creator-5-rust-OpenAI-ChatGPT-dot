@@ -109,6 +109,11 @@ close() {
 }
 launch "$d/test.glb"
 grim "$d/front.png"
+# Lighting is a camera-only change; switch three modes on the same model.
+for light in soft raking studio; do
+    if [[ "$panel_mode" == panel ]]; then click 108 714; else key s; fi
+    grim "$d/light-$light.png"
+done
 # Missing or corrupt reload is non-destructive; a saved external change
 # is loaded only when clean and its GPU mesh is prepared before swapping.
 if [[ "$panel_mode" == panel ]]; then click 191 441; else key F12; fi
@@ -757,6 +762,10 @@ assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0
 assert frames['outfit'].crop((0,0,900,h)).tobytes()!=frames['tank'].crop((0,0,900,h)).tobytes()
 frame={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)) for name in ('front','face','body-return')}
 assert frame['front'].tobytes()==frame['body-return'].tobytes()
+lights={name:Image.open(d/('light-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('soft','raking','studio')}
+assert lights['soft']!=lights['raking']!=lights['studio']
+assert lights['studio']==frame['front'].tobytes()
+
 ortho=Image.open(d/'orthographic.png').convert('RGB').crop((0,0,900,h))
 perspective=Image.open(d/'perspective-return.png').convert('RGB').crop((0,0,900,h))
 assert ortho.tobytes()!=frame['front'].tobytes()

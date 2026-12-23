@@ -186,6 +186,61 @@ fn actual_wgpu_offscreen_orbit_edit_and_resize() {
         None,
     );
     assert!(foreground(&front) > 1200);
+    // Lighting changes presentation only: use the exact same uploaded mesh,
+    // camera framing, resolution and alpha/foreground mask for each preset.
+    let mut previous = front.clone();
+    for light in [
+        formwright_render::StudioLight::Soft,
+        formwright_render::StudioLight::Raking,
+    ] {
+        let lit = read_frame(
+            &device,
+            &queue,
+            &mut renderer,
+            &mesh,
+            [256, 256],
+            Camera { light, ..camera },
+            None,
+        );
+        assert_eq!(foreground(&lit), foreground(&front));
+        assert!(
+            lit.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(front.as_chunks::<4>().0.iter())
+                .all(|(a, b)| (a == &front[..4]) == (b == &front[..4]))
+        );
+        let changed = lit
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(previous.as_chunks::<4>().0.iter())
+            .filter(|(a, b)| a != b)
+            .count();
+        assert!(changed > 800, "lighting preset needs visible differences");
+        let again = read_frame(
+            &device,
+            &queue,
+            &mut renderer,
+            &mesh,
+            [256, 256],
+            Camera { light, ..camera },
+            None,
+        );
+        assert_eq!(lit, again);
+        previous = lit;
+    }
+    let restored = read_frame(
+        &device,
+        &queue,
+        &mut renderer,
+        &mesh,
+        [256, 256],
+        camera,
+        None,
+    );
+    assert_eq!(restored, front);
+
     let orbit = read_frame(
         &device,
         &queue,

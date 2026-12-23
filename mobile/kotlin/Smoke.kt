@@ -423,6 +423,17 @@ fun main(args: Array<String>) {
         File(args[0], "kotlin-neutral.preview").writeBytes(neutralBytes)
         val camera = studio.uniforms(384,384)!!
         val neutralProject=studio.save()
+        for((index,name) in listOf(1 to "soft",2 to "raking")) {
+            studio.cycleLight()
+            val lit=studio.uniforms(384,384)!!
+            check(lit[11]==index.toFloat() && lit.copyOfRange(0,11).contentEquals(camera.copyOfRange(0,11)))
+            check(studio.preview===neutral && studio.save().contentEquals(neutralProject) && !studio.hasUnsavedEdits())
+            val buffer=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            lit.forEach { buffer.putFloat(it) }
+            File(args[0],"kotlin-light-$name.camera").writeBytes(buffer.array())
+        }
+        studio.cycleLight()
+        check(studio.uniforms(384,384)!!.contentEquals(camera) && studio.undo()==0)
         studio.frameFace(true)
         val faceCamera=studio.uniforms(384,384)!!
         check(faceCamera[4]==.95f && faceCamera[5]>1.6f && studio.preview === neutral)

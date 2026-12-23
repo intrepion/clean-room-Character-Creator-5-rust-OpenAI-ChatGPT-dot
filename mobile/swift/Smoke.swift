@@ -347,6 +347,20 @@ import Foundation
         let revision = studio.revision
         let camera = studio.uniforms(width:384,height:384)!
         let neutralProject=studio.save()
+        for (index,name) in [(1,"soft"),(2,"raking")] {
+            studio.cycleLight()
+            let lit=studio.uniforms(width:384,height:384)!
+            precondition(lit[11]==Float(index) && lit[0..<11]==camera[0..<11])
+            precondition(studio.revision==revision && studio.preview.data==initial && studio.save()==neutralProject && !studio.hasUnsavedEdits())
+            var data=Data()
+            for value in lit {
+                var bits=value.bitPattern.littleEndian
+                withUnsafeBytes(of:&bits) { data.append(contentsOf:$0) }
+            }
+            try data.write(to:dir.appendingPathComponent("swift-light-"+name+".camera"))
+        }
+        studio.cycleLight()
+        precondition(studio.uniforms(width:384,height:384)! == camera && studio.undo()==0)
         studio.frameFace(true)
         let faceCamera=studio.uniforms(width:384,height:384)!
         precondition(faceCamera[4]==0.95 && faceCamera[5]>1.6 && studio.revision==revision)

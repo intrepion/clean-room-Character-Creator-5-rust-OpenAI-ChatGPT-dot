@@ -650,3 +650,30 @@ fn pose_presets_invalidate_geometry_once_and_keep_shape_appearance() {
     assert!(s.apply(Action::Redo).geometry);
     assert_eq!(s.character(), &posed);
 }
+
+#[test]
+fn studio_light_changes_only_presentation_and_survives_framing() {
+    use formwright_render::StudioLight;
+    let mut s = Session::new();
+    let before = s.character().encode();
+    let camera = s.camera();
+    assert_eq!(
+        s.apply(Action::CycleLight),
+        Change {
+            redraw: true,
+            geometry: false
+        }
+    );
+    assert_eq!(s.camera().light, StudioLight::Soft);
+    let uniform = s.camera().uniform(640, 480).unwrap();
+    assert_eq!(&uniform[..11], &camera.uniform(640, 480).unwrap()[..11]);
+    assert!(!s.dirty());
+    s.apply(Action::FrameFace(true));
+    assert_eq!(s.camera().light, StudioLight::Soft);
+    assert!(!s.apply(Action::CycleLight).geometry);
+    assert_eq!(s.camera().light, StudioLight::Raking);
+    assert!(!s.apply(Action::CycleLight).geometry);
+    assert_eq!(s.camera().light, StudioLight::Studio);
+    assert_eq!(s.character().encode(), before);
+    assert!(!s.apply(Action::Undo).redraw);
+}

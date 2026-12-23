@@ -1190,3 +1190,24 @@ test('pose starting points preserve shape and appearance and undo as one edit',a
   await changedFrame(page,()=>page.locator('[data-pose-preset="0"]').click());
   expect((await download(page,'#project')).equals(unposed)).toBe(true);
 });
+
+test('studio lighting changes pixels but not the working character or exports',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const before=await download(page,'#project');
+  const glb=await download(page,'#export');
+  const studio=await canvas.screenshot({path:info.outputPath('light-studio.png')});
+  await changedFrame(page,()=>page.locator('#studio-light').selectOption('1'));
+  const soft=await canvas.screenshot({path:info.outputPath('light-soft.png')});
+  await changedFrame(page,()=>page.locator('#studio-light').selectOption('2'));
+  const rake=await canvas.screenshot({path:info.outputPath('light-raking.png')});
+  expect(soft.equals(studio)).toBe(false);
+  expect(rake.equals(soft)).toBe(false);
+  expect(rake.equals(studio)).toBe(false);
+  await expect(page.locator('#project-dirty')).toHaveText('No unsaved edits');
+  expect((await download(page,'#project')).equals(before)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+  await changedFrame(page,()=>page.locator('#studio-light').selectOption('0'));
+  expect((await canvas.screenshot()).equals(studio)).toBe(true);
+});

@@ -66,7 +66,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--legs") || !strcmp(argv[8],"--orthographic") || !strcmp(argv[8],"--angle")))); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--legs") || !strcmp(argv[8],"--orthographic") || !strcmp(argv[8],"--angle") || !strcmp(argv[8],"--lighting")))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW02",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -127,7 +127,17 @@ int main(int argc,char **argv){
         for(size_t i=0;i<12;i++){uint32_t bits=u32(camera+4*i); memcpy(&values[i],&bits,4);assert(isfinite(values[i]));}
         free(camera);
         assert(values[2]==0 && values[3]==1);
-        if(!strcmp(argv[8],"--angle")){
+        if(!strcmp(argv[8],"--lighting")){
+            assert(values[0]==0 && values[1]==1 && values[4]==3.4f && values[10]==0 && (values[11]==1 || values[11]==2));
+            render_uniforms(prog,(GLsizei)indices,values,again);
+            assert(foreground(again)>1000 && changed(front,again)>1000);
+            write_ppm(argv[7],again);
+            render_uniforms(prog,(GLsizei)indices,values,orbit);
+            assert(changed(orbit,again)==0);
+            render(prog,(GLsizei)indices,0,3.4f,.9f,0,0,again);
+            assert(changed(front,again)==0);
+            puts("Studio lighting: visible change, exact repeat and exact default restoration");
+        } else if(!strcmp(argv[8],"--angle")){
             assert(values[4]==.95f && values[5]>1.6f && values[6]==1 && values[10]==1 && values[11]==0);
             assert(fabsf(fabsf(values[0])+fabsf(values[1])-1)<.000001f);
             render_uniforms(prog,(GLsizei)indices,values,orbit);

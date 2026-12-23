@@ -32,6 +32,7 @@ pub enum Action {
     FrameLowerBody,
     ToggleProjection,
     CycleAngle,
+    CycleLight,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewAngle {
@@ -102,6 +103,9 @@ impl Session {
         ]
         .into_iter()
         .find(|angle| self.camera.yaw == angle.yaw())
+    }
+    pub fn light(&self) -> formwright_render::StudioLight {
+        self.camera.light
     }
     pub fn orthographic(&self) -> bool {
         self.camera.orthographic
@@ -213,6 +217,13 @@ impl Session {
                     geometry: false,
                 };
             }
+            Action::CycleLight => {
+                self.camera.light = self.camera.light.next();
+                return Change {
+                    redraw: true,
+                    geometry: false,
+                };
+            }
             Action::ToggleProjection => {
                 self.camera.orthographic = !self.camera.orthographic;
                 return Change {
@@ -244,6 +255,7 @@ impl Session {
         self.camera = Camera {
             distance: view.distance(),
             orthographic: self.camera.orthographic,
+            light: self.camera.light,
             ..Camera::default()
         };
         Change {

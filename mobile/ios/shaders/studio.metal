@@ -13,6 +13,7 @@ struct Varying {
     float4 clip [[position]];
     float3 normal;
     float4 color;
+    float lighting;
 };
 float3 rotateStudio(float3 p, constant Camera& camera) {
     float4 r=camera.rotation;
@@ -35,15 +36,24 @@ vertex Varying studioVertex(Vertex v [[stage_in]],constant Camera& camera [[buff
     }
     out.normal=rotateStudio(v.normal,camera);
     out.color=v.color;
+    out.lighting=camera.center.w;
     return out;
 }
 fragment float4 studioFragment(Varying v [[stage_in]]) {
     float3 n=normalize(v.normal);
     float3 key=normalize(float3(-0.38,0.57,0.73));
     float3 rim=normalize(float3(0.65,0.40,-0.59));
-    float diffuse=0.25+0.68*max(dot(n,key),0.)+0.12*max(dot(n,rim),0.);
+    float ambient=0.25,keyStrength=0.68,rimStrength=0.12,specStrength=0.20;
+    if(v.lighting>1.5f) {
+        key=normalize(float3(0.83,0.38,0.40));
+        ambient=0.18;keyStrength=0.75;rimStrength=0.15;specStrength=0.16;
+    } else if(v.lighting>0.5f) {
+        key=normalize(float3(0.,0.25,1.));
+        ambient=0.50;keyStrength=0.43;rimStrength=0.07;specStrength=0.06;
+    }
+    float diffuse=ambient+keyStrength*max(dot(n,key),0.)+rimStrength*max(dot(n,rim),0.);
     float gloss=1.0f-v.color.w;
     float3 h=normalize(key+float3(0.0f,0.0f,1.0f));
-    float spec=0.20f*gloss*gloss*pow(max(dot(n,h),0.0f),mix(8.0f,48.0f,gloss));
+    float spec=specStrength*gloss*gloss*pow(max(dot(n,h),0.0f),mix(8.0f,48.0f,gloss));
     return float4(clamp(v.color.rgb*diffuse+float3(spec),float3(0.),float3(1.)),1.);
 }
