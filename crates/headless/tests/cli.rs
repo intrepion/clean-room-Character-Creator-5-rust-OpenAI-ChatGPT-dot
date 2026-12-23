@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 19 default\n".to_vec(),
+        b"formwright-replay 20 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -808,4 +808,48 @@ fn forearm_twist_cli_and_replay_v18() {
         );
     }
     assert_eq!(fs::read(dir.0.join("twist.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn hip_abduction_cli_and_replay_v19() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "hip.formwright"]).status.success());
+    let neutral = fs::read(dir.0.join("hip.formwright")).unwrap();
+    for name in ["left-hip-abduction", "right-hip-abduction"] {
+        assert!(
+            run(&dir, &["set-joint", "hip.formwright", name, "450"])
+                .status
+                .success()
+        );
+    }
+    let saved = fs::read(dir.0.join("hip.formwright")).unwrap();
+    assert_eq!(&saved[..8], b"FWRIGHTJ");
+    assert_eq!(saved.len(), 121);
+    let inspect = String::from_utf8(run(&dir, &["inspect", "hip.formwright"]).stdout).unwrap();
+    assert!(
+        inspect.contains("left-hip-abduction=450") && inspect.contains("right-hip-abduction=450")
+    );
+    for version in [18, 19] {
+        fs::write(dir.0.join("hip.replay"),format!("formwright-replay {version} default\njoint left-hip-abduction 450\njoint right-hip-abduction 450\n")).unwrap();
+        let r = run(&dir, &["replay", "hip.replay"]);
+        assert_eq!(r.status.success(), version == 19);
+        if version == 19 {
+            let expected = formwright_engine::Character::decode(&saved)
+                .unwrap()
+                .fingerprint();
+            assert!(
+                String::from_utf8(r.stdout)
+                    .unwrap()
+                    .ends_with(&format!("2 {expected:016x}\n"))
+            );
+        }
+    }
+    for name in ["left-hip-abduction", "right-hip-abduction"] {
+        assert!(
+            run(&dir, &["set-joint", "hip.formwright", name, "0"])
+                .status
+                .success()
+        );
+    }
+    assert_eq!(fs::read(dir.0.join("hip.formwright")).unwrap(), neutral);
 }

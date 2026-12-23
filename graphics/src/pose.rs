@@ -104,6 +104,16 @@ fn wrist_rotation(flex: f32, twist: f32, elbow: [f32; 3], wrist: [f32; 3], sign:
         c * cf - x * sf,
     ]
 }
+// Lift the leg in its sagittal plane, then open that plane about
+// the hip's mirrored frontal-plane axis. Zero spread preserves v18.
+fn hip_rotation(flex: f32, abduction: f32) -> [f32; 4] {
+    if abduction == 0. {
+        return quaternion(0, -flex);
+    }
+    let (sx, cx) = (-flex * 0.5).sin_cos();
+    let (sz, cz) = (abduction * 0.5).sin_cos();
+    [cz * sx, sz * sx, sz * cx, cz * cx]
+}
 fn radians(c: &Character, j: Joint) -> f32 {
     (f32::from(c.joint(j)) * 0.1).to_radians()
 }
@@ -147,9 +157,15 @@ impl Rig {
             quaternion(2, radians(c, Joint::RightArmRaise)),
             quaternion(0, -radians(c, Joint::RightElbowBend)),
             spine_quaternion(radians(c, Joint::SpineYaw), radians(c, Joint::SpineBend)),
-            quaternion(0, -radians(c, Joint::LeftHipFlex)),
+            hip_rotation(
+                radians(c, Joint::LeftHipFlex),
+                -radians(c, Joint::LeftHipAbduction),
+            ),
             quaternion(0, radians(c, Joint::LeftKneeBend)),
-            quaternion(0, -radians(c, Joint::RightHipFlex)),
+            hip_rotation(
+                radians(c, Joint::RightHipFlex),
+                radians(c, Joint::RightHipAbduction),
+            ),
             quaternion(0, radians(c, Joint::RightKneeBend)),
             wrist_rotation(
                 radians(c, Joint::LeftWristFlex),

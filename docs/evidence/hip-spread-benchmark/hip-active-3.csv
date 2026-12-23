@@ -1,0 +1,7 @@
+fixture,operation,samples,median_ns,p95_ns
+common-no-hip,scene,120,5324907,5349990
+common-no-hip,static_glb,120,5912530,5943405
+common-no-hip,rigged_glb,120,6083530,6141655
+common-hip,scene,120,5371657,5411281
+common-hip,static_glb,120,5945822,6029114
+common-hip,rigged_glb,120,6076196,6108613

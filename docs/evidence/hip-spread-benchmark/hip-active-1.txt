@@ -1,0 +1,2 @@
+fixture=common-no-hip fingerprint=55f7580768374f5c vertices=25868 triangles=48064 static_bytes=1516172 rigged_bytes=2148268
+fixture=common-hip fingerprint=b5ae3ce256e2d914 vertices=25868 triangles=48064 static_bytes=1516164 rigged_bytes=2148296

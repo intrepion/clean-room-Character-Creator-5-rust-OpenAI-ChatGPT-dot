@@ -1024,3 +1024,28 @@ test('independent forearm twist rotates the hand and roundtrips V18 to exact neu
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   expect((await download(page,'#export')).equals(glb)).toBe(true);
 });
+
+test('hip spread widens stance and roundtrips V19 to exact neutral',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  const initial=await download(page,'#project'), glb=await download(page,'#export');
+  const neutral=await canvas.screenshot();
+  await changedFrame(page,()=>page.locator('#joint-23').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-24').press('End'));
+  expect((await canvas.screenshot({path:info.outputPath('hip-spread.png')})).equals(neutral)).toBe(false);
+  const saved=await download(page,'#project');
+  expect(saved.length).toBe(121);expect(saved.subarray(0,8).toString()).toBe('FWRIGHTJ');
+  await writeFile(info.outputPath('hip-v19.formwright'),saved);
+  await writeFile(info.outputPath('hip-v19.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('hip-v19-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#joint-23')).toHaveValue('450');await expect(page.locator('#joint-24')).toHaveValue('450');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+  await changedFrame(page,()=>page.locator('#joint-23').press('Home'));
+  await changedFrame(page,()=>page.locator('#mirror-pose').click());
+  await expect(page.locator('#joint-23')).toHaveValue('450');await expect(page.locator('#joint-24')).toHaveValue('-150');
+  await changedFrame(page,()=>page.locator('#reset-pose').click());
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  expect((await download(page,'#export')).equals(glb)).toBe(true);
+});

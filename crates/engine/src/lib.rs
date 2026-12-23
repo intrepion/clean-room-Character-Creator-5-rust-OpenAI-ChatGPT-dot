@@ -20,8 +20,10 @@ const MAGIC_LID_CLOSURE: &[u8; 8] = b"FWRIGHTF";
 const MAGIC_NECK_WIDTH: &[u8; 8] = b"FWRIGHTG";
 const MAGIC_ARM_GIRTH: &[u8; 8] = b"FWRIGHTH";
 const MAGIC_FOREARM_TWIST: &[u8; 8] = b"FWRIGHTI";
+const MAGIC_HIP_ABDUCTION: &[u8; 8] = b"FWRIGHTJ";
 const LEGACY_JOINTS: usize = 19;
 const V14_JOINTS: usize = 21;
+const V18_JOINTS: usize = 23;
 const LEGACY_APPEARANCES: usize = 4;
 const V8_APPEARANCES: usize = 5;
 const V6_MORPHS: usize = 16;
@@ -52,7 +54,8 @@ pub const PROJECT_V14_BYTES: usize = PROJECT_V13_BYTES + 4;
 pub const PROJECT_V15_BYTES: usize = PROJECT_V14_BYTES + 2;
 pub const PROJECT_V16_BYTES: usize = PROJECT_V15_BYTES + 2;
 pub const PROJECT_V17_BYTES: usize = PROJECT_V16_BYTES + 2;
-pub const PROJECT_BYTES: usize = PROJECT_V17_BYTES + 4;
+pub const PROJECT_V18_BYTES: usize = PROJECT_V17_BYTES + 4;
+pub const PROJECT_BYTES: usize = PROJECT_V18_BYTES + 4;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -233,9 +236,11 @@ pub enum Joint {
     EyePitch,
     LeftForearmTwist,
     RightForearmTwist,
+    LeftHipAbduction,
+    RightHipAbduction,
 }
 impl Joint {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 25] = [
         Self::HeadYaw,
         Self::LeftArmRaise,
         Self::RightArmRaise,
@@ -259,6 +264,8 @@ impl Joint {
         Self::EyePitch,
         Self::LeftForearmTwist,
         Self::RightForearmTwist,
+        Self::LeftHipAbduction,
+        Self::RightHipAbduction,
     ];
     pub const fn range(self) -> (i16, i16) {
         match self {
@@ -266,6 +273,7 @@ impl Joint {
             Self::EyeYaw => (-300, 300),
             Self::EyePitch => (-200, 200),
             Self::LeftForearmTwist | Self::RightForearmTwist => (-700, 700),
+            Self::LeftHipAbduction | Self::RightHipAbduction => (-150, 450),
             Self::LeftArmRaise | Self::RightArmRaise => (0, 750),
             Self::LeftElbowBend
             | Self::RightElbowBend
@@ -344,8 +352,10 @@ impl Character {
         }
     }
     fn pose_count(&self) -> usize {
-        if self.joints[V14_JOINTS..].iter().any(|&v| v != 0) {
+        if self.joints[V18_JOINTS..].iter().any(|&v| v != 0) {
             Joint::ALL.len()
+        } else if self.joints[V14_JOINTS..V18_JOINTS].iter().any(|&v| v != 0) {
+            V18_JOINTS
         } else if self.joints[LEGACY_JOINTS..V14_JOINTS]
             .iter()
             .any(|&v| v != 0)
@@ -411,8 +421,9 @@ impl Character {
     }
     fn payload(&self) -> impl Iterator<Item = u8> + '_ {
         let morph_count = self.morph_count();
-        let count = if self.pose_count() > V14_JOINTS {
-            Joint::ALL.len()
+        let pose_count = self.pose_count();
+        let count = if pose_count > V14_JOINTS {
+            pose_count
         } else if morph_count > V13_MORPHS || self.pose_count() > LEGACY_JOINTS {
             V14_JOINTS
         } else if morph_count > LEGACY_MORPHS {
@@ -421,7 +432,9 @@ impl Character {
             self.pose_count()
         };
         let appearance_count = self.appearance_count();
-        let magic = if count > V14_JOINTS {
+        let magic = if count > V18_JOINTS {
+            MAGIC_HIP_ABDUCTION
+        } else if count > V14_JOINTS {
             MAGIC_FOREARM_TWIST
         } else if morph_count > V16_MORPHS {
             MAGIC_ARM_GIRTH
@@ -524,7 +537,10 @@ impl Character {
             PROJECT_V17_BYTES if &bytes[..8] == MAGIC_ARM_GIRTH => {
                 (V14_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_FOREARM_TWIST => {
+            PROJECT_V18_BYTES if &bytes[..8] == MAGIC_FOREARM_TWIST => {
+                (V18_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_HIP_ABDUCTION => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
@@ -678,6 +694,7 @@ impl Editor {
             (Joint::LeftFingerCurl, Joint::RightFingerCurl),
             (Joint::LeftThumbCurl, Joint::RightThumbCurl),
             (Joint::LeftForearmTwist, Joint::RightForearmTwist),
+            (Joint::LeftHipAbduction, Joint::RightHipAbduction),
         ] {
             pose.swap(left as usize, right as usize);
         }
