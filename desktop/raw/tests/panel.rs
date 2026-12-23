@@ -205,11 +205,11 @@ fn fine_mode_changes_hit_values_and_overlay_without_replacing_character() {
         let coarse = Layout::new(size).unwrap();
         let fine = coarse.with_fine(true);
         assert_eq!(
-            coarse.command(coarse.point(80., 59.)),
+            coarse.command(coarse.point(40., 59.)),
             Some(Command::ToggleFine)
         );
         assert_eq!(
-            fine.command(fine.point(80., 59.)),
+            fine.command(fine.point(40., 59.)),
             Some(Command::ToggleFine)
         );
         for (i, m) in Morph::ALL.into_iter().enumerate() {
@@ -263,4 +263,84 @@ fn panel_represents_fractional_degree_pose_values() {
         before, v,
         "the displayed angle must distinguish -0.1 from -0.2 degrees"
     );
+}
+
+#[test]
+fn shape_groups_filter_hit_testing_and_keep_navigation_inside_group() {
+    use formwright_desktop::panel::ShapeGroup;
+    let body = [
+        Morph::Height,
+        Morph::ShoulderWidth,
+        Morph::WaistWidth,
+        Morph::HipWidth,
+        Morph::BodyMass,
+        Morph::LegLength,
+    ];
+    let groups = [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face];
+    assert_eq!(
+        groups.map(ShapeGroup::next),
+        [ShapeGroup::Body, ShapeGroup::Face, ShapeGroup::All]
+    );
+    for group in groups {
+        let visible: Vec<_> = Morph::ALL
+            .into_iter()
+            .filter(|m| group.includes(*m))
+            .collect();
+        assert_eq!(
+            visible.len(),
+            match group {
+                ShapeGroup::All => 18,
+                ShapeGroup::Body => 6,
+                ShapeGroup::Face => 12,
+            }
+        );
+        if group == ShapeGroup::Body {
+            assert_eq!(visible, body);
+        }
+        for m in Morph::ALL {
+            let next = group.next_morph(m);
+            let expected = visible
+                .iter()
+                .position(|&v| v == m)
+                .map_or(visible[0], |i| visible[(i + 1) % visible.len()]);
+            assert_eq!(next, expected);
+        }
+        for size in [[1280, 900], [700, 600], [300, 250]] {
+            let layout = Layout::new(size).unwrap().with_shape_group(group);
+            assert_eq!(
+                layout.command(layout.point(112., 59.)),
+                Some(Command::ToggleShapeGroup)
+            );
+            for (i, &m) in visible.iter().enumerate() {
+                let y = 67. + i as f32 * 16. + 10.;
+                assert_eq!(
+                    layout.command(layout.point(70., y)),
+                    Some(Command::Select(m))
+                );
+                assert_eq!(
+                    layout.command(layout.point(206., y)),
+                    Some(Command::Adjust(m, 100))
+                );
+            }
+            if group != ShapeGroup::All {
+                assert_eq!(
+                    layout.command(layout.point(70., 67. + visible.len() as f32 * 16. + 10.)),
+                    None
+                );
+            }
+            let mut v = Vec::new();
+            build(layout, &Session::new(), visible[0], "READY", &mut v);
+            assert!(v.len() < 160_000 && !v.is_empty());
+        }
+    }
+}
+
+#[test]
+fn shape_rows_fit_more_controls_without_touching_appearance() {
+    use formwright_desktop::panel::shape_row_pitch;
+    assert_eq!(shape_row_pitch(18), 16.);
+    for count in [19, 20, 24] {
+        let pitch = shape_row_pitch(count);
+        assert!(pitch >= 12. && 67. + pitch * count as f32 <= 358.);
+    }
 }

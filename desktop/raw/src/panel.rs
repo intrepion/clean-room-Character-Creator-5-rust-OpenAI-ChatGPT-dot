@@ -9,12 +9,65 @@ const TEXT: [f32; 3] = [0.78, 0.86, 0.91];
 const ACCENT: [f32; 3] = [0.18, 0.62, 0.58];
 const TILE: [f32; 3] = [0.045, 0.065, 0.09];
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ShapeGroup {
+    #[default]
+    All,
+    Body,
+    Face,
+}
+impl ShapeGroup {
+    pub fn next(self) -> Self {
+        match self {
+            Self::All => Self::Body,
+            Self::Body => Self::Face,
+            Self::Face => Self::All,
+        }
+    }
+    pub fn includes(self, morph: Morph) -> bool {
+        let body = matches!(
+            morph,
+            Morph::Height
+                | Morph::ShoulderWidth
+                | Morph::WaistWidth
+                | Morph::HipWidth
+                | Morph::BodyMass
+                | Morph::LegLength
+        );
+        match self {
+            Self::All => true,
+            Self::Body => body,
+            Self::Face => !body,
+        }
+    }
+    fn visible(self) -> impl Iterator<Item = Morph> {
+        Morph::ALL.into_iter().filter(move |m| self.includes(*m))
+    }
+    pub fn first(self) -> Morph {
+        self.visible().next().expect("nonempty shape group")
+    }
+    pub fn next_morph(self, current: Morph) -> Morph {
+        if !self.includes(current) {
+            return self.first();
+        }
+        self.visible()
+            .skip_while(|&m| m != current)
+            .nth(1)
+            .unwrap_or_else(|| self.first())
+    }
+}
+/// Keep the original 16-unit rows while possible; 19–24 shapes still
+/// fit without running into the appearance controls below the list.
+pub fn shape_row_pitch(count: usize) -> f32 {
+    (290. / count.max(1) as f32).min(16.)
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Select(Morph),
     Adjust(Morph, i16),
     ResetSelected,
     ToggleFine,
+    ToggleShapeGroup,
     TogglePosePage,
     MirrorPose,
     ResetPose,
@@ -40,6 +93,7 @@ pub struct Layout {
     origin: [f32; 2],
     pose_page: usize,
     fine: bool,
+    shape_group: ShapeGroup,
 }
 
 #[derive(Clone, Copy)]
@@ -57,12 +111,13 @@ impl Rect {
         p[0] >= self.x && p[0] < self.x + self.w && p[1] >= self.y && p[1] < self.y + self.h
     }
 }
-fn controls(pose_page: usize, fine: bool, f: impl FnMut(Rect, Command)) {
+fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut(Rect, Command)) {
     let mut f = f;
     let shape_step = if fine { 1 } else { 100 };
     let pose_step = if fine { 1 } else { 150 };
     f(Rect::new(142., 10., 36., 22.), Command::FrameFace(false));
-    f(Rect::new(8., 52., 137., 13.), Command::ToggleFine);
+    f(Rect::new(8., 52., 68., 13.), Command::ToggleFine);
+    f(Rect::new(79., 52., 66., 13.), Command::ToggleShapeGroup);
     f(Rect::new(150., 52., 66., 13.), Command::ResetSelected);
     f(Rect::new(182., 10., 34., 22.), Command::FrameFace(true));
     f(Rect::new(8., 742., 102., 16.), Command::MarkReference);
@@ -73,14 +128,18 @@ fn controls(pose_page: usize, fine: bool, f: impl FnMut(Rect, Command)) {
             Command::Preset(preset),
         );
     }
-    for (i, m) in Morph::ALL.into_iter().enumerate() {
-        let y = 67. + i as f32 * 16.;
-        f(Rect::new(8., y, 145., 16.), Command::Select(m));
+    let pitch = shape_row_pitch(shape_group.visible().count());
+    for (i, m) in shape_group.visible().enumerate() {
+        let y = 67. + i as f32 * pitch;
+        f(Rect::new(8., y, 145., pitch), Command::Select(m));
         f(
-            Rect::new(155., y, 31., 16.),
+            Rect::new(155., y, 31., pitch),
             Command::Adjust(m, -shape_step),
         );
-        f(Rect::new(188., y, 28., 16.), Command::Adjust(m, shape_step));
+        f(
+            Rect::new(188., y, 28., pitch),
+            Command::Adjust(m, shape_step),
+        );
     }
     f(
         Rect::new(8., 498., 102., 30.),
@@ -141,7 +200,12 @@ impl Layout {
             origin: [size[0] as f32 - W * scale, 0.],
             pose_page: 0,
             fine: false,
+            shape_group: ShapeGroup::All,
         })
+    }
+    pub fn with_shape_group(mut self, group: ShapeGroup) -> Self {
+        self.shape_group = group;
+        self
     }
     pub fn with_pose_page(mut self, page: usize) -> Self {
         self.pose_page = if page < 4 { page } else { 0 };
@@ -180,7 +244,7 @@ impl Layout {
         }
         let p = self.local(point);
         let mut hit = None;
-        controls(self.pose_page, self.fine, |rect, cmd| {
+        controls(self.pose_page, self.fine, self.shape_group, |rect, cmd| {
             if rect.contains(p) {
                 hit = Some(cmd);
             }
@@ -325,179 +389,193 @@ pub fn build(
     c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
     c.rect(Rect::new(0., 0., 3., H), ACCENT);
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
-    controls(layout.pose_page, layout.fine, |r, cmd| {
-        let active = matches!(cmd,Command::Select(m) if m==selected)
-            || matches!(cmd,Command::FrameFace(face) if face==session.face_view())
-            || (cmd == Command::ToggleFine && layout.fine);
-        c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
-        let color = if active { ACCENT } else { TEXT };
-        match cmd {
-            Command::Select(m) => {
-                c.text(r.x + 4., r.y + 5., morph_label(m), 1., color, 16);
-                c.text(
-                    r.x + 108.,
-                    r.y + 5.,
-                    &format!("{:+}", session.character().morph(m)),
-                    1.,
+    controls(
+        layout.pose_page,
+        layout.fine,
+        layout.shape_group,
+        |r, cmd| {
+            let active = matches!(cmd,Command::Select(m) if m==selected)
+                || matches!(cmd,Command::FrameFace(face) if face==session.face_view())
+                || (cmd == Command::ToggleFine && layout.fine)
+                || (cmd == Command::ToggleShapeGroup && layout.shape_group != ShapeGroup::All);
+            c.rect(r, if active { [0.075, 0.18, 0.20] } else { TILE });
+            let color = if active { ACCENT } else { TEXT };
+            match cmd {
+                Command::Select(m) => {
+                    c.text(r.x + 4., r.y + 5., morph_label(m), 1., color, 16);
+                    c.text(
+                        r.x + 108.,
+                        r.y + 5.,
+                        &format!("{:+}", session.character().morph(m)),
+                        1.,
+                        TEXT,
+                        6,
+                    );
+                }
+                Command::Adjust(_, n) | Command::AdjustJoint(_, n) => c.text(
+                    r.x + 10.,
+                    r.y + 4.,
+                    if n < 0 { "-" } else { "+" },
+                    1.5,
                     TEXT,
-                    6,
-                );
-            }
-            Command::Adjust(_, n) | Command::AdjustJoint(_, n) => c.text(
-                r.x + 10.,
-                r.y + 4.,
-                if n < 0 { "-" } else { "+" },
-                1.5,
-                TEXT,
-                1,
-            ),
-            Command::ToggleFine => c.text(
-                r.x + 4.,
-                r.y + 3.,
-                if layout.fine {
-                    "FINE / F"
-                } else {
-                    "COARSE / F"
-                },
-                1.,
-                color,
-                18,
-            ),
-            Command::ResetSelected => c.text(r.x + 4., r.y + 3., "RESET FIELD", 1., TEXT, 12),
-            Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
-            Command::ResetPose => c.text(r.x + 3., r.y + 4., "RESET", 1., TEXT, 7),
-            Command::TogglePosePage => c.text(
-                r.x + 5.,
-                r.y + 4.,
-                match layout.pose_page {
-                    0 => "UPPER POSE / P",
-                    1 => "LOWER POSE / P",
-                    2 => "DISTAL POSE / P",
-                    _ => "HAND POSE / P",
-                },
-                1.,
-                ACCENT,
-                28,
-            ),
-            Command::ResetJoint(j) => {
-                let name = match j {
-                    Joint::HeadYaw => "HEAD YAW",
-                    Joint::LeftArmRaise => "L ARM",
-                    Joint::RightArmRaise => "R ARM",
-                    Joint::LeftElbowBend => "L ELBOW",
-                    Joint::RightElbowBend => "R ELBOW",
-                    Joint::SpineYaw => "SPINE YAW",
-                    Joint::LeftHipFlex => "L HIP",
-                    Joint::RightHipFlex => "R HIP",
-                    Joint::LeftKneeBend => "L KNEE",
-                    Joint::RightKneeBend => "R KNEE",
-                    Joint::LeftWristFlex => "L WRIST",
-                    Joint::RightWristFlex => "R WRIST",
-                    Joint::LeftAnkleFlex => "L ANKLE",
-                    Joint::RightAnkleFlex => "R ANKLE",
-                    Joint::SpineBend => "SPINE BEND",
-                    Joint::LeftFingerCurl => "L FINGERS",
-                    Joint::RightFingerCurl => "R FINGERS",
-                    Joint::LeftThumbCurl => "L THUMB",
-                    Joint::RightThumbCurl => "R THUMB",
-                };
-                c.text(r.x + 4., r.y + 7., name, 1., color, 16);
-                c.text(
-                    r.x + 108.,
-                    r.y + 7.,
-                    &format!("{:+.1}", f32::from(session.character().joint(j)) / 10.),
+                    1,
+                ),
+                Command::ToggleFine => c.text(
+                    r.x + 4.,
+                    r.y + 3.,
+                    if layout.fine { "FINE/F" } else { "COARSE/F" },
                     1.,
-                    TEXT,
-                    6,
-                );
-            }
-            Command::Cycle(Appearance::HairColor) => {
-                let color = session.character().appearance(Appearance::HairColor) as usize;
-                c.text(r.x + 3., r.y + 5., "COLOR", 1., TEXT, 6);
-                c.text(
-                    r.x + 3.,
-                    r.y + 17.,
-                    ["AUTO", "DARK", "BROWN", "AUBURN", "BLOND", "SILVER"][color],
+                    color,
+                    18,
+                ),
+                Command::ToggleShapeGroup => c.text(
+                    r.x + 4.,
+                    r.y + 3.,
+                    match layout.shape_group {
+                        ShapeGroup::All => "ALL/G",
+                        ShapeGroup::Body => "BODY/G",
+                        ShapeGroup::Face => "FACE/G",
+                    },
                     1.,
-                    TEXT,
-                    6,
-                );
-            }
-            Command::Cycle(kind) => {
-                let label = if kind == Appearance::Skin {
-                    "SKIN"
-                } else if kind == Appearance::Eyes {
-                    "EYES"
-                } else if kind == Appearance::Outfit {
-                    "OUTFIT"
-                } else {
-                    "HAIR"
-                };
-                let value = session.character().appearance(kind) + 1;
-                if kind == Appearance::Hair {
-                    c.text(r.x + 3., r.y + 5., label, 1., TEXT, 6);
+                    color,
+                    10,
+                ),
+                Command::ResetSelected => c.text(r.x + 4., r.y + 3., "RESET FIELD", 1., TEXT, 12),
+                Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
+                Command::ResetPose => c.text(r.x + 3., r.y + 4., "RESET", 1., TEXT, 7),
+                Command::TogglePosePage => c.text(
+                    r.x + 5.,
+                    r.y + 4.,
+                    match layout.pose_page {
+                        0 => "UPPER POSE / P",
+                        1 => "LOWER POSE / P",
+                        2 => "DISTAL POSE / P",
+                        _ => "HAND POSE / P",
+                    },
+                    1.,
+                    ACCENT,
+                    28,
+                ),
+                Command::ResetJoint(j) => {
+                    let name = match j {
+                        Joint::HeadYaw => "HEAD YAW",
+                        Joint::LeftArmRaise => "L ARM",
+                        Joint::RightArmRaise => "R ARM",
+                        Joint::LeftElbowBend => "L ELBOW",
+                        Joint::RightElbowBend => "R ELBOW",
+                        Joint::SpineYaw => "SPINE YAW",
+                        Joint::LeftHipFlex => "L HIP",
+                        Joint::RightHipFlex => "R HIP",
+                        Joint::LeftKneeBend => "L KNEE",
+                        Joint::RightKneeBend => "R KNEE",
+                        Joint::LeftWristFlex => "L WRIST",
+                        Joint::RightWristFlex => "R WRIST",
+                        Joint::LeftAnkleFlex => "L ANKLE",
+                        Joint::RightAnkleFlex => "R ANKLE",
+                        Joint::SpineBend => "SPINE BEND",
+                        Joint::LeftFingerCurl => "L FINGERS",
+                        Joint::RightFingerCurl => "R FINGERS",
+                        Joint::LeftThumbCurl => "L THUMB",
+                        Joint::RightThumbCurl => "R THUMB",
+                    };
+                    c.text(r.x + 4., r.y + 7., name, 1., color, 16);
+                    c.text(
+                        r.x + 108.,
+                        r.y + 7.,
+                        &format!("{:+.1}", f32::from(session.character().joint(j)) / 10.),
+                        1.,
+                        TEXT,
+                        6,
+                    );
+                }
+                Command::Cycle(Appearance::HairColor) => {
+                    let color = session.character().appearance(Appearance::HairColor) as usize;
+                    c.text(r.x + 3., r.y + 5., "COLOR", 1., TEXT, 6);
                     c.text(
                         r.x + 3.,
                         r.y + 17.,
-                        &format!("{value} / {}", kind.count()),
+                        ["AUTO", "DARK", "BROWN", "AUBURN", "BLOND", "SILVER"][color],
                         1.,
                         TEXT,
-                        8,
-                    );
-                } else {
-                    c.text(
-                        r.x + 6.,
-                        r.y + 11.,
-                        &format!("{label} {value} / {}", kind.count()),
-                        1.,
-                        TEXT,
-                        15,
+                        6,
                     );
                 }
+                Command::Cycle(kind) => {
+                    let label = if kind == Appearance::Skin {
+                        "SKIN"
+                    } else if kind == Appearance::Eyes {
+                        "EYES"
+                    } else if kind == Appearance::Outfit {
+                        "OUTFIT"
+                    } else {
+                        "HAIR"
+                    };
+                    let value = session.character().appearance(kind) + 1;
+                    if kind == Appearance::Hair {
+                        c.text(r.x + 3., r.y + 5., label, 1., TEXT, 6);
+                        c.text(
+                            r.x + 3.,
+                            r.y + 17.,
+                            &format!("{value} / {}", kind.count()),
+                            1.,
+                            TEXT,
+                            8,
+                        );
+                    } else {
+                        c.text(
+                            r.x + 6.,
+                            r.y + 11.,
+                            &format!("{label} {value} / {}", kind.count()),
+                            1.,
+                            TEXT,
+                            15,
+                        );
+                    }
+                }
+                Command::Preset(preset) => c.text(
+                    r.x + 3.,
+                    r.y + 4.,
+                    match preset {
+                        ProportionPreset::Balanced => "BASE",
+                        ProportionPreset::Longline => "TALL",
+                        ProportionPreset::Broad => "BROAD",
+                        ProportionPreset::Compact => "COMPACT",
+                    },
+                    1.,
+                    TEXT,
+                    7,
+                ),
+                Command::MarkReference => c.text(r.x + 3., r.y + 4., "SET REF / F8", 1., TEXT, 15),
+                Command::ToggleComparison => c.text(
+                    r.x + 3.,
+                    r.y + 4.,
+                    if session.is_comparing() {
+                        "CURRENT / F9"
+                    } else {
+                        "COMPARE / F9"
+                    },
+                    1.,
+                    TEXT,
+                    15,
+                ),
+                Command::Undo => c.button_text(r, "UNDO / Z"),
+                Command::Redo => c.button_text(r, "REDO / Y"),
+                Command::Save => c.button_text(r, "SAVE / F5"),
+                Command::Export => c.button_text(r, "GLB / F6"),
+                Command::ExportRigged => c.button_text(r, "RIGGED GLB / F7"),
+                Command::FrameFace(face) => c.text(
+                    r.x + 4.,
+                    r.y + 7.,
+                    if face { "FACE" } else { "BODY" },
+                    1.,
+                    color,
+                    5,
+                ),
+                Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
+                Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
             }
-            Command::Preset(preset) => c.text(
-                r.x + 3.,
-                r.y + 4.,
-                match preset {
-                    ProportionPreset::Balanced => "BASE",
-                    ProportionPreset::Longline => "TALL",
-                    ProportionPreset::Broad => "BROAD",
-                    ProportionPreset::Compact => "COMPACT",
-                },
-                1.,
-                TEXT,
-                7,
-            ),
-            Command::MarkReference => c.text(r.x + 3., r.y + 4., "SET REF / F8", 1., TEXT, 15),
-            Command::ToggleComparison => c.text(
-                r.x + 3.,
-                r.y + 4.,
-                if session.is_comparing() {
-                    "CURRENT / F9"
-                } else {
-                    "COMPARE / F9"
-                },
-                1.,
-                TEXT,
-                15,
-            ),
-            Command::Undo => c.button_text(r, "UNDO / Z"),
-            Command::Redo => c.button_text(r, "REDO / Y"),
-            Command::Save => c.button_text(r, "SAVE / F5"),
-            Command::Export => c.button_text(r, "GLB / F6"),
-            Command::ExportRigged => c.button_text(r, "RIGGED GLB / F7"),
-            Command::FrameFace(face) => c.text(
-                r.x + 4.,
-                r.y + 7.,
-                if face { "FACE" } else { "BODY" },
-                1.,
-                color,
-                5,
-            ),
-            Command::Zoom(n) if n < 0 => c.button_text(r, "ZOOM IN / PGUP"),
-            Command::Zoom(_) => c.button_text(r, "ZOOM OUT / PGDN"),
-        }
-    });
+        },
+    );
     c.text(
         12.,
         712.,

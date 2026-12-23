@@ -135,7 +135,7 @@ fi
 window | tee "$d/edited-title.txt" | grep 'Height: 100'
 grim "$d/edited.png"
 # Fine mode changes one stored unit and the toggle itself does not edit.
-if [[ "$panel_mode" == panel ]]; then click 80 59; click 206 77; else key f; key equal; fi
+if [[ "$panel_mode" == panel ]]; then click 40 59; click 206 77; else key f; key equal; fi
 window | grep 'Height: 101'
 if [[ "$panel_mode" == panel ]]; then click 206 560; else key 5; fi
 grim "$d/fine.png"
@@ -151,7 +151,7 @@ cp "$d/test.formwright" "$d/fine.formwright"
 key z
 key z
 window | grep 'Height: 100'
-if [[ "$panel_mode" == panel ]]; then click 80 59; else key f; fi
+if [[ "$panel_mode" == panel ]]; then click 40 59; else key f; fi
 
 if [[ "$panel_mode" != panel ]]; then
     key Home
@@ -329,6 +329,23 @@ key z
 key F5
 cmp "$d/pose-original.formwright" "$d/test.formwright"
 grim "$d/pose-undo.png"
+# Filtered groups keep the same model, and Tab moves within visible rows.
+if [[ "$panel_mode" == panel ]]; then click 112 59; click 70 157; else key g; key Tab; key Tab; key Tab; key Tab; key Tab; fi
+window | grep 'LegLength: 0'
+grim "$d/shape-body.png"
+key Tab
+window | grep 'Height: 100'
+if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
+window | grep 'HeadWidth: 0'
+grim "$d/shape-face.png"
+# A hidden previous selection is replaced by the first visible field.
+if [[ "$panel_mode" == panel ]]; then click 206 77; else key equal; fi
+window | grep 'HeadWidth: 100'
+key z
+window | grep 'HeadWidth: 0'
+if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
 close
 python3 - "$d" <<'PY'
 import sys
@@ -361,6 +378,10 @@ assert ref['ref-current']!=ref['ref-edited']
 pose={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('pose-mirror','pose-reset','pose-undo')}
 assert pose['pose-undo']==ref['ref-undo']
 assert pose['pose-mirror']!=pose['pose-undo']!=pose['pose-reset']
+groups={name:Image.open(d/(name+'.png')).convert('RGB') for name in ('pose-undo','shape-body','shape-face')}
+assert groups['pose-undo'].crop((0,0,900,h)).tobytes()==groups['shape-body'].crop((0,0,900,h)).tobytes()==groups['shape-face'].crop((0,0,900,h)).tobytes()
+assert groups['pose-undo'].tobytes()!=groups['shape-body'].tobytes()!=groups['shape-face'].tobytes()
+
 
 for a,b in (('front','orbit'),('orbit','zoom'),('orbit','edited'),('edited','outfit'),('outfit','tank'),('outfit','hair'),('hair','posed'),('posed','lower-pose'),('lower-pose','distal-pose'),('smaller','larger')):
     diff=ImageChops.difference(frames[a], frames[b])

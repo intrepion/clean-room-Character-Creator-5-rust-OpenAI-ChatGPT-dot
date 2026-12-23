@@ -22,6 +22,7 @@ struct PanelView<'a> {
     selected: Morph,
     pose_page: usize,
     fine: bool,
+    shape_group: panel::ShapeGroup,
     status: &'a str,
 }
 #[derive(PartialEq, Eq)]
@@ -33,6 +34,7 @@ struct PanelKey {
     selected: Morph,
     pose_page: usize,
     fine: bool,
+    shape_group: panel::ShapeGroup,
     dirty: bool,
     status: String,
 }
@@ -119,6 +121,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 && k.selected == view.selected
                 && k.pose_page == view.pose_page
                 && k.fine == view.fine
+                && k.shape_group == view.shape_group
                 && k.dirty == dirty
                 && k.comparing == view.session.is_comparing()
                 && k.face_view == view.session.face_view()
@@ -127,7 +130,8 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
             let layout = Layout::new(view.size)
                 .ok_or("Invalid panel size")?
                 .with_pose_page(view.pose_page)
-                .with_fine(view.fine);
+                .with_fine(view.fine)
+                .with_shape_group(view.shape_group);
             panel::build(
                 layout,
                 view.session,
@@ -150,6 +154,7 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) color: vec3<f32> }
                 selected: view.selected,
                 pose_page: view.pose_page,
                 fine: view.fine,
+                shape_group: view.shape_group,
                 dirty,
                 comparing: view.session.is_comparing(),
                 face_view: view.session.face_view(),
@@ -246,15 +251,7 @@ impl Gpu {
             self.surface.configure(&self.device, &self.config);
         }
     }
-    fn draw(
-        &mut self,
-        window: &Arc<Window>,
-        session: &Session,
-        selected: Morph,
-        pose_page: usize,
-        fine: bool,
-        status: &str,
-    ) -> Result<(), String> {
+    fn draw(&mut self, window: &Arc<Window>, view: PanelView<'_>) -> Result<(), String> {
         if !self.drawable {
             return Ok(());
         }
@@ -290,26 +287,14 @@ impl Gpu {
                 encoder: &mut encoder,
                 target: &target,
                 size: [self.config.width, self.config.height],
-                camera: session.camera(),
+                camera: view.session.camera(),
             },
             &self.mesh,
             panel.viewport_width(),
         ) {
             return Err("Invalid viewport dimensions".into());
         }
-        self.panel.draw(
-            &self.queue,
-            &mut encoder,
-            &target,
-            PanelView {
-                size: [self.config.width, self.config.height],
-                session,
-                selected,
-                pose_page,
-                fine,
-                status,
-            },
-        )?;
+        self.panel.draw(&self.queue, &mut encoder, &target, view)?;
         self.queue.submit([encoder.finish()]);
         window.pre_present_notify();
         self.queue.present(texture);
@@ -328,6 +313,7 @@ struct App {
     selected: usize,
     pose_page: usize,
     fine: bool,
+    shape_group: panel::ShapeGroup,
     dragging: bool,
     cursor: Option<PhysicalPosition<f64>>,
     status: String,
@@ -338,7 +324,7 @@ impl App {
     fn title(&self) {
         if let Some(w) = &self.window {
             let m = Morph::ALL[self.selected];
-            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
+            w.set_title(&format!("Formwright • {}{:?}: {} • Tab select | G group | F precision | +/- shape | 1/2/3/4 skin/eyes/outfit/hair | drag/scroll orbit | Z/Y undo/redo | F5 save | F6 GLB • {}",
                 if self.session.is_comparing() && self.session.dirty() { "REFERENCE VIEW * " } else if self.session.is_comparing() { "REFERENCE VIEW " } else if self.session.dirty() { "* " } else { "" }, m, self.session.character().morph(m), self.status));
             w.request_redraw();
         }
@@ -379,6 +365,16 @@ impl App {
             event_loop.exit();
         }
     }
+    fn cycle_shape_group(&mut self) {
+        self.shape_group = self.shape_group.next();
+        if !self.shape_group.includes(Morph::ALL[self.selected]) {
+            self.selected = Morph::ALL
+                .iter()
+                .position(|&m| m == self.shape_group.first())
+                .expect("known shape");
+        }
+        self.title();
+    }
     fn panel_command(&mut self, command: PanelCommand, ev: &ActiveEventLoop) {
         match command {
             PanelCommand::Select(m) => {
@@ -399,6 +395,7 @@ impl App {
             PanelCommand::ResetSelected => {
                 self.action(Action::ResetMorph(Morph::ALL[self.selected]))
             }
+            PanelCommand::ToggleShapeGroup => self.cycle_shape_group(),
             PanelCommand::ToggleFine => {
                 self.fine = !self.fine;
                 self.title();
@@ -468,6 +465,10 @@ impl App {
                     },
                 )
             }
+            Key::Character(c) if c.eq_ignore_ascii_case("g") => {
+                self.cycle_shape_group();
+                return;
+            }
             Key::Character(c) if c.eq_ignore_ascii_case("f") => {
                 self.fine = !self.fine;
                 self.title();
@@ -485,7 +486,11 @@ impl App {
             Key::Character(c) if c.eq_ignore_ascii_case("z") => Action::Undo,
             Key::Character(c) if c.eq_ignore_ascii_case("y") => Action::Redo,
             Key::Named(NamedKey::Tab) => {
-                self.selected = (self.selected + 1) % Morph::ALL.len();
+                let next = self.shape_group.next_morph(Morph::ALL[self.selected]);
+                self.selected = Morph::ALL
+                    .iter()
+                    .position(|&m| m == next)
+                    .expect("known shape");
                 self.title();
                 return;
             }
@@ -594,6 +599,7 @@ impl ApplicationHandler for App {
                         if let Some(command) = layout
                             .with_pose_page(self.pose_page)
                             .with_fine(self.fine)
+                            .with_shape_group(self.shape_group)
                             .command(point)
                         {
                             self.panel_command(command, ev);
@@ -630,11 +636,15 @@ impl ApplicationHandler for App {
                 if let Some(gpu) = &mut self.gpu
                     && let Err(error) = gpu.draw(
                         &window,
-                        &self.session,
-                        Morph::ALL[self.selected],
-                        self.pose_page,
-                        self.fine,
-                        &self.status,
+                        PanelView {
+                            size: [gpu.config.width, gpu.config.height],
+                            session: &self.session,
+                            selected: Morph::ALL[self.selected],
+                            pose_page: self.pose_page,
+                            fine: self.fine,
+                            shape_group: self.shape_group,
+                            status: &self.status,
+                        },
                     )
                     && self.status != error
                 {
@@ -676,6 +686,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         selected: 0,
         pose_page: 0,
         fine: false,
+        shape_group: panel::ShapeGroup::All,
         dragging: false,
         cursor: None,
         status: String::new(),
