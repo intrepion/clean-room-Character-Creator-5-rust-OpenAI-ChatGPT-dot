@@ -891,3 +891,105 @@ fn fingernail_pigment_is_local_to_ten_distal_dorsal_surfaces() {
         editor.reset_pose();
     }
 }
+
+#[test]
+fn ten_original_nail_plates_are_closed_and_rigidly_attached_to_distal_digits() {
+    use formwright_engine::Joint;
+    let mut e = Editor::default();
+    for extreme in [false, true] {
+        if extreme {
+            for (m, v) in [
+                (Morph::BodyMass, 1000),
+                (Morph::ShoulderWidth, -1000),
+                (Morph::LegLength, 1000),
+            ] {
+                e.apply(Command::SetMorph(m, v)).unwrap();
+            }
+        }
+        let scene = character_scene(e.character()).unwrap();
+        let skin = &part(&scene.parts, "Skin palette").mesh;
+        let nails = &part(&scene.parts, "Natural fingernail plates").mesh;
+        assert_eq!(nails.positions.len(), 120);
+        assert_eq!(nails.indices.len(), 600);
+        let mut anchors = Vec::new();
+        for (digit, vertices) in nails.positions.as_chunks::<12>().0.iter().enumerate() {
+            let mut edges = std::collections::BTreeMap::new();
+            let mut volume = 0.;
+            for &[a, b, c] in nails.indices[digit * 60..(digit + 1) * 60]
+                .as_chunks::<3>()
+                .0
+            {
+                assert!(
+                    [a, b, c]
+                        .iter()
+                        .all(|&i| (digit * 12..(digit + 1) * 12).contains(&(i as usize)))
+                );
+                for (a, b) in [(a, b), (b, c), (c, a)] {
+                    let count = edges.entry((a.min(b), a.max(b))).or_insert((0, 0));
+                    count.0 += 1;
+                    count.1 += if a < b { 1 } else { -1 };
+                }
+                let [a, b, c] = [a, b, c].map(|i| nails.positions[i as usize]);
+                let [a, b, c] =
+                    [a, b, c].map(|p| std::array::from_fn::<_, 3, _>(|j| p[j] - vertices[0][j]));
+                let cross = [
+                    b[1] * c[2] - b[2] * c[1],
+                    b[2] * c[0] - b[0] * c[2],
+                    b[0] * c[1] - b[1] * c[0],
+                ];
+                volume += a.iter().zip(cross).map(|(x, y)| x * y).sum::<f32>() / 6.;
+            }
+            assert!(
+                volume > 1e-10,
+                "digit {digit} closed positive volume {volume}"
+            );
+            assert!(edges.values().all(|v| *v == (2, 0)));
+            for (i, p) in vertices[..6].iter().enumerate() {
+                let n = nails.normals[digit * 12 + i];
+                assert!(n[2] < 0. && (n.iter().map(|x| x * x).sum::<f32>() - 1.).abs() < 1e-4);
+                let source = skin
+                    .positions
+                    .iter()
+                    .position(|q| {
+                        (p[0] - q[0]).abs() < 1e-7
+                            && (p[1] - q[1]).abs() < 1e-7
+                            && (q[2] - p[2] - 0.00055).abs() < 1e-7
+                    })
+                    .expect("dorsal skin anchor");
+                assert!((vertices[i + 6][2] - skin.positions[source][2] - 0.00012).abs() < 1e-7);
+                anchors.push((digit * 12 + i, source));
+            }
+        }
+        for j in [
+            Joint::LeftFingerCurl,
+            Joint::RightFingerCurl,
+            Joint::LeftThumbCurl,
+            Joint::RightThumbCurl,
+        ] {
+            e.apply(Command::SetJoint(j, 400)).unwrap();
+        }
+        let posed = character_scene(e.character()).unwrap();
+        let np = &part(&posed.parts, "Natural fingernail plates")
+            .mesh
+            .positions;
+        let sp = &part(&posed.parts, "Skin palette").mesh.positions;
+        for (i, j) in anchors {
+            let distance = |a: [f32; 3], b: [f32; 3]| {
+                a.iter()
+                    .zip(b)
+                    .map(|(x, y)| (x - y).powi(2))
+                    .sum::<f32>()
+                    .sqrt()
+            };
+            assert!(
+                distance(np[i], nails.positions[i]) > 0.003,
+                "plate did not curl"
+            );
+            assert!(
+                (distance(np[i], sp[j]) - 0.00055).abs() < 1e-6,
+                "nail detached under curl"
+            );
+        }
+        e.reset_pose();
+    }
+}

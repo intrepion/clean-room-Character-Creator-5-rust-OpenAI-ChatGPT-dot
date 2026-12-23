@@ -162,6 +162,17 @@ impl Rig {
                 let joints = std::array::from_fn(|k| if values[k] == 0. { 0 } else { ids[k] });
                 digits.insert(p.map(f32::to_bits), Weights { joints, values });
             }
+            // Attached plates are wholly on the distal phalanx. They
+            // must not alter the original digit bounds or body weights.
+            for p in &d.attachments {
+                digits.insert(
+                    p.map(f32::to_bits),
+                    Weights {
+                        joints: [(id + 1) as u16, 0, 0, 0],
+                        values: [1., 0., 0., 0.],
+                    },
+                );
+            }
         }
         Self {
             pivots,
