@@ -1,0 +1,2 @@
+fixture=neutral rigged_bytes=2064192 expression_bytes=2106564
+fixture=half-closed rigged_bytes=2064192 expression_bytes=2129440

@@ -1,0 +1,5 @@
+fixture,operation,samples,median_ns,p95_ns
+neutral,rigged_glb,120,5294566,5347691
+neutral,expression_glb,120,6071439,6156481
+half-closed,rigged_glb,120,5083068,5130692
+half-closed,expression_glb,120,6063064,6110897

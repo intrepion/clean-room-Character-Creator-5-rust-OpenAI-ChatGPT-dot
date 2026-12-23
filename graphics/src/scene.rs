@@ -1079,7 +1079,32 @@ fn append_nail_faces(mesh: &mut Mesh, offset: u32, rows: u32) {
     }
 }
 type BindGeometry = (Scene, Vec<crate::body::DigitGuide>, [[f32; 3]; 2]);
+struct LidTarget {
+    lids: Mesh,
+    lashes: Mesh,
+}
+impl LidTarget {
+    fn empty() -> Self {
+        Self {
+            lids: empty(),
+            lashes: empty(),
+        }
+    }
+    fn mesh<'a>(&'a self, name: &str, base: &'a Mesh) -> &'a Mesh {
+        match name {
+            "Eyelid skin" => &self.lids,
+            "Upper lashes" => &self.lashes,
+            _ => base,
+        }
+    }
+}
 fn bind_scene(character: &Character) -> Option<BindGeometry> {
+    bind_scene_with_lids(character, None)
+}
+fn bind_scene_with_lids(
+    character: &Character,
+    mut targets: Option<&mut [LidTarget; 3]>,
+) -> Option<BindGeometry> {
     let (skin, mut guides, toes) = crate::body::standing_body_and_digits(character);
     let color = skin_color(character);
     let mut sclera = part("Sclera", [0.91, 0.86, 0.80], 0.25);
@@ -1126,6 +1151,13 @@ fn bind_scene(character: &Character) -> Option<BindGeometry> {
         let lid = eyelid(&patch, center, opening, closure)?;
         append(&mut lashes.mesh, upper_lashes(&lid, sign, closure));
         append(&mut lids.mesh, lid);
+        if let Some(targets) = targets.as_deref_mut() {
+            for (target, value) in targets.iter_mut().zip([0., 1., -1.]) {
+                let endpoint = eyelid(&patch, center, opening, value)?;
+                append(&mut target.lashes, upper_lashes(&endpoint, sign, value));
+                append(&mut target.lids, endpoint);
+            }
+        }
     }
     let landmarks = face_landmarks(&skin, character, distance, color)?;
     let oral = if morph(character, Morph::JawOpening) > 0. {
@@ -1218,22 +1250,14 @@ pub fn expression_rigged_character_glb(character: &Character) -> Option<Vec<u8>>
         rest.apply(formwright_engine::Command::SetJoint(joint, 0))
             .expect("valid joint reset");
     }
-    let (scene, guides, centers) = bind_scene(rest.character())?;
-    let mut targets = Vec::new();
-    for value in [0, 1000, -1000] {
-        rest.apply(formwright_engine::Command::SetMorph(
-            Morph::LidClosure,
-            value,
-        ))
-        .expect("valid lid expression");
-        targets.push(bind_scene(rest.character())?.0);
-    }
+    let mut targets = std::array::from_fn(|_| LidTarget::empty());
+    let (scene, guides, centers) = bind_scene_with_lids(rest.character(), Some(&mut targets))?;
     let rig = crate::pose::Rig::new(character, &guides).with_eyes(character, centers);
     encode_expression_rig(&scene, &targets, &rig)
 }
 fn encode_expression_rig(
     scene: &Scene,
-    targets: &[Scene],
+    targets: &[LidTarget],
     rig: &crate::pose::Rig,
 ) -> Option<Vec<u8>> {
     if !targets
@@ -1254,15 +1278,20 @@ fn encode_expression_rig(
         Some(targets),
     ))
 }
-fn expression_topology(base: &Scene, target: &Scene) -> bool {
-    base.parts.len() == target.parts.len()
-        && base.parts.iter().zip(&target.parts).all(|(a, b)| {
-            a.material.name == b.material.name
-                && a.mesh.positions.len() == b.mesh.positions.len()
-                && a.mesh.normals.len() == b.mesh.normals.len()
-                && a.mesh.indices == b.mesh.indices
-                && a.mesh.uvs == b.mesh.uvs
-        })
+fn mesh_topology(a: &Mesh, b: &Mesh) -> bool {
+    a.positions.len() == b.positions.len()
+        && a.normals.len() == b.normals.len()
+        && a.indices == b.indices
+        && a.uvs == b.uvs
+}
+fn expression_topology(base: &Scene, target: &LidTarget) -> bool {
+    let lid = base.parts.iter().find(|p| p.material.name == "Eyelid skin");
+    let lash = base
+        .parts
+        .iter()
+        .find(|p| p.material.name == "Upper lashes");
+    lid.is_some_and(|p| mesh_topology(&p.mesh, &target.lids))
+        && lash.is_some_and(|p| mesh_topology(&p.mesh, &target.lashes))
 }
 // A missing bufferView represents all-zero deltas under glTF 2.0. This
 // preserves the same target count on every primitive without padding the body.
@@ -1329,7 +1358,7 @@ fn encode_parts_inner(
     name: &str,
     parts: Vec<MeshPartRef<'_>>,
     rig: Option<&crate::pose::Rig>,
-    expression_targets: Option<&[Scene]>,
+    expression_targets: Option<&[LidTarget]>,
 ) -> Vec<u8> {
     let mut data = Vec::new();
     let mut views = Vec::new();
@@ -1474,10 +1503,10 @@ fn encode_parts_inner(
             crate::pose::NAMES.len()
         ));
         let expression_metadata = if let Some(targets) = expression_targets {
-            for (i, (base, _, _)) in parts.iter().copied().enumerate() {
+            for (i, (base, material, _)) in parts.iter().copied().enumerate() {
                 let mut attributes = Vec::new();
                 for target in targets {
-                    let endpoint = &target.parts[i].mesh;
+                    let endpoint = target.mesh(material.name, base);
                     let p = expression_accessor(
                         &base.positions,
                         &endpoint.positions,
@@ -1543,35 +1572,44 @@ mod tests {
     fn expression_export_refuses_any_topology_mismatch() {
         use super::*;
         let c = Character::default();
-        let (base, guides, centers) = bind_scene(&c).unwrap();
+        let mut targets = std::array::from_fn(|_| LidTarget::empty());
+        let (base, guides, centers) = bind_scene_with_lids(&c, Some(&mut targets)).unwrap();
         let rig = crate::pose::Rig::new(&c, &guides).with_eyes(&c, centers);
-        assert!(
-            encode_expression_rig(&base, &[base.clone(), base.clone(), base.clone()], &rig)
-                .is_some()
-        );
+        assert!(encode_expression_rig(&base, &targets, &rig).is_some());
         assert!(expression_rigged_character_glb(&c).is_some());
-        for field in 0..6 {
-            let mut target = base.clone();
+        for field in 0..5 {
+            let mut target = LidTarget {
+                lids: targets[0].lids.clone(),
+                lashes: targets[0].lashes.clone(),
+            };
             match field {
                 0 => {
-                    target.parts.pop();
+                    target.lids.positions.pop();
                 }
-                1 => target.parts[0].material.name = "Other",
+                1 => {
+                    target.lids.normals.pop();
+                }
                 2 => {
-                    target.parts[0].mesh.positions.pop();
+                    target.lids.indices.pop();
                 }
-                3 => {
-                    target.parts[0].mesh.normals.pop();
+                3 => target.lids.uvs[0][0] += 0.1,
+                _ => {
+                    target.lashes.positions.pop();
                 }
-                4 => {
-                    target.parts[0].mesh.indices.pop();
-                }
-                _ => target.parts[0].mesh.uvs[0][0] += 0.1,
             }
             assert!(encode_expression_rig(&base, &[target], &rig).is_none());
         }
+        let mut missing_lids = base.clone();
+        missing_lids
+            .parts
+            .retain(|p| p.material.name != "Eyelid skin");
+        assert!(!expression_topology(&missing_lids, &targets[0]));
+        let mut missing_lashes = base.clone();
+        missing_lashes
+            .parts
+            .retain(|p| p.material.name != "Upper lashes");
+        assert!(!expression_topology(&missing_lashes, &targets[0]));
     }
-
     use super::*;
     include!("../tests/private/sampler_equivalence.rs");
     #[test]
