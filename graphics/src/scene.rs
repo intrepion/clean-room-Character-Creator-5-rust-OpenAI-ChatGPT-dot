@@ -490,13 +490,41 @@ fn skin_tints(mesh: &Mesh, c: &Character) -> Vec<[u8; 4]> {
     let height = 1. + 0.10 * morph(c, Morph::Height);
     let leg = 0.08 * morph(c, Morph::LegLength);
     let head = 1. + 0.18 * morph(c, Morph::HeadWidth);
+    let shoulder = 1. + 0.13 * morph(c, Morph::ShoulderWidth);
+    let hip = 1. + 0.16 * morph(c, Morph::HipWidth);
     mesh.positions
         .iter()
         .map(|p| {
             // Invert the above-pelvis length morph for head-local landmarks.
             let y = (p[1] / height - leg * 1.79 / 0.88) / (1. - leg / 0.88);
             if !(1.53..1.75).contains(&y) {
-                return [255; 4];
+                // Discrete warm skin regions reflect natural coloration,
+                // not baked illumination. Work in bind-space coordinates
+                // and invert the same above/below-pelvis length transform.
+                let normalized_y = p[1] / height;
+                let limb_y = if normalized_y <= 0.91 + leg {
+                    normalized_y / (1. + leg / 0.91)
+                } else {
+                    y
+                };
+                let x = p[0].abs();
+                let warmth = if (0.44..=0.57).contains(&limb_y) {
+                    0.85 * g(limb_y, 0.50, 0.038) * g(x / hip, 0.096, 0.045) * g(p[2], 0.055, 0.052)
+                } else if (1.025..=1.17).contains(&limb_y) && x > 0.18 {
+                    0.80 * g(limb_y, 1.095, 0.047)
+                        * g(x / shoulder, 0.258, 0.045)
+                        * g(p[2], -0.024, 0.046)
+                } else if (0.70..=0.90).contains(&limb_y) && x > 0.25 {
+                    0.80 * g(limb_y, 0.815, 0.069) * g(x / shoulder, 0.350, 0.064)
+                } else {
+                    0.
+                };
+                return [
+                    255,
+                    (255. - 12. * warmth).round() as u8,
+                    (255. - 20. * warmth).round() as u8,
+                    255,
+                ];
             }
             let x = p[0].abs() / head;
             let front = g(p[2], 0.080, 0.048);
