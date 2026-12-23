@@ -611,5 +611,18 @@ fun main(args: Array<String>) {
             check(facePreset.undo()==1 && facePreset.save().contentEquals(before))
         }
     }
+    StudioSession().use { posePreset ->
+        check(posePreset.set(0,0,500)==1 && posePreset.set(1,2,2)==1)
+        val before=posePreset.save()
+        for(index in 1..3) {
+            check(posePreset.posePreset(index)==1)
+            check(posePreset.get(0,0)==500 && posePreset.get(1,2)==2)
+            File(args[0],"kotlin-pose-preset-$index.formwright").writeBytes(posePreset.save())
+            File(args[0],"kotlin-pose-preset-$index.glb").writeBytes(posePreset.export(1)!!)
+            File(args[0],"kotlin-pose-preset-$index-rigged.glb").writeBytes(posePreset.export(2)!!)
+            check(posePreset.posePreset(index)==0 && posePreset.posePreset(-1)==-1)
+            check(posePreset.undo()==1 && posePreset.save().contentEquals(before))
+        }
+    }
     println("Kotlin JVM native host smoke passed")
 }

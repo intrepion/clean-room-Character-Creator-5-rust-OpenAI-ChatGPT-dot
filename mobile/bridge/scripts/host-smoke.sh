@@ -35,6 +35,10 @@ if [[ "$mode" == kotlin || "$mode" == both ]]; then
 fi
 if [[ "$mode" == both ]]; then
   for index in 1 2 3; do for ext in formwright glb; do cmp "$out/swift-face-preset-$index.$ext" "$out/kotlin-face-preset-$index.$ext"; done; done
+  for index in 1 2 3; do
+    for ext in formwright glb; do cmp "$out/swift-pose-preset-$index.$ext" "$out/kotlin-pose-preset-$index.$ext"; done
+    cmp "$out/swift-pose-preset-$index-rigged.glb" "$out/kotlin-pose-preset-$index-rigged.glb"
+  done
   for field in JawWidth ThighGirth; do cmp "$out/swift-$field.cage.glb" "$out/kotlin-$field.cage.glb"; done
   for extension in formwright glb preview; do cmp "$out/swift.$extension" "$out/kotlin.$extension"; done
   cmp "$out/swift-rigged.glb" "$out/kotlin-rigged.glb"

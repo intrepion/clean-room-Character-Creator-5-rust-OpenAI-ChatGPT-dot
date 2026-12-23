@@ -125,7 +125,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         projection.accessibilityValue="Perspective"
         precision.accessibilityLabel="Adjustment precision"
         precision.accessibilityValue="Coarse, fifty units"
-        let poseTools=UIStackView(arrangedSubviews:[
+        let posePresets=button("Pose…","pose-presets") {}
+        posePresets.accessibilityLabel="Pose starting points"
+        posePresets.menu=UIMenu(title:"Pose starting points",children:
+            ["Neutral pose","Relaxed pose","Open arms","Step pose"].enumerated().map { index,title in
+                UIAction(title:title) { [weak self] _ in
+                    if let self { changed(session.posePreset(UInt32(index))) }
+                }
+            })
+        posePresets.showsMenuAsPrimaryAction=true
+        let poseTools=UIStackView(arrangedSubviews:[posePresets,
             button("Mirror pose","mirror-pose") { [weak self] in if let self { changed(session.poseTool(0)) } },
             button("Reset pose","reset-pose") { [weak self] in if let self { changed(session.poseTool(1)) } }
         ])

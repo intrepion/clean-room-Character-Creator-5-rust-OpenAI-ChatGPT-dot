@@ -454,3 +454,28 @@ fn face_presets_validate_index_and_preserve_body_and_expression() {
         fw_free(m);
     }
 }
+
+#[test]
+fn pose_presets_validate_index_and_match_shared_atomic_edit() {
+    use formwright_engine::PosePreset;
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_set(m, 0, 0, 500), 1);
+        assert_eq!(fw_set(m, 1, 2, 2), 1);
+        let before = bytes(fw_export(m, 0));
+        let working = Character::decode(&before).unwrap();
+        assert_eq!(fw_pose_preset(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_pose_preset(m, u32::MAX), -1);
+        assert_eq!(fw_pose_preset(m, 0), 0);
+        for preset in PosePreset::ALL.into_iter().skip(1) {
+            let mut expected = Editor::new(working.clone());
+            assert!(expected.apply_pose_preset(preset));
+            assert_eq!(fw_pose_preset(m, preset as u32), 1);
+            assert_eq!(bytes(fw_export(m, 0)), expected.character().encode());
+            assert_eq!(fw_pose_preset(m, preset as u32), 0);
+            assert_eq!(fw_undo(m), 1);
+            assert_eq!(bytes(fw_export(m, 0)), before);
+        }
+        fw_free(m);
+    }
+}

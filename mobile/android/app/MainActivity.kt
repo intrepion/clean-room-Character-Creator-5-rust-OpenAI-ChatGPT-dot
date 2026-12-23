@@ -150,7 +150,15 @@ class MainActivity : Activity() {
         framing[4].contentDescription="Left foot"
         framing[5].contentDescription="Right foot"
         framing[6].contentDescription="Lower body"
-        row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
+        val poseTools=row("Pose…" to {}, "Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
+        poseTools[0].contentDescription="Pose starting points"
+        poseTools[0].setOnClickListener { anchor ->
+            PopupMenu(this,anchor).apply {
+                listOf("Neutral pose","Relaxed pose","Open arms","Step pose").forEachIndexed { i,title -> menu.add(0,i,i,title) }
+                setOnMenuItemClickListener { item -> changed(session.posePreset(item.itemId)); true }
+                show()
+            }
+        }
         val comparison=row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) }, "Angle" to {})
         comparison[2].contentDescription="View angle"
         comparison[2].setOnClickListener { anchor ->

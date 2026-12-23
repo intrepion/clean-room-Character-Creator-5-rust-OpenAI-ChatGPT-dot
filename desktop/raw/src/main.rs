@@ -3,7 +3,7 @@ use formwright_desktop::{
     Action, Session, ViewAngle,
     panel::{self, Command as PanelCommand, Layout},
 };
-use formwright_engine::{Appearance, FacePreset, Joint, Morph};
+use formwright_engine::{Appearance, FacePreset, Joint, Morph, PosePreset};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
 use std::{path::PathBuf, sync::Arc};
@@ -419,6 +419,7 @@ impl App {
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
             PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
             PanelCommand::FacePreset(preset) => self.action(Action::FacePreset(preset)),
+            PanelCommand::PosePreset(preset) => self.action(Action::PosePreset(preset)),
             PanelCommand::MarkReference => self.action(Action::MarkReference),
             PanelCommand::ToggleComparison => self.action(Action::ToggleComparison),
             PanelCommand::Undo => self.action(Action::Undo),
@@ -474,6 +475,14 @@ impl App {
                 Action::Cycle(Appearance::HairColor)
             }
             Key::Character(c) if matches!(c.as_str(), "5" | "6" | "7" | "8" | "9") => {
+                if self.pose_page == panel::POSE_PRESET_PAGE {
+                    if let Some(&preset) =
+                        PosePreset::ALL.get(c.parse::<usize>().expect("pose key") - 5)
+                    {
+                        self.action(Action::PosePreset(preset));
+                    }
+                    return;
+                }
                 let Some(&j) = Joint::ALL[panel::pose_range(self.pose_page)]
                     .get(c.parse::<usize>().expect("pose key") - 5)
                 else {

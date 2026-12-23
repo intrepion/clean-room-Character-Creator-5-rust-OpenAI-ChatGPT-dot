@@ -1,0 +1,482 @@
+[
+  {
+    "file": "0-0-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-0-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-0-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-0-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-0-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-1-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-1-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-1-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-1-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-1-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-2-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-2-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-2-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-2-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "0-2-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-0-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-0-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-0-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-0-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-0-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-1-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-1-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-1-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-1-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-1-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-2-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-2-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-2-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-2-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "1-2-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-0-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-0-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-0-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-0-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-0-250.glb",
+    "counts": {
+      "Skin palette \u00d7 Fitted top": 194
+    },
+    "examples": {
+      "Skin palette \u00d7 Fitted top": [
+        {
+          "triangles": [
+            1075,
+            25974
+          ],
+          "mean": [
+            -0.16240085661411285,
+            1.421154499053955,
+            0.01943126507103443
+          ]
+        },
+        {
+          "triangles": [
+            1076,
+            25767
+          ],
+          "mean": [
+            -0.16294020414352417,
+            1.4163562059402466,
+            0.023108169436454773
+          ]
+        },
+        {
+          "triangles": [
+            1076,
+            25768
+          ],
+          "mean": [
+            -0.16326209902763367,
+            1.4143251180648804,
+            0.02531563676893711
+          ]
+        },
+        {
+          "triangles": [
+            1076,
+            25769
+          ],
+          "mean": [
+            -0.16318556666374207,
+            1.4158700704574585,
+            0.025769846513867378
+          ]
+        },
+        {
+          "triangles": [
+            1076,
+            25974
+          ],
+          "mean": [
+            -0.16266636550426483,
+            1.4197044372558594,
+            0.02136128954589367
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "2-1-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-1-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-1-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-1-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-1-250.glb",
+    "counts": {
+      "Skin palette \u00d7 Fitted top": 194
+    },
+    "examples": {
+      "Skin palette \u00d7 Fitted top": [
+        {
+          "triangles": [
+            1021,
+            25938
+          ],
+          "mean": [
+            -0.16240085661411285,
+            1.421154499053955,
+            0.01943126507103443
+          ]
+        },
+        {
+          "triangles": [
+            1022,
+            25747
+          ],
+          "mean": [
+            -0.16294020414352417,
+            1.4163562059402466,
+            0.023108169436454773
+          ]
+        },
+        {
+          "triangles": [
+            1022,
+            25748
+          ],
+          "mean": [
+            -0.16326209902763367,
+            1.4143251180648804,
+            0.02531563676893711
+          ]
+        },
+        {
+          "triangles": [
+            1022,
+            25749
+          ],
+          "mean": [
+            -0.16318556666374207,
+            1.4158700704574585,
+            0.025769846513867378
+          ]
+        },
+        {
+          "triangles": [
+            1022,
+            25938
+          ],
+          "mean": [
+            -0.16266636550426483,
+            1.4197044372558594,
+            0.02136128954589367
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "2-2-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-2-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-2-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-2-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "2-2-250.glb",
+    "counts": {
+      "Skin palette \u00d7 Fitted top": 227
+    },
+    "examples": {
+      "Skin palette \u00d7 Fitted top": [
+        {
+          "triangles": [
+            1293,
+            25891
+          ],
+          "mean": [
+            -0.16239191591739655,
+            1.421134352684021,
+            0.019498981535434723
+          ]
+        },
+        {
+          "triangles": [
+            1294,
+            25751
+          ],
+          "mean": [
+            -0.16269539296627045,
+            1.4170351028442383,
+            0.02299397997558117
+          ]
+        },
+        {
+          "triangles": [
+            1294,
+            25752
+          ],
+          "mean": [
+            -0.16320034861564636,
+            1.414237380027771,
+            0.025720609351992607
+          ]
+        },
+        {
+          "triangles": [
+            1294,
+            25753
+          ],
+          "mean": [
+            -0.16296590864658356,
+            1.4150699377059937,
+            0.0246691033244133
+          ]
+        },
+        {
+          "triangles": [
+            1294,
+            25754
+          ],
+          "mean": [
+            -0.16318556666374207,
+            1.4158700704574585,
+            0.025769846513867378
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "3-0-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-0-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-0-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-0-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-0-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-1-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-1-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-1-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-1-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-1-250.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-2-150.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-2-180.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-2-200.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-2-220.glb",
+    "counts": {},
+    "examples": {}
+  },
+  {
+    "file": "3-2-250.glb",
+    "counts": {},
+    "examples": {}
+  }
+]

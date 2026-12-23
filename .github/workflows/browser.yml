@@ -44,6 +44,8 @@ jobs:
           npm run build
           npm test
           node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+          node ../graphics/validation/validate.mjs $(find test-results -name step-preset.glb -o -name step-preset-rigged.glb)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name step-preset.glb -print) $(find test-results -name step-preset-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name posed.glb -o -name posed-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name posed.glb -print) $(find test-results -name posed-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name fullbody.glb -o -name fullbody-rigged.glb)
@@ -67,6 +69,8 @@ jobs:
           FORMWRIGHT_BASE=/formwright/ npm run build
           FORMWRIGHT_BASE=/formwright/ npm test
           node ../graphics/validation/validate.mjs $(find test-results -name character.glb -print)
+          node ../graphics/validation/validate.mjs $(find test-results -name step-preset.glb -o -name step-preset-rigged.glb)
+          node ../graphics/validation/compare_skin.mjs $(find test-results -name step-preset.glb -print) $(find test-results -name step-preset-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name posed.glb -o -name posed-rigged.glb)
           node ../graphics/validation/compare_skin.mjs $(find test-results -name posed.glb -print) $(find test-results -name posed-rigged.glb -print)
           node ../graphics/validation/validate.mjs $(find test-results -name fullbody.glb -o -name fullbody-rigged.glb)

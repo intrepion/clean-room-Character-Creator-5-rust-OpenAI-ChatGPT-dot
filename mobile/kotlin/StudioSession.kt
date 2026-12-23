@@ -93,6 +93,7 @@ class StudioSession : AutoCloseable {
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
     fun preset(index: Int): Int = update(model.preset(index))
     fun facePreset(index: Int): Int = update(model.facePreset(index))
+    fun posePreset(index: Int): Int = update(model.posePreset(index))
     fun isComparing(): Boolean = model.reference(2)==1
     fun markReference(): Int {
         val wasComparing=isComparing()

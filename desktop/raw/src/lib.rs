@@ -1,6 +1,6 @@
 //! Native editing session: model edits invalidate geometry; camera changes do not.
 use formwright_engine::{
-    Appearance, Character, Command, Editor, FacePreset, Joint, Morph, ProportionPreset,
+    Appearance, Character, Command, Editor, FacePreset, Joint, Morph, PosePreset, ProportionPreset,
 };
 use formwright_render::{Camera, Inspection};
 use std::{
@@ -17,6 +17,7 @@ pub enum Action {
     Cycle(Appearance),
     Preset(ProportionPreset),
     FacePreset(FacePreset),
+    PosePreset(PosePreset),
     MirrorPose,
     ResetPose,
     MarkReference,
@@ -149,6 +150,7 @@ impl Session {
             }
             Action::Preset(preset) => self.editor.apply_preset(preset),
             Action::FacePreset(preset) => self.editor.apply_face_preset(preset),
+            Action::PosePreset(preset) => self.editor.apply_pose_preset(preset),
             Action::MirrorPose => self.editor.mirror_pose(),
             Action::ResetPose => self.editor.reset_pose(),
             Action::MarkReference => {
