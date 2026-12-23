@@ -80,3 +80,5 @@ substitute for the regular posed/skinned character workflow. The source
 project, rest cage and tinted intermediate are preserved.
 
 A matching bake can also be attached to an [editable morph cage](textured-morph-cage.md) without losing its shape targets.
+
+A matching unposed static character can also receive the original cage UVs and baked texture through the [character skin atlas workflow](character-skin-atlas.md).
