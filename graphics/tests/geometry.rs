@@ -270,3 +270,58 @@ fn nasal_base_has_distinct_columella_and_lateral_alar_fold() {
         assert!(crease > 0.0012, "alar-to-cheek crease {crease}");
     }
 }
+
+#[test]
+fn cheek_to_mouth_has_a_bilateral_soft_nasolabial_fold() {
+    let neutral = bust(&Character::default());
+    let smiling = bust(&modified(Morph::Smile, 1000));
+    let frowning = bust(&modified(Morph::Smile, -1000));
+    for sign in [-1isize, 1] {
+        let depth = |mesh: &formwright_geometry::Mesh, ring: usize, side: isize| {
+            let z = |s| mesh.positions[ring * 97 + (48 + sign * s) as usize][2];
+            (z(side - 1) + z(side + 1)) * 0.5 - z(side)
+        };
+        // At the upper/lower ends the anatomical crease travels outward
+        // from the nose toward the mouth corner, rather than a straight cut.
+        let upper = depth(&neutral, 42, 5);
+        let lower = depth(&neutral, 40, 7);
+        let expressive = depth(&smiling, 41, 6);
+        let relaxed = depth(&frowning, 41, 6);
+        println!("upper {upper:.6} lower {lower:.6} smile {expressive:.6} frown {relaxed:.6}");
+        assert!(
+            upper > 0.0010 && lower > 0.0006,
+            "paired fold must curve outwards"
+        );
+        assert!(
+            expressive > relaxed + 0.0004,
+            "smile deepens the cheek fold"
+        );
+    }
+    assert_eq!(neutral.indices, smiling.indices);
+    assert_eq!(neutral.uvs, smiling.uvs);
+}
+
+#[test]
+fn cheek_fold_follows_nose_and_mouth_width() {
+    for (field, ring, sides) in [(Morph::NoseWidth, 42, 3..9), (Morph::MouthWidth, 40, 5..10)] {
+        let narrow = bust(&modified(field, -1000));
+        let wide = bust(&modified(field, 1000));
+        for sign in [-1isize, 1] {
+            let peak = |mesh: &formwright_geometry::Mesh| {
+                let z = |s| mesh.positions[ring * 97 + (48 + sign * s) as usize][2];
+                sides
+                    .clone()
+                    .max_by(|&a, &b| {
+                        let d = |s| (z(s - 1) + z(s + 1)) * 0.5 - z(s);
+                        d(a).total_cmp(&d(b))
+                    })
+                    .unwrap()
+            };
+            let a = peak(&narrow);
+            let b = peak(&wide);
+            println!("{field:?} {a} -> {b}");
+            assert!(b > a);
+        }
+        assert_eq!(narrow.uvs, wide.uvs);
+    }
+}
