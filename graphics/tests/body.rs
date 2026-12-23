@@ -217,16 +217,32 @@ fn both_feet_have_five_connected_distinct_toes_above_floor() {
             }
         }
         let mut count = 0;
+        let mut intervals = Vec::new();
         while let Some((&start, _)) = graph.first_key_value() {
             count += 1;
             let mut pending = vec![start];
+            let mut lo = f32::INFINITY;
+            let mut hi = f32::NEG_INFINITY;
             while let Some(edge) = pending.pop() {
                 if let Some(neighbors) = graph.remove(&edge) {
+                    let a = mesh.positions[edge.0 as usize];
+                    let b = mesh.positions[edge.1 as usize];
+                    let x = a[0] + (b[0] - a[0]) * (0.170 - a[2]) / (b[2] - a[2]);
+                    lo = lo.min(x);
+                    hi = hi.max(x);
                     pending.extend(neighbors);
                 }
             }
+            intervals.push((lo, hi));
         }
         assert_eq!(count, 5, "toe sections on side {sign}");
+        intervals.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for pair in intervals.windows(2) {
+            assert!(
+                pair[1].0 - pair[0].1 > 0.0002,
+                "overlapping toe sections {pair:?}"
+            );
+        }
     }
     assert!(
         mesh.positions.iter().all(|p| p[1] >= 0.),
@@ -442,4 +458,49 @@ fn chest_depth_changes_ribcage_not_head_waist_arms_or_leg_reach() {
             "front/back independent depth {anterior}/{posterior}"
         );
     }
+}
+
+#[test]
+fn neutral_toes_have_compact_rounded_distal_pads() {
+    let mesh = standing_body(&Character::default());
+    for sign in [-1., 1.] {
+        let mut tips: Vec<_> = mesh
+            .positions
+            .iter()
+            .zip(&mesh.uvs)
+            .filter(|(p, uv)| p[1] < 0.1 && p[0] * sign > 0.03 && (uv[1] - 0.42).abs() < 1e-6)
+            .map(|(p, _)| *p)
+            .collect();
+        tips.sort_by(|a, b| a[0].abs().total_cmp(&b[0].abs()));
+        assert_eq!(tips.len(), 5);
+        for (i, tip) in tips.iter().enumerate() {
+            // Original authored forefoot begins around 0.14 m; the
+            // toes should complete a compact, tapered adult foot.
+            assert!(
+                tip[2] < [0.197, 0.197, 0.190, 0.184, 0.178][i],
+                "{i} tip {tip:?}"
+            );
+            assert!(tip[2] > 0.170);
+            let (lo, hi) = mesh
+                .positions
+                .iter()
+                .zip(&mesh.uvs)
+                .filter(|(p, uv)| {
+                    p[1] < 0.1
+                        && (uv[1] - 0.43).abs() < 1e-6
+                        && (p[0] - tip[0]).abs() < 0.0105
+                        && p[2] > tip[2] - 0.0045
+                        && p[2] < tip[2]
+                })
+                .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), (p, _)| {
+                    (lo.min(p[0]), hi.max(p[0]))
+                });
+            assert!(
+                hi - lo > [0.011, 0.009, 0.008, 0.007, 0.006][i],
+                "toe {i} narrow distal pad {}",
+                hi - lo
+            );
+        }
+    }
+    validate(&mesh);
 }

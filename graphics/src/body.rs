@@ -150,14 +150,22 @@ fn leg(
                 let mut root: Vec<_> = (cuts[i]..=cuts[i + 1]).map(top).collect();
                 root.extend((cuts[i]..=cuts[i + 1]).rev().map(bottom));
                 let anatomical = if sign < 0. { i } else { 4 - i };
-                let length = [0.064, 0.059, 0.052, 0.045, 0.040][anatomical] * mass;
-                let width = [0.0094, 0.0075, 0.0073, 0.0069, 0.0065][anatomical] * mass * hip;
-                let depth = [0.011, 0.0096, 0.0089, 0.0082, 0.0075][anatomical] * mass;
+                let length = [0.052, 0.047, 0.041, 0.037, 0.034][anatomical] * mass;
+                let width = [0.0113, 0.0090, 0.0086, 0.0080, 0.0076][anatomical] * mass * hip;
+                let depth = [0.012, 0.0102, 0.0095, 0.0086, 0.0078][anatomical] * mass;
                 let spread = 0.09 * (1. - i as f32 * 0.5);
                 let direction = unit([spread, -0.06, 1.]);
                 let across = unit(cross([0., 1., 0.], direction));
                 let start = mesh.positions.len();
-                digit(mesh, &root, direction, across, width, depth, length);
+                digit(
+                    mesh,
+                    &root,
+                    direction,
+                    across,
+                    [width, depth, length],
+                    TOE_PROFILE,
+                    true,
+                );
                 // Top three vertices of the last three rings, in their
                 // authored winding. Store only the plate's nine anchors.
                 let n = root.len();
@@ -555,9 +563,9 @@ fn arm(
                 &socket,
                 direction,
                 unit(cross(direction, [0., 0., 1.])),
-                0.013 * mass,
-                0.0115 * mass,
-                0.057 * mass,
+                [0.013 * mass, 0.0115 * mass, 0.057 * mass],
+                FINGER_PROFILE,
+                false,
             );
             digits.push(record_digit(mesh, &socket, direction, 0.057 * mass, start));
         } else {
@@ -615,9 +623,9 @@ fn arm(
             &root,
             direction,
             across,
-            0.0095 * mass,
-            0.010 * mass,
-            length * mass,
+            [0.0095 * mass, 0.010 * mass, length * mass],
+            FINGER_PROFILE,
+            false,
         );
         digits.push(record_digit(mesh, &root, direction, length * mass, start));
     }
@@ -625,15 +633,19 @@ fn arm(
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a.into_iter().zip(b).map(|(a, b)| a * b).sum()
 }
+// Preserve the hand atlas exactly; toes are shorter and retain a
+// broader terminal pad rather than tapering like a fingertip.
+const FINGER_PROFILE: [f32; 5] = [1.0, 0.87, 0.92, 0.76, 0.53];
+const TOE_PROFILE: [f32; 5] = [1.0, 0.94, 0.96, 0.90, 0.86];
 /// Connect an anatomical socket to successively tapered phalanx profiles.
 fn digit(
     mesh: &mut Mesh,
     boundary: &[u32],
     direction: [f32; 3],
     across: [f32; 3],
-    width: f32,
-    depth: f32,
-    length: f32,
+    [width, depth, length]: [f32; 3],
+    profile: [f32; 5],
+    round_toe: bool,
 ) {
     let other = unit(cross(direction, across));
     let center = boundary
@@ -648,20 +660,34 @@ fn digit(
             dot(p, other).atan2(dot(p, across))
         })
         .collect();
+    // Toe socket top/bottom samples are crowded near the vertical axis.
+    // Gradually regularize their angular spacing toward the distal pad,
+    // preserving the socket order and the original unchanged finger path.
+    let winding = if round_toe {
+        angles
+            .iter()
+            .zip(angles.iter().cycle().skip(1))
+            .map(|(a, b)| (b - a).sin())
+            .sum::<f32>()
+            .signum()
+    } else {
+        0.
+    };
     let mut prev = boundary.to_vec();
-    for (distance, scale) in [
-        (0.23, 1.0),
-        (0.46, 0.87),
-        (0.61, 0.92),
-        (0.82, 0.76),
-        (0.94, 0.53),
-    ] {
+    for (distance, scale) in [0.23, 0.46, 0.61, 0.82, 0.94].into_iter().zip(profile) {
         let midpoint = add(center, direction.map(|v| v * length * distance));
         let next: Vec<_> = angles
             .iter()
             .enumerate()
             .map(|(j, a)| {
-                let (s, c) = a.sin_cos();
+                let angle = if round_toe {
+                    let desired = angles[0] + winding * TAU * j as f32 / angles.len() as f32;
+                    let delta = (desired - a + PI).rem_euclid(TAU) - PI;
+                    a + (distance * 2.0).min(1.0) * delta
+                } else {
+                    *a
+                };
+                let (s, c) = angle.sin_cos();
                 let p = add(
                     midpoint,
                     add(
