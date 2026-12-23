@@ -570,6 +570,19 @@ fun main(args: Array<String>) {
         val packet=hair.preview()!!.data();File(args[0],"kotlin-hair-color.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         check(hair.undo()==1 && hair.undo()==1 && hair.export(0)!!.contentEquals(original))
     }
+    StudioSession().use { coiled ->
+        val neutral=coiled.export(0)!!
+        check(coiled.set(1,2,4)==1 && coiled.text(1,2)=="Coiled crop")
+        val crop=coiled.export(0)!!
+        check(crop.size==123 && crop.copyOfRange(0,8).decodeToString()=="FWRIGHTL" && crop[60].toInt()==4)
+        File(args[0],"kotlin-coiled.formwright").writeBytes(crop)
+        File(args[0],"kotlin-coiled.glb").writeBytes(coiled.export(1)!!)
+        File(args[0],"kotlin-coiled-rigged.glb").writeBytes(coiled.export(2)!!)
+        val packet=coiled.preview.data();File(args[0],"kotlin-coiled.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        NativeModel().use { other -> check(other.restore(crop) && other.export(0)!!.contentEquals(crop)) }
+        check(coiled.set(1,2,0)==1 && coiled.export(0)!!.contentEquals(neutral))
+        check(coiled.undo()==1 && coiled.export(0)!!.contentEquals(crop))
+    }
     NativeModel().use { lips ->
         val neutral=lips.export(0)!!
         check(lips.set(0,17,1000)==1)

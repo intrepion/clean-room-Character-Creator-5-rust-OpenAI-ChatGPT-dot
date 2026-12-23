@@ -82,6 +82,7 @@ class StudioSession : AutoCloseable {
     fun text(kind:Int,index:Int):String {
         val value=get(kind,index)
         if(value==Int.MIN_VALUE) return "—"
+        if(kind==1 && index==2) return listOf("Short crop","Side sweep","Full sweep","Close crop","Coiled crop")[value]
         if(kind==1 && (index==5 || index==6)) return listOf("Auto","Coal","Ivory","Moss","Rust","Cobalt","Sand")[value]
         return if(kind==2) "${value / 10.0}°" else value.toString()
     }

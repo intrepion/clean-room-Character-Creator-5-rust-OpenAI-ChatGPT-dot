@@ -539,3 +539,43 @@ fn swept_pigment_is_continuous_across_the_canonical_crown_pole() {
         );
     }
 }
+
+#[test]
+fn fifth_coiled_crop_has_bounded_relief_and_stable_pigment() {
+    let mut e = Editor::default();
+    e.apply(Command::SetAppearance(Appearance::Hair, 4))
+        .unwrap();
+    let scene = character_scene(e.character()).unwrap();
+    let cap = hair(&scene.parts);
+    let tint = cap.tints.as_ref().unwrap();
+    let min = tint.iter().map(|v| v[0]).min().unwrap();
+    let max = tint.iter().map(|v| v[0]).max().unwrap();
+    assert!(min >= 170 && max - min >= 30);
+    assert!(
+        tint.iter()
+            .all(|v| v[0] == v[1] && v[1] == v[2] && v[3] == 255)
+    );
+    assert!(cap.material.roughness >= 0.75);
+    let skin = formwright_geometry::standing_body(e.character());
+    let nearest = |p: &[f32; 3]| {
+        skin.positions
+            .iter()
+            .map(|v| p.iter().zip(v).map(|(a, b)| (a - b).powi(2)).sum::<f32>())
+            .fold(f32::INFINITY, f32::min)
+            .sqrt()
+    };
+    let gap = cap.mesh.positions.iter().map(nearest).fold(0., f32::max);
+    assert!(
+        (0.009..0.025).contains(&gap),
+        "maximum scalp distance {gap}"
+    );
+    e.apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    e.apply(Command::SetMorph(Morph::HeadWidth, 1000)).unwrap();
+    let morphed = character_scene(e.character()).unwrap();
+    let changed = hair(&morphed.parts);
+    assert_ne!(changed.material.color, cap.material.color);
+    assert_ne!(changed.mesh.positions, cap.mesh.positions);
+    assert_eq!(changed.mesh.indices, cap.mesh.indices);
+    assert_eq!(changed.tints.as_ref(), Some(tint));
+}

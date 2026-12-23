@@ -6,7 +6,7 @@ evidence=$(realpath "$1")
 out=$(mktemp -d "$evidence/gles-smoke.XXXXXXXX")
 cc -std=c11 -O2 -Wall -Wextra -Werror mobile/android/host/gles_smoke.c \
   $(pkg-config --cflags --libs egl glesv2) -lm -o "$out/gles-smoke"
-for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw kotlin-gaze kotlin-blink kotlin-neck kotlin-girth kotlin-twist kotlin-hip kotlin-thigh; do
+for stem in kotlin-neutral kotlin kotlin-tank kotlin-smile kotlin-hair-color kotlin-coiled kotlin-lips kotlin-fine kotlin-arm kotlin-chest kotlin-colors kotlin-jaw kotlin-gaze kotlin-blink kotlin-neck kotlin-girth kotlin-twist kotlin-hip kotlin-thigh; do
   extra=()
   if [[ "$stem" == kotlin-neutral ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-face.ppm"); fi
   if [[ "$stem" == kotlin-gaze ]]; then extra=("$evidence/kotlin-face-camera.txt" "$out/kotlin-gaze-face.ppm"); fi

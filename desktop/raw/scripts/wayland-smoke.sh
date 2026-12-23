@@ -55,7 +55,7 @@ print(nodes[0]["name"])
 ' "$app"
 }
 launch() {
-    "$bin" "$d/test.formwright" "$1" >>"$d/app.log" 2>&1 &
+    "$bin" "${2:-$d/test.formwright}" "$1" >>"$d/app.log" 2>&1 &
     app=$!
     for i in $(seq 1 100); do
         if window >"$d/current-window.txt"; then break; fi
@@ -107,6 +107,29 @@ close() {
     wait "$app"
     app=
 }
+# A separate new document exercises the fifth style without changing any
+# of the established native fixtures or their expected legacy bytes.
+launch "$d/coiled.glb" "$d/coiled.formwright"
+grim "$d/coiled-neutral.png"
+for _ in 1 2 3 4; do
+    if [[ "$panel_mode" == panel ]]; then click 150 510; else key 4; fi
+done
+grim "$d/coiled.png"
+key F5
+key F6
+key F7
+python3 - "$d/coiled.formwright" <<'COILED'
+from pathlib import Path
+import sys
+b=Path(sys.argv[1]).read_bytes()
+assert len(b)==123 and b[:8]==b'FWRIGHTL' and b[60]==4
+COILED
+close
+launch "$d/coiled-reopened.glb" "$d/coiled.formwright"
+grim "$d/coiled-reopened.png"
+key F6
+cmp "$d/coiled.glb" "$d/coiled-reopened.glb"
+close
 launch "$d/test.glb"
 grim "$d/front.png"
 # Lighting is a camera-only change; switch three modes on the same model.
@@ -765,6 +788,10 @@ assert frame['front'].tobytes()==frame['body-return'].tobytes()
 lights={name:Image.open(d/('light-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('soft','raking','studio')}
 assert lights['soft']!=lights['raking']!=lights['studio']
 assert lights['studio']==frame['front'].tobytes()
+coiled={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('coiled-neutral','coiled','coiled-reopened')}
+assert coiled['coiled-neutral']!=coiled['coiled']
+assert coiled['coiled']==coiled['coiled-reopened']
+
 
 ortho=Image.open(d/'orthographic.png').convert('RGB').crop((0,0,900,h))
 perspective=Image.open(d/'perspective-return.png').convert('RGB').crop((0,0,900,h))

@@ -1190,3 +1190,53 @@ fn face_presets_edit_only_structural_face_fields_as_one_undo_step() {
     assert!(neutral.apply_face_preset(FacePreset::Soft));
     assert!(!neutral.is_comparing());
 }
+
+#[test]
+fn fifth_hair_style_uses_v21_and_restores_earlier_canonical_bytes() {
+    let mut editor = Editor::default();
+    let original = editor.character().encode();
+    assert_eq!(Appearance::Hair.count(), 5);
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, 4))
+            .unwrap()
+    );
+    let saved = editor.character().encode();
+    assert_eq!(saved.len(), formwright_engine::PROJECT_BYTES);
+    assert_eq!(&saved[..8], b"FWRIGHTL");
+    assert_eq!(Character::decode(&saved).unwrap(), *editor.character());
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), original);
+    assert!(editor.redo());
+    assert_eq!(editor.character().encode(), saved);
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, 0))
+            .unwrap()
+    );
+    assert_eq!(editor.character().encode(), original);
+
+    let checksum = |b: &mut [u8]| {
+        let end = b.len() - 8;
+        let hash = b[..end].iter().fold(0xcbf29ce484222325u64, |h, v| {
+            (h ^ u64::from(*v)).wrapping_mul(0x100000001b3)
+        });
+        b[end..].copy_from_slice(&hash.to_le_bytes());
+    };
+    let mut wrong_old = original.clone();
+    wrong_old[34] = 4;
+    checksum(&mut wrong_old);
+    assert_eq!(Character::decode(&wrong_old), Err(Error::InvalidFile));
+    let mut wrong_old_full = saved.clone();
+    wrong_old_full[..8].copy_from_slice(b"FWRIGHTK");
+    checksum(&mut wrong_old_full);
+    assert_eq!(Character::decode(&wrong_old_full), Err(Error::InvalidFile));
+    let mut redundant = saved.clone();
+    redundant[8 + 2 * Morph::ALL.len() + 2] = 0;
+    checksum(&mut redundant);
+    assert_eq!(Character::decode(&redundant), Err(Error::InvalidFile));
+    let mut invalid = saved.clone();
+    invalid[8 + 2 * Morph::ALL.len() + 2] = 5;
+    checksum(&mut invalid);
+    assert_eq!(Character::decode(&invalid), Err(Error::InvalidFile));
+}

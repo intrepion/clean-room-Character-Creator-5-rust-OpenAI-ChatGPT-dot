@@ -1,0 +1,1 @@
+fixture=short-crop fingerprint=8a770a991c16bdfb vertices=23967 triangles=44312 static_bytes=1402688 rigged_bytes=1989032

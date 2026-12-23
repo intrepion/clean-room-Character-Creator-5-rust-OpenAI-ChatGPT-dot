@@ -11,14 +11,16 @@ struct Style {
     back: f32,
     volume: f32,
     flow: f32,
+    coiled: bool,
     color: [f32; 3],
 }
-const STYLES: [Style; 4] = [
+const STYLES: [Style; 5] = [
     Style {
         front: 1.723,
         back: 1.625,
         volume: 0.012,
         flow: 0.5,
+        coiled: false,
         color: [0.025, 0.019, 0.015],
     },
     Style {
@@ -26,6 +28,7 @@ const STYLES: [Style; 4] = [
         back: 1.600,
         volume: 0.022,
         flow: -0.9,
+        coiled: false,
         color: [0.16, 0.073, 0.035],
     },
     Style {
@@ -33,6 +36,7 @@ const STYLES: [Style; 4] = [
         back: 1.582,
         volume: 0.021,
         flow: 0.9,
+        coiled: false,
         color: [0.28, 0.083, 0.033],
     },
     Style {
@@ -40,7 +44,17 @@ const STYLES: [Style; 4] = [
         back: 1.635,
         volume: 0.008,
         flow: -0.3,
+        coiled: false,
         color: [0.47, 0.43, 0.37],
+    },
+    // Original compact coiled crop: rounded lobes rather than combed arcs.
+    Style {
+        front: 1.719,
+        back: 1.624,
+        volume: 0.019,
+        flow: 0.0,
+        coiled: true,
+        color: [0.055, 0.031, 0.022],
     },
 ];
 // Style-default preserves every prior fixture exactly; overrides select
@@ -95,11 +109,21 @@ fn sweep_phase(style: Style, [x, y, z]: [f32; 3]) -> f32 {
     let across = side + 0.28 * z + 1.7 * (z - 0.015).powi(2) - 0.10 * (y - 1.75);
     130. * across + 0.45 * (z * 24. + side * 9.).sin()
 }
+// Continuous scalar across the canonical scalp, with no angular singularity
+// or world-space motion as the character morphs and poses.
+fn coil_field([x, y, z]: [f32; 3]) -> f32 {
+    let a = (210. * x + 0.35 * (38. * z).sin()).cos();
+    let b = (235. * (y - 1.70)).cos();
+    let c = (220. * z + 0.25 * (34. * x).cos()).cos();
+    (a * b + b * c + c * a) / 3.
+}
 fn clearance(style: Style, p: [f32; 3]) -> f32 {
     let [x, y, z] = p;
     let rim = ((y - hairline(style, p)) / 0.045).clamp(0., 1.);
     let crown = g(y, 1.754, 0.064);
-    let flow = if style.flow.abs() > 0.8 {
+    let flow = if style.coiled {
+        coil_field(p)
+    } else if style.flow.abs() > 0.8 {
         sweep_phase(style, p).cos()
     } else {
         (x * 110. + z * 75. * style.flow + (y - 1.7) * 40.).sin()
@@ -158,6 +182,13 @@ fn sweep_pigment(style: Style, p: [f32; 3], v: f32) -> [u8; 4] {
     let tint = (shade * 255.).round() as u8;
     [tint, tint, tint, 255]
 }
+fn coil_pigment(p: [f32; 3], v: f32) -> [u8; 4] {
+    let lobe = (0.5 + 0.5 * coil_field(p)).powi(2);
+    let t = ((1. - v) / 0.13).clamp(0., 1.);
+    let fade = t * t * (3. - 2. * t);
+    let tint = ((0.83 + fade * (0.70 + 0.30 * lobe - 0.83)) * 255.).round() as u8;
+    [tint, tint, tint, 255]
+}
 fn crop_pigment([u, v]: [f32; 2]) -> [u8; 4] {
     let u = u.rem_euclid(1.);
     let (frequency, drift, base, amplitude) = (31., 0.7, 0.78, 0.14);
@@ -182,7 +213,9 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
     let mut append = |mesh: &mut Mesh, a, b, t| {
         let (id, canonical) = append_vertex(mesh, body, reference, style, a, b, t);
         if style_index != 0 {
-            tints.push(if style_index == 3 {
+            tints.push(if style.coiled {
+                coil_pigment(canonical, mesh.uvs[id as usize][1])
+            } else if style_index == 3 {
                 crop_pigment(mesh.uvs[id as usize])
             } else {
                 sweep_pigment(style, canonical, mesh.uvs[id as usize][1])
@@ -258,6 +291,7 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
             roughness: match style_index {
                 0 => 0.68,
                 3 => 0.80,
+                4 => 0.78,
                 _ => 0.58,
             },
         },
