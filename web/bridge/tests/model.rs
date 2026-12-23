@@ -5,7 +5,7 @@ fn browser_model_matches_shared_engine_and_roundtrips() {
     let mut model = BrowserModel::new();
     let mut engine = Editor::default();
     for (i, morph) in Morph::ALL.into_iter().enumerate() {
-        let value = i as i32 * 100 - 500;
+        let value = i as i32 * 100 - 600;
         assert_eq!(
             model.set_morph(i as u32, value),
             engine

@@ -192,7 +192,7 @@ async function readImport(file:File){
   cancelImport();
   const ticket=importVersion;
   try{
-    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90)throw new Error('expected a 44-, 54-, 64-, 74-, 82- or 90-byte Formwright project');
+    if(file.size!==44&&file.size!==54&&file.size!==64&&file.size!==74&&file.size!==82&&file.size!==90&&file.size!==92)throw new Error('expected a 44-, 54-, 64-, 74-, 82-, 90- or 92-byte Formwright project');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
     const candidate=new BrowserModel();
@@ -217,7 +217,7 @@ async function main(){
   try{
     previous=await readProject();
     if(previous!==null){
-      if((previous.length!==60&&previous.length!==72&&previous.length!==88&&previous.length!==100&&previous.length!==112&&previous.length!==120)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
+      if((previous.length!==60&&previous.length!==72&&previous.length!==88&&previous.length!==100&&previous.length!==112&&previous.length!==120&&previous.length!==124)||!model.restore(Uint8Array.from(atob(previous),c=>c.charCodeAt(0))))throw new Error('Invalid saved project');
     }
   }catch(error){storeUsable=false;loadNotice='Saved project unavailable; download edits as a separate copy.';}
   saved=bytes();

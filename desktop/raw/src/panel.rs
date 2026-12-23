@@ -64,10 +64,10 @@ fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
         );
     }
     for (i, m) in Morph::ALL.into_iter().enumerate() {
-        let y = 67. + i as f32 * 18.;
-        f(Rect::new(8., y, 145., 17.), Command::Select(m));
-        f(Rect::new(155., y, 31., 17.), Command::Adjust(m, -100));
-        f(Rect::new(188., y, 28., 17.), Command::Adjust(m, 100));
+        let y = 67. + i as f32 * 17.;
+        f(Rect::new(8., y, 145., 16.), Command::Select(m));
+        f(Rect::new(155., y, 31., 16.), Command::Adjust(m, -100));
+        f(Rect::new(188., y, 28., 16.), Command::Adjust(m, 100));
     }
     f(
         Rect::new(8., 498., 102., 30.),
@@ -231,6 +231,7 @@ fn morph_label(m: Morph) -> &'static str {
         Morph::NoseProjection => "NOSE PROJ",
         Morph::MouthWidth => "MOUTH WIDTH",
         Morph::EarProjection => "EAR PROJ",
+        Morph::Smile => "SMILE",
         Morph::EyeOpening => "EYE OPENING",
     }
 }

@@ -44,6 +44,14 @@ def render(path, angle, center_y, scale, center_x=0, center_z=0, pitch=0):
     return Image.fromarray(img)
 
 base=Path(sys.argv[1]); mode=sys.argv[2] if len(sys.argv)>2 else ''
+if mode == '--expressions':
+    out=Image.new('RGB',(3*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
+    for c,p in enumerate(['frown','neutral','smile']):
+        for r,a in enumerate([0,40]):
+            out.paste(render(base/(p+'.glb'),a,1.61,2200),(c*368,r*398+30))
+            draw.text((c*368+12,r*398+8),f'{p.title()} | {a} degrees',fill='white')
+    out.save(base/'expressions-preview.png')
+    sys.exit(0)
 if mode == '--presets':
     out=Image.new('RGB',(4*368,2*398),(24,29,38)); draw=ImageDraw.Draw(out)
     for c,p in enumerate(['balanced','longline','broad','compact']):

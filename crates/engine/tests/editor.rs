@@ -303,3 +303,50 @@ fn reference_preview_never_changes_working_project_or_undo_history() {
     let restored = Editor::new(working.clone());
     assert_eq!(restored.display_character(), &working);
 }
+
+#[test]
+fn smile_v7_is_canonical_and_zero_returns_exact_v6_or_legacy() {
+    let mut e = Editor::default();
+    let initial = e.character().encode();
+    e.apply(Command::SetMorph(Morph::Smile, 800)).unwrap();
+    let smile = e.character().encode();
+    assert_eq!(smile.len(), 92);
+    assert_eq!(&smile[..8], b"FWRIGHT7");
+    assert_eq!(Character::decode(&smile), Ok(e.character().clone()));
+    assert!(e.undo());
+    assert_eq!(e.character().encode(), initial);
+    assert!(e.redo());
+    assert_eq!(e.character().encode(), smile);
+    e.apply(Command::SetMorph(Morph::Smile, 0)).unwrap();
+    e.apply(Command::SetMorph(Morph::EyeOpening, -500)).unwrap();
+    let v6 = e.character().encode();
+    assert_eq!(&v6[..8], b"FWRIGHT6");
+    assert_eq!(v6.len(), 90);
+    assert_eq!(Character::decode(&v6), Ok(e.character().clone()));
+    e.apply(Command::SetMorph(Morph::Smile, -750)).unwrap();
+    let frown = e.character().encode();
+    assert_eq!(Character::decode(&frown), Ok(e.character().clone()));
+    let checksum = |b: &mut [u8]| {
+        let n = b.len() - 8;
+        let hash = b[..n].iter().fold(0xcbf29ce484222325u64, |h, &v| {
+            (h ^ u64::from(v)).wrapping_mul(0x100000001b3)
+        });
+        b[n..].copy_from_slice(&hash.to_le_bytes());
+    };
+    let mut wrong_magic = frown.clone();
+    wrong_magic[7] = b'6';
+    checksum(&mut wrong_magic);
+    assert_eq!(Character::decode(&wrong_magic), Err(Error::InvalidFile));
+    let mut bad = frown.clone();
+    bad[40..42].fill(0);
+    checksum(&mut bad);
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+    let mut bad = frown.clone();
+    bad[40..42].copy_from_slice(&1001i16.to_le_bytes());
+    checksum(&mut bad);
+    assert_eq!(Character::decode(&bad), Err(Error::InvalidFile));
+    e.apply(Command::SetMorph(Morph::Smile, 0)).unwrap();
+    assert_eq!(e.character().encode(), v6);
+    e.apply(Command::SetMorph(Morph::EyeOpening, 0)).unwrap();
+    assert_eq!(e.character().encode(), initial);
+}

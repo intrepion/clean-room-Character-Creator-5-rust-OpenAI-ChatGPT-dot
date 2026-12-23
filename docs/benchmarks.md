@@ -368,3 +368,13 @@ Three serial alternating uninstrumented release runs from d67922e using the exis
 | hands / rigged_glb | 5.231 / 5.318 | 5.209 / 5.283 | -0.4% |
 
 [Raw measurements](evidence/pose-tools-benchmark/) preserve fixture and process data.
+
+## Closed-mouth smile and frown controls
+
+Three serial alternating uninstrumented release runs on the same Omarchy
+host, 120 samples per operation per batch. The old neutral/common/hand
+fixtures leave the expression at zero, preserving prior fixture bytes.
+Median of batch medians for neutral scene construction: 3.886 → 3.938 ms
+(+1.4%); common scene: 4.979 → 5.041 ms (+1.3%). These are about 0.06 ms
+of extra CPU work, with no additional topology or dependency. This is
+not a GPU or per-frame measurement. [Raw runs](evidence/smile-benchmark/).

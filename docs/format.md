@@ -40,3 +40,10 @@ preceding 82 bytes. v6 is canonical only when at least one of the added
 morphs is nonzero. Resetting all four added fields emits the exact legacy
 v1–v5 representation as applicable; old project fingerprints are unchanged.
 Replay v6 permits the four additional morph names; older replays reject them.
+
+Version 7 appends Smile, a signed i16 in -1000..1000. Magic FWRIGHT7,
+92 bytes: 8-byte header, 17 morphs (34 bytes), four appearance bytes, all
+19 joint values (38 bytes), checksum over the preceding 84 bytes. v7 is
+canonical only when Smile is nonzero. Resetting Smile selects the exact
+older canonical format appropriate to all remaining fields. Replay v7
+adds the `smile` morph name; versions 1–6 reject that command.
