@@ -588,8 +588,12 @@ fn mouth_opening(skin: Mesh, character: &Character) -> Mesh {
             let u = p[0] / half_width;
             let gap = mouth_gap(character, height, u);
             let line = mouth_line(character, y, height, u);
-            let v = (p[1] - line + gap * 0.5) / (gap * 0.5);
-            (u * u + v * v - 1.).max((0.025 - p[2]) * 100.)
+            // The lips use this same tapered top and bottom edge.
+            // Signed distances in metres avoid distorting the contour near corners.
+            ((u.abs() - 1.) * half_width)
+                .max(p[1] - line)
+                .max(line - gap - p[1])
+                .max(0.025 - p[2])
         })
         .collect();
     clip_front_openings(&skin, &signed)
@@ -639,8 +643,9 @@ fn face_landmarks(
             let line = mouth_y
                 + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
             let cupid = 0.0034 + 0.0017 * g(u.abs(), 0.36, 0.23);
+            let overlap = (mouth_gap(character, height, u) * 0.20).min(0.00125);
             [
-                line + 0.00022,
+                line + 0.00022 - overlap,
                 line + 0.00022 + cupid * taper * height * lip_fullness,
             ]
         })?,
@@ -652,9 +657,10 @@ fn face_landmarks(
             let line = mouth_y
                 + (0.001 * g(u.abs(), 0.4, 0.35) + crate::smile_curve(character, u)) * height;
             let lower = line - mouth_gap(character, height, u);
+            let overlap = (mouth_gap(character, height, u) * 0.20).min(0.00125);
             [
                 lower - 0.00022 - 0.0052 * taper * height * lip_fullness,
-                lower - 0.00022,
+                lower - 0.00022 + overlap,
             ]
         })?,
     );
@@ -1356,10 +1362,12 @@ mod tests {
             let line = |u| mouth_line(open, mouth, 1., u);
             for upper in [false, true] {
                 let bound = |u| {
+                    let gap = mouth_gap(open, 1., u);
+                    let overlap = (gap * 0.20).min(0.00125);
                     if upper {
-                        [line(u) + 0.00022, mouth + 0.012]
+                        [line(u) + 0.00022 - overlap - 0.0002, mouth + 0.012]
                     } else {
-                        [mouth - 0.035, line(u) - mouth_gap(open, 1., u) - 0.00022]
+                        [mouth - 0.035, line(u) - gap - 0.00022 + overlap + 0.0002]
                     }
                 };
                 let [lo0, hi0] = bound(u0);
