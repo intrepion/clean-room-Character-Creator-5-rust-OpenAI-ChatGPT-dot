@@ -144,11 +144,15 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Open","open") { [weak self] in self?.requestOpen() },
             button("Copy","copy-project") { [weak self] in self?.export(0) },
             button("GLB","export-glb") { [weak self] in self?.export(1) },
-            button("Rigged","export-rigged") { [weak self] in self?.export(2) },
-            button("Expression","export-expression") { [weak self] in self?.export(5) }
+            button("Rigged","export-rigged") { [weak self] in self?.export(2) }
         ])
         files.distribution = .fillEqually
-        let stack=UIStackView(arrangedSubviews:[surface,framing,selector,valueRow,presets,poseTools,comparison,toolbar,files,status])
+        let advancedExports=UIStackView(arrangedSubviews:[
+            button("Expression","export-expression") { [weak self] in self?.export(5) },
+            button("Shape cage","export-cage") { [weak self] in self?.requestCageExport() }
+        ])
+        advancedExports.distribution = .fillEqually
+        let stack=UIStackView(arrangedSubviews:[surface,framing,selector,valueRow,presets,poseTools,comparison,toolbar,files,advancedExports,status])
         stack.axis = .vertical
         stack.spacing=4
         stack.translatesAutoresizingMaskIntoConstraints=false
@@ -244,12 +248,27 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         picker.delegate=self
         present(picker,animated:true)
     }
+    private func requestCageExport() {
+        let field=fields[selected]
+        guard field.kind==0 else { report("Select a body or face shape field first");return }
+        let alert=UIAlertController(title:"Export shape cage",message:"Export minimum and maximum targets for \(field.name)? This unposed rest mesh has no clothing, eyes, hair or rig. Your character remains unchanged.",preferredStyle:.alert)
+        alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        alert.addAction(UIAlertAction(title:"Export",style:.default) { [weak self] _ in
+            guard let self else { return }
+            guard let bytes=session.exportCage(field.index) else { report("Export failed");return }
+            exportBytes(bytes,name:"character-shape-\(field.index+1).cage.glb")
+        })
+        present(alert,animated:true)
+    }
     private func export(_ kind:UInt32) {
         guard let bytes=session.export(kind) else { report("Export failed");return }
+        let name=kind==0 ? "character.formwright" : kind==1 ? "character.glb" : kind==5 ? "character-expression.glb" : "character-rigged.glb"
+        exportBytes(bytes,name:name)
+    }
+    private func exportBytes(_ bytes:Data,name:String) {
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
         do {
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
-            let name=kind==0 ? "character.formwright" : kind==1 ? "character.glb" : kind==5 ? "character-expression.glb" : "character-rigged.glb"
             let url=folder.appendingPathComponent(name)
             try bytes.write(to:url,options:.atomic)
             exportFolder=folder

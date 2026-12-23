@@ -105,6 +105,13 @@ class StudioSession : AutoCloseable {
     fun redo(): Int = update(model.redo())
     fun export(kind: Int): ByteArray? = model.export(kind)
     fun exportCage(index: Int): ByteArray? = model.exportCage(index)
+    /** Document picker operation codes, not the preview ABI codes. */
+    fun documentExport(kind: Int, cageIndex: Int): ByteArray? = when(kind) {
+        1, 2, 5 -> export(kind)
+        3 -> save()
+        6 -> exportCage(cageIndex)
+        else -> null
+    }
     fun save(): ByteArray = checkNotNull(model.export(0))
     private var baseline=save()
     fun hasUnsavedEdits(): Boolean = !save().contentEquals(baseline)
