@@ -1,0 +1,82 @@
+{
+  "static": [
+    {
+      "view": "body front",
+      "pixels": 18880,
+      "max_channel": 1,
+      "mean_channel": 0.0490819209039548,
+      "p99_channel": 1.0
+    },
+    {
+      "view": "head 35\u00b0",
+      "pixels": 106556,
+      "max_channel": 1,
+      "mean_channel": 0.19915662499843587,
+      "p99_channel": 1.0
+    }
+  ],
+  "light": [
+    {
+      "view": "body front",
+      "pixels": 18880,
+      "max_channel": 1,
+      "mean_channel": 0.05125353107344633,
+      "p99_channel": 1.0
+    },
+    {
+      "view": "head 35\u00b0",
+      "pixels": 106556,
+      "max_channel": 1,
+      "mean_channel": 0.20651113029768384,
+      "p99_channel": 1.0
+    }
+  ],
+  "dark": [
+    {
+      "view": "body front",
+      "pixels": 18880,
+      "max_channel": 1,
+      "mean_channel": 0.03499293785310734,
+      "p99_channel": 1.0
+    },
+    {
+      "view": "head 35\u00b0",
+      "pixels": 106556,
+      "max_channel": 1,
+      "mean_channel": 0.1389160003503635,
+      "p99_channel": 1.0
+    }
+  ],
+  "pose": [
+    {
+      "view": "posed front",
+      "pixels": 18544,
+      "max_channel": 1,
+      "mean_channel": 0.05243385102099511,
+      "p99_channel": 1.0
+    },
+    {
+      "view": "posed back",
+      "pixels": 17836,
+      "max_channel": 1,
+      "mean_channel": 0.054702100620467965,
+      "p99_channel": 1.0
+    }
+  ],
+  "expression": [
+    {
+      "view": "body front",
+      "pixels": 18676,
+      "max_channel": 1,
+      "mean_channel": 0.045655743556793034,
+      "p99_channel": 1.0
+    },
+    {
+      "view": "head 35\u00b0",
+      "pixels": 106557,
+      "max_channel": 1,
+      "mean_channel": 0.1992298331722302,
+      "p99_channel": 1.0
+    }
+  ]
+}
