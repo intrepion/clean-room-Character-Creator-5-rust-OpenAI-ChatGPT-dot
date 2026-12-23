@@ -15,7 +15,7 @@ export LD_LIBRARY_PATH="$lib"
 export DYLD_LIBRARY_PATH="$lib"
 if [[ "$mode" == swift || "$mode" == both ]]; then
   swiftc -I mobile/bridge/include -L "$lib" -lformwright_mobile \
-    mobile/swift/NativeModel.swift mobile/swift/PreviewPacket.swift mobile/swift/Smoke.swift -o "$out/swift-smoke"
+    mobile/swift/NativeModel.swift mobile/swift/PreviewPacket.swift mobile/swift/StudioSession.swift mobile/swift/ProjectStorage.swift mobile/swift/Smoke.swift -o "$out/swift-smoke"
   "$out/swift-smoke" "$out"
 fi
 if [[ "$mode" == kotlin || "$mode" == both ]]; then

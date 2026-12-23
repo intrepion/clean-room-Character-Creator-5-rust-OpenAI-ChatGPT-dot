@@ -1,0 +1,50 @@
+import Foundation
+
+/// UI-thread-owned state. Keep the render packet until a model change succeeds.
+final class StudioSession {
+    private let model = NativeModel()
+    private(set) var preview: PreviewPacket
+    private(set) var revision: UInt64 = 0
+    private(set) var yaw: Float = 0
+    private(set) var pitch: Float = 0
+    private(set) var distance: Float = 3.4
+
+    init() { preview = model.preview()! }
+
+    func orbit(horizontal: Float, vertical: Float) {
+        guard horizontal.isFinite, vertical.isFinite else { return }
+        let turn = 2 * Float.pi
+        yaw = (yaw + horizontal.truncatingRemainder(dividingBy: turn)).truncatingRemainder(dividingBy: turn)
+        pitch = min(1.45,max(-1.45,pitch+min(3,max(-3,vertical))))
+    }
+    func zoom(factor: Float) {
+        guard factor.isFinite, factor > 0 else { return }
+        distance = min(8,max(0.18,distance/factor))
+    }
+    func uniforms(width: Int,height: Int) -> [Float]? {
+        guard width > 0, height > 0 else { return nil }
+        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,0.9,Float(width)/Float(height),2.4142137]
+    }
+
+    func get(_ kind: UInt32,_ index: UInt32) -> Int32 { model.get(kind,index) }
+    @discardableResult func set(_ kind: UInt32,_ index: UInt32,_ value: Int32) -> Int32 {
+        update(model.set(kind,index,value))
+    }
+    @discardableResult func undo() -> Int32 { update(model.undo()) }
+    @discardableResult func redo() -> Int32 { update(model.redo()) }
+    func save() -> Data { model.export(0)! }
+    func export(_ kind: UInt32) -> Data? { model.export(kind) }
+    func open(_ bytes: Data) -> Bool {
+        guard model.restore(bytes) else { return false }
+        refresh()
+        return true
+    }
+    private func update(_ result: Int32) -> Int32 {
+        if result == 1 { refresh() }
+        return result
+    }
+    private func refresh() {
+        preview = model.preview()!
+        revision &+= 1
+    }
+}
