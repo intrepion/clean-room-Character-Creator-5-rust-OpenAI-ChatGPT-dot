@@ -1080,3 +1080,62 @@ fn toe_nails_are_closed_on_authored_toes_and_follow_ankle_pose() {
         e.apply(Command::SetJoint(Joint::LeftAnkleFlex, 0)).unwrap();
     }
 }
+
+#[test]
+fn ear_concha_has_local_bilateral_bind_space_pigment() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let neutral = character_scene(editor.character()).unwrap();
+    let skin = part(&neutral.parts, "Skin palette");
+    let tints = skin.tints.as_ref().unwrap();
+    let mut left = 0;
+    let mut right = 0;
+    let mut local = 0;
+    for ((p, uv), color) in skin.mesh.positions.iter().zip(&skin.mesh.uvs).zip(tints) {
+        if p[1] > 1.61 && p[1] < 1.69 && p[0].abs() > 0.06 && (p[2] + 0.015).abs() < 0.018 {
+            if color[0] <= 246 {
+                if p[0] < 0. {
+                    left += 1;
+                } else {
+                    right += 1;
+                }
+            }
+        } else {
+            // Not a lighting gradient or a tint of nearby face/body surfaces.
+            assert_eq!(color[0], 255, "unrelated vertex: {p:?} {uv:?}");
+        }
+        if color[0] < 255 {
+            local += 1;
+        }
+    }
+    assert!(left >= 2 && right >= 2, "left {left}, right {right}");
+    assert!(local < 100, "too broad: {local}");
+    for cmd in [
+        Command::SetMorph(Morph::Height, 800),
+        Command::SetMorph(Morph::HeadWidth, -700),
+        Command::SetMorph(Morph::EarProjection, 1000),
+        Command::SetMorph(Morph::LegLength, -900),
+        Command::SetJoint(Joint::HeadYaw, 400),
+        Command::SetAppearance(Appearance::Skin, 7),
+    ] {
+        editor.apply(cmd).unwrap();
+    }
+    let altered = character_scene(editor.character()).unwrap();
+    let new = part(&altered.parts, "Skin palette");
+    // Fitted body clipping can subdivide different triangles under extreme
+    // shapes. Compare the authored ear atlas entries, not unrelated counts.
+    let red_map = |part: &Part| {
+        part.mesh
+            .uvs
+            .iter()
+            .zip(part.tints.as_ref().unwrap())
+            .filter(|(_, color)| color[0] < 255)
+            .map(|(uv, color)| (uv.map(f32::to_bits), color[0]))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert_eq!(
+        red_map(skin),
+        red_map(new),
+        "ear pigment stays attached through shape and pose changes"
+    );
+}

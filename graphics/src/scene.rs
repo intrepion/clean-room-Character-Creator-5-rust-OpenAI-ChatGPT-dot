@@ -711,7 +711,27 @@ fn nail_tints(mesh: &Mesh, c: &Character, guides: &[crate::body::DigitGuide]) ->
             }
         }
     }
+    let height = 1. + 0.10 * morph(c, Morph::Height);
+    let leg = 0.08 * morph(c, Morph::LegLength);
+    let ear_y = |y| (y * (1. - leg / 0.88) + leg * 1.79 / 0.88) * height;
+    let ear_band = ear_y(1.61)..ear_y(1.69);
     for ((color, p), uv) in colors.iter_mut().zip(&mesh.positions).zip(&mesh.uvs) {
+        // The pinna shares the original head's cylindrical atlas. A compact
+        // patch of richer cartilage pigmentation follows its conchal bowl,
+        // mirrored on both ears and independent of the chosen pose or shape.
+        // The height guard excludes body and garment vertices with reused UVs.
+        if ear_band.contains(&p[1]) {
+            let v = (uv[1] - 0.669) / 0.042;
+            let u = (uv[0].min(1. - uv[0]) - (0.2245 - 0.006 * v)) / 0.022;
+            let strength = (1. - u * u - v * v).max(0.).powi(2);
+            color[0] -= (14. * strength).round() as u8;
+            color[1] = color[1]
+                .saturating_sub((8. * strength).round() as u8)
+                .max(225);
+            color[2] = color[2]
+                .saturating_sub((2. * strength).round() as u8)
+                .max(225);
+        }
         if uv[1] == 0.43
             && let Some(&[green, blue]) = pigment.get(&p.map(f32::to_bits))
         {
