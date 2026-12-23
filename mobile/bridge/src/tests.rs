@@ -196,3 +196,29 @@ fn preview_packet_matches_shared_scene_and_survives_edits() {
         assert_eq!(bytes(before), first);
     }
 }
+
+#[test]
+fn presets_are_bounded_and_one_undoable_edit() {
+    // SAFETY: valid unique model and documented null.
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_preset(ptr::null_mut(), 1), -1);
+        assert_eq!(fw_preset(m, 4), -1);
+        assert_eq!(fw_preset(m, 0), 0);
+        assert_eq!(fw_set(m, 1, 0, 4), 1);
+        assert_eq!(fw_set(m, 2, 3, 400), 1);
+        let old = bytes(fw_export(m, 0));
+        assert_eq!(fw_preset(m, 2), 1);
+        let new = bytes(fw_export(m, 0));
+        assert_ne!(old, new);
+        assert_eq!(fw_get(m, 1, 0), 4);
+        assert_eq!(fw_get(m, 2, 3), 400);
+        assert_eq!(fw_preset(m, 2), 0);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(bytes(fw_export(m, 0)), old);
+        assert_eq!(fw_preset(m, u32::MAX), -1);
+        assert_eq!(fw_redo(m), 1);
+        assert_eq!(bytes(fw_export(m, 0)), new);
+        fw_free(m);
+    }
+}

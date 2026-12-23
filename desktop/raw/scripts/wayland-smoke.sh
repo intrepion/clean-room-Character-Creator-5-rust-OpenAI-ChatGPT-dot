@@ -188,6 +188,19 @@ if [[ "$panel_mode" == panel ]]; then click 70 685; else key F7; fi
 cmp "$d/test.rigged.glb" "$d/reopened.rigged.glb"
 if [[ "$panel_mode" == panel ]]; then
     cp "$d/test.formwright" "$d/legacy.formwright"
+    click 136 44
+    click 40 441
+    python3 - "$d/test.formwright" <<'PRESET'
+import struct,sys
+b=open(sys.argv[1],'rb').read()
+assert b[:8]==b'FWRIGHT6' and len(b)==90
+assert struct.unpack_from('<h',b,10)==(500,) # shoulder
+assert b[40]==1 and b[42]==1 and b[43]==1 # appearance preserved
+PRESET
+    grim "$d/broad-preset.png"
+    click 40 407
+    click 40 441
+    cmp "$d/legacy.formwright" "$d/test.formwright"
     for y in 291 309 327 345; do click 206 "$y"; done
     click 40 441
     python3 - "$d/test.formwright" <<'PY2'

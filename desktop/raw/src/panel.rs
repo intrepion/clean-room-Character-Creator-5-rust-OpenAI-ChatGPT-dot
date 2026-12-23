@@ -1,7 +1,7 @@
 //! Original dependency-free editor panel. The same logical rectangles drive
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::Session;
-use formwright_engine::{Appearance, Joint, Morph};
+use formwright_engine::{Appearance, Joint, Morph, ProportionPreset};
 
 const W: f32 = 224.;
 const H: f32 = 760.;
@@ -18,6 +18,7 @@ pub enum Command {
     ResetJoint(Joint),
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
+    Preset(ProportionPreset),
     Undo,
     Redo,
     Save,
@@ -51,6 +52,12 @@ impl Rect {
 }
 fn controls(pose_page: usize, f: impl FnMut(Rect, Command)) {
     let mut f = f;
+    for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
+        f(
+            Rect::new(8. + 53. * i as f32, 36., 49., 16.),
+            Command::Preset(preset),
+        );
+    }
     for (i, m) in Morph::ALL.into_iter().enumerate() {
         let y = 67. + i as f32 * 18.;
         f(Rect::new(8., y, 145., 17.), Command::Select(m));
@@ -281,7 +288,6 @@ pub fn build(
     c.rect(Rect::new(0., 0., W, H), [0.017, 0.026, 0.043]);
     c.rect(Rect::new(0., 0., 3., H), ACCENT);
     c.text(12., 15., "FORMWRIGHT", 2., TEXT, 15);
-    c.text(12., 38., "CHARACTER STUDIO", 1., MUTED, 32);
     c.text(12., 55., "SHAPE / VALUE", 1., ACCENT, 32);
     controls(layout.pose_page, |r, cmd| {
         let active = matches!(cmd,Command::Select(m) if m==selected);
@@ -372,6 +378,19 @@ pub fn build(
                     15,
                 );
             }
+            Command::Preset(preset) => c.text(
+                r.x + 3.,
+                r.y + 4.,
+                match preset {
+                    ProportionPreset::Balanced => "BASE",
+                    ProportionPreset::Longline => "TALL",
+                    ProportionPreset::Broad => "BROAD",
+                    ProportionPreset::Compact => "COMPACT",
+                },
+                1.,
+                TEXT,
+                7,
+            ),
             Command::Undo => c.button_text(r, "UNDO / Z"),
             Command::Redo => c.button_text(r, "REDO / Y"),
             Command::Save => c.button_text(r, "SAVE / F5"),

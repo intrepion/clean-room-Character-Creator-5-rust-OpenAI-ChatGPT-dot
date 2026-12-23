@@ -151,3 +151,26 @@ fn posed_session_invalidates_geometry_and_preserves_exact_v2_export() {
     );
     assert_eq!(reopened.character().encode().len(), 44);
 }
+
+#[test]
+fn preset_invalidates_once_and_undo_restores_exactly() {
+    use formwright_engine::{Joint, ProportionPreset};
+    let mut s = Session::new();
+    assert!(s.apply(Action::Cycle(Appearance::Skin)).geometry);
+    assert!(
+        s.apply(Action::AdjustJoint(Joint::LeftElbowBend, 400))
+            .geometry
+    );
+    let before = s.character().clone();
+    let camera = s.camera();
+    assert!(s.apply(Action::Preset(ProportionPreset::Broad)).geometry);
+    assert!(!s.apply(Action::Preset(ProportionPreset::Broad)).redraw);
+    assert_eq!(s.character().appearance(Appearance::Skin), 1);
+    assert_eq!(s.character().joint(Joint::LeftElbowBend), 400);
+    assert_eq!(
+        (s.camera().yaw, s.camera().pitch, s.camera().distance),
+        (camera.yaw, camera.pitch, camera.distance)
+    );
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &before);
+}

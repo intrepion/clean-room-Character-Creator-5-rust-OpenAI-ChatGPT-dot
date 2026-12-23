@@ -1,6 +1,8 @@
 //! Native mobile ABI. Domain validation and history stay in the Rust engine.
 //! Handles are uniquely owned and must be used on one serialized host thread.
-use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph, PROJECT_BYTES};
+use formwright_engine::{
+    Appearance, Character, Command, Editor, Joint, Morph, PROJECT_BYTES, ProportionPreset,
+};
 use std::{ptr, slice};
 mod preview;
 
@@ -78,6 +80,20 @@ pub unsafe extern "C" fn fw_set(model: *mut Model, kind: u32, index: u32, value:
         return -1;
     };
     model.0.apply(command).map_or(-1, i32::from)
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_preset(model: *mut Model, index: u32) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    let Some(&preset) = ProportionPreset::ALL.get(index as usize) else {
+        return -1;
+    };
+    i32::from(model.0.apply_preset(preset))
 }
 
 /// # Safety

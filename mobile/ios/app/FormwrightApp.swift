@@ -67,6 +67,12 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         status.font = .preferredFont(forTextStyle:.footnote)
         status.numberOfLines=2
         status.adjustsFontForContentSizeCategory=true
+        let presets=UIStackView(arrangedSubviews:["Base","Tall","Broad","Compact"].enumerated().map { index,title in
+            button(title,"proportion-preset-\(index)") { [weak self] in
+                if let self { changed(session.preset(UInt32(index))) }
+            }
+        })
+        presets.distribution = .fillEqually
         let toolbar=UIStackView(arrangedSubviews:[
             button("−","decrement") { [weak self] in self?.change(-1) },
             button("+","increment") { [weak self] in self?.change(1) },
@@ -82,7 +88,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Rigged","export-rigged") { [weak self] in self?.export(2) }
         ])
         files.distribution = .fillEqually
-        let stack=UIStackView(arrangedSubviews:[surface,selector,value,toolbar,files,status])
+        let stack=UIStackView(arrangedSubviews:[surface,selector,value,presets,toolbar,files,status])
         stack.axis = .vertical
         stack.spacing=4
         stack.translatesAutoresizingMaskIntoConstraints=false

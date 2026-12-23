@@ -84,6 +84,17 @@ import Foundation
         precondition(second.restore(v6) && second.export(0)==v6)
         try v6.write(to:dir.appendingPathComponent("swift-v6.formwright"))
         try extended.export(1)!.write(to:dir.appendingPathComponent("swift-v6.glb"))
+        let preset=NativeModel()
+        precondition(preset.set(1,0,4)==1 && preset.set(2,3,400)==1)
+        let before=preset.export(0)!
+        precondition(preset.preset(2)==1 && preset.preset(2)==0)
+        let after=preset.export(0)!
+        precondition(preset.get(1,0)==4 && preset.get(2,3)==400)
+        precondition(preset.undo()==1 && preset.export(0)==before)
+        precondition(preset.preset(UInt32.max)==(-1) && preset.redo()==1)
+        precondition(preset.export(0)==after)
+        try after.write(to:dir.appendingPathComponent("swift-preset.formwright"))
+        try preset.export(1)!.write(to:dir.appendingPathComponent("swift-preset.glb"))
         print("Swift native host smoke passed")
     }
 }

@@ -1,6 +1,6 @@
 use formwright_desktop::Session;
 use formwright_desktop::panel::{Command, Layout, build, contains};
-use formwright_engine::{Appearance, Joint, Morph};
+use formwright_engine::{Appearance, Joint, Morph, ProportionPreset};
 #[test]
 fn click_only_controls_inside_panel_and_resize_consistent() {
     for size in [[1280, 900], [700, 600], [300, 250], [100, 60]] {
@@ -12,6 +12,12 @@ fn click_only_controls_inside_panel_and_resize_consistent() {
         assert!(layout.viewport_width() < size[0]);
         let p = |x, y| layout.point(x, y);
         let cmd = |x, y| layout.command(p(x, y));
+        for (i, preset) in ProportionPreset::ALL.into_iter().enumerate() {
+            assert_eq!(
+                cmd(30. + 53. * i as f32, 44.),
+                Some(Command::Preset(preset))
+            );
+        }
         for (i, m) in Morph::ALL.into_iter().enumerate() {
             let y = 67. + i as f32 * 18.;
             assert_eq!(cmd(70., y + 10.), Some(Command::Select(m)));

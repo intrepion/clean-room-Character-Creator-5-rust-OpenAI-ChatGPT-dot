@@ -25,6 +25,8 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
     </section>
     <aside aria-label="Editing controls" class="panel">
       <fieldset><legend>Shape</legend>
+        <div class="actions" aria-label="Starting proportions">{['Balanced','Longline','Broad','Compact'].map((name,i)=><button type="button" data-preset={i}>{name}</button>)}</div>
+        <p>Change proportions only. Undo restores your previous shape.</p>
         {morphs.map((name,i)=><div class="shape"><label for={`morph-${i}`}>{name}</label><input id={`morph-${i}`} type="range" min="-1000" max="1000" step="100" value="0" data-morph={i}/><output for={`morph-${i}`} id={`value-${i}`}>0</output></div>)}
       </fieldset>
       <fieldset><legend>Appearance</legend>

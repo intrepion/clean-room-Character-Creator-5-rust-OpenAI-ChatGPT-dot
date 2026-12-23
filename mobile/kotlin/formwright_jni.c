@@ -22,6 +22,10 @@ JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_write(JNIEnv *env, jobjec
     (void)env; (void)self;
     return fw_set(model(handle), (uint32_t)kind, (uint32_t)index, value);
 }
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_applyPreset(JNIEnv *env, jobject self, jlong handle, jint index) {
+    (void)env; (void)self;
+    return fw_preset(model(handle), (uint32_t)index);
+}
 JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_step(JNIEnv *env, jobject self, jlong handle, jboolean redo) {
     (void)env; (void)self;
     return redo ? fw_redo(model(handle)) : fw_undo(model(handle));

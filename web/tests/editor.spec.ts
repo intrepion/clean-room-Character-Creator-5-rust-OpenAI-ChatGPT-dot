@@ -268,3 +268,20 @@ test('four facial controls preserve v6 project across save, load and import',asy
   await page.locator('#import-confirm').click();
   expect((await download(page,'#project')).equals(saved)).toBe(true);
 });
+
+test('proportion presets preserve appearance and pose and undo as one edit',async({page})=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#skin').selectOption('4'));
+  await changedFrame(page,()=>page.locator('#joint-3').press('End'));
+  const before=await download(page,'#project');
+  await changedFrame(page,()=>page.getByRole('button',{name:'Broad',exact:true}).click());
+  await expect(page.locator('#morph-1')).toHaveValue('500');
+  await expect(page.locator('#skin')).toHaveValue('4');
+  await expect(page.locator('#joint-3')).toHaveValue('950');
+  const after=await download(page,'#project');
+  expect(after.equals(before)).toBe(false);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(before)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(after)).toBe(true);
+});
