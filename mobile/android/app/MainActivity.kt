@@ -13,6 +13,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.Spinner
 import android.widget.TextView
 import java.io.File
@@ -133,7 +134,18 @@ class MainActivity : Activity() {
         framing[4].contentDescription="Left foot"
         framing[5].contentDescription="Right foot"
         row("Mirror pose" to { changed(session.poseTool(0)) }, "Reset pose" to { changed(session.poseTool(1)) })
-        row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) })
+        val comparison=row("Set reference" to { referenceChanged(session.markReference()) }, "Compare / current" to { referenceChanged(session.toggleComparison()) }, "Angle" to {})
+        comparison[2].contentDescription="View angle"
+        comparison[2].setOnClickListener { anchor ->
+            PopupMenu(this,anchor).apply {
+                ViewAngle.entries.forEach { angle -> menu.add(0,angle.ordinal,angle.ordinal,angle.title) }
+                setOnMenuItemClickListener { item ->
+                    val angle=ViewAngle.entries.getOrNull(item.itemId) ?: return@setOnMenuItemClickListener false
+                    session.orient(angle); surface.refresh(); true
+                }
+                show()
+            }
+        }
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })

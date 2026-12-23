@@ -1,10 +1,25 @@
 import Foundation
 
+/// Cardinal inspection views in the original model coordinate system.
+enum ViewAngle: Int, CaseIterable {
+    case front,left,back,right
+    var title: String { ["Front view","Left profile","Back view","Right profile"][rawValue] }
+    var rotation: (Float,Float) {
+        switch self {
+        case .front: (0,1)
+        case .left: (1,0)
+        case .back: (0,-1)
+        case .right: (-1,0)
+        }
+    }
+}
+
 /// UI-thread-owned state. Keep the render packet until a model change succeeds.
 final class StudioSession {
     private let model = NativeModel()
     private(set) var preview: PreviewPacket
     private(set) var revision: UInt64 = 0
+    private var exactAngle:ViewAngle? = .front
     private(set) var yaw: Float = 0
     private(set) var pitch: Float = 0
     private(set) var distance: Float = 3.4
@@ -12,10 +27,10 @@ final class StudioSession {
     func toggleProjection() { orthographic.toggle() }
     private enum Framing { case body,face,leftHand,rightHand,leftFoot,rightFoot }
     private var framing=Framing.body
-    func frameFace(_ face:Bool) { framing=face ? .face : .body; yaw=0; pitch=0; distance=face ? 0.95 : 3.4 }
-    func frameHand(_ left:Bool) { framing=left ? .leftHand : .rightHand; yaw=0; pitch=0; distance=0.60 }
+    func frameFace(_ face:Bool) { framing=face ? .face : .body; orient(.front); distance=face ? 0.95 : 3.4 }
+    func frameHand(_ left:Bool) { framing=left ? .leftHand : .rightHand; orient(.front); distance=0.60 }
 
-    func frameFoot(_ left:Bool) { framing=left ? .leftFoot : .rightFoot; yaw=0; pitch=0; distance=0.60 }
+    func frameFoot(_ left:Bool) { framing=left ? .leftFoot : .rightFoot; orient(.front); distance=0.60 }
 
     private var savedBaseline: Data
     init() {
@@ -25,11 +40,16 @@ final class StudioSession {
     func hasUnsavedEdits() -> Bool { save() != savedBaseline }
     func markSaved() { savedBaseline = save() }
 
+    func orient(_ angle:ViewAngle) {
+        yaw=Float(angle.rawValue)*Float.pi/2; pitch=0; exactAngle=angle
+    }
     func orbit(horizontal: Float, vertical: Float) {
         guard horizontal.isFinite, vertical.isFinite else { return }
         let turn = 2 * Float.pi
+        let prior=(yaw,pitch)
         yaw = (yaw + horizontal.truncatingRemainder(dividingBy: turn)).truncatingRemainder(dividingBy: turn)
         pitch = min(1.45,max(-1.45,pitch+min(3,max(-3,vertical))))
+        if prior != (yaw,pitch) { exactAngle=nil }
     }
     func zoom(factor: Float) {
         guard factor.isFinite, factor > 0 else { return }
@@ -48,7 +68,8 @@ final class StudioSession {
             let p=model.footViewTarget(framing == .leftFoot)
             (x,y,z)=(p.x,p.y,p.z)
         }
-        return [sin(yaw),cos(yaw),sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,orthographic ? 1 : 0,0]
+        let rotation=exactAngle?.rotation ?? (sin(yaw),cos(yaw))
+        return [rotation.0,rotation.1,sin(pitch),cos(pitch),distance,y,Float(width)/Float(height),2.4142137,x,z,orthographic ? 1 : 0,0]
     }
 
     private(set) var fineMode=false

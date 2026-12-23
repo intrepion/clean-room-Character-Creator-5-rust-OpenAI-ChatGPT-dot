@@ -34,16 +34,20 @@ static void write_ppm(const char *path,const unsigned char *pixels){
         assert(fwrite(pixels+((size_t)y*W+x)*4,1,3,f)==3);
     assert(fclose(f)==0);
 }
-static void render_projection(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,float ortho,unsigned char *pixels){
+static void render_uniforms(GLuint prog,GLsizei count,const float values[12],unsigned char *pixels){
     glViewport(0,0,W,H);
     glClearColor(.143f,.168f,.209f,1.0f);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glUseProgram(prog);
-    glUniform4f(glGetUniformLocation(prog,"rotation"),sinf(yaw),cosf(yaw),0,1);
-    glUniform4f(glGetUniformLocation(prog,"view"),distance,target_y,(float)W/H,2.4142137f);
-    glUniform4f(glGetUniformLocation(prog,"center"),target_x,target_z,ortho,0);
+    glUniform4fv(glGetUniformLocation(prog,"rotation"),1,values);
+    glUniform4fv(glGetUniformLocation(prog,"view"),1,values+4);
+    glUniform4fv(glGetUniformLocation(prog,"center"),1,values+8);
     glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0);
     glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     assert(glGetError()==GL_NO_ERROR);
+}
+static void render_projection(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,float ortho,unsigned char *pixels){
+    const float values[12]={sinf(yaw),cosf(yaw),0,1,distance,target_y,(float)W/H,2.4142137f,target_x,target_z,ortho,0};
+    render_uniforms(prog,count,values,pixels);
 }
 static void render(GLuint prog,GLsizei count,float yaw,float distance,float target_y,float target_x,float target_z,unsigned char *pixels){
     render_projection(prog,count,yaw,distance,target_y,target_x,target_z,0,pixels);
@@ -62,7 +66,7 @@ static size_t changed(const unsigned char *a,const unsigned char *b){
     return count;
 }
 int main(int argc,char **argv){
-    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--orthographic")))); // packet, vertex source, fragment source, front ppm, orbit ppm
+    assert(argc==6 || argc==8 || (argc==9 && (!strcmp(argv[8],"--hand") || !strcmp(argv[8],"--orthographic") || !strcmp(argv[8],"--angle")))); // packet, vertex source, fragment source, front ppm, orbit ppm
     size_t size;unsigned char *packet=read_file(argv[1],&size);
     assert(size>=HEADER && !memcmp(packet,"FWVIEW02",8));
     uint32_t vertices=u32(packet+8),indices=u32(packet+12);
@@ -122,8 +126,17 @@ int main(int argc,char **argv){
         float values[12];
         for(size_t i=0;i<12;i++){uint32_t bits=u32(camera+4*i); memcpy(&values[i],&bits,4);assert(isfinite(values[i]));}
         free(camera);
-        assert(values[0]==0 && values[1]==1 && values[2]==0 && values[3]==1);
-        if(!strcmp(argv[8],"--orthographic")){
+        assert(values[2]==0 && values[3]==1);
+        if(!strcmp(argv[8],"--angle")){
+            assert(values[4]==.95f && values[5]>1.6f && values[6]==1 && values[10]==1 && values[11]==0);
+            assert(fabsf(fabsf(values[0])+fabsf(values[1])-1)<.000001f);
+            render_uniforms(prog,(GLsizei)indices,values,orbit);
+            render_uniforms(prog,(GLsizei)indices,values,again);
+            assert(foreground(again)>1000 && changed(orbit,again)==0);
+            write_ppm(argv[7],again);
+            printf("Exact profile: foreground=%zu; exact repeat using native camera packet\n",foreground(again));
+        } else if(!strcmp(argv[8],"--orthographic")){
+            assert(values[0]==0 && values[1]==1);
             assert((values[4]==3.4f || values[4]==.60f) && values[10]==1 && values[11]==0);
             render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],orbit);
             render_projection(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],1,again);
@@ -135,6 +148,7 @@ int main(int argc,char **argv){
             assert(changed(orbit,again)==0);
             puts("Orthographic projection: exact perspective reset using same vertex buffers");
         } else {
+        assert(values[0]==0 && values[1]==1);
         assert(values[4]==.60f && fabsf(values[8])>.1f && values[10]==0 && values[11]==0);
         render(prog,(GLsizei)indices,0,values[4],values[5],values[8],values[9],again);
         size_t skin=0;

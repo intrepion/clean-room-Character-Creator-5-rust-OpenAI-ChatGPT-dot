@@ -115,9 +115,18 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             button("Reset pose","reset-pose") { [weak self] in if let self { changed(session.poseTool(1)) } }
         ])
         poseTools.distribution = .fillEqually
+        let angles=button("Angle","view-angle") {}
+        angles.accessibilityLabel="View angle"
+        angles.showsMenuAsPrimaryAction=true
+        angles.menu=UIMenu(children:ViewAngle.allCases.map { angle in
+            UIAction(title:angle.title) { [weak self] _ in
+                if let self { session.orient(angle); surface.setNeedsDisplay() }
+            }
+        })
         let comparison=UIStackView(arrangedSubviews:[
             button("Set reference","mark-reference") { [weak self] in if let self { referenceChanged(session.markReference()) } },
-            button("Compare / current","compare") { [weak self] in if let self { referenceChanged(session.toggleComparison()) } }
+            button("Compare / current","compare") { [weak self] in if let self { referenceChanged(session.toggleComparison()) } },
+            angles
         ])
         comparison.distribution = .fillEqually
         let toolbar=UIStackView(arrangedSubviews:[
