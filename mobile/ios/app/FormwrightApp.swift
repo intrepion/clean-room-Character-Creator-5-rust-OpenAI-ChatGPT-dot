@@ -56,7 +56,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private var selected = 0
     private lazy var storage = ProjectStorage(url:projectURL)
     private var exportFolder: URL?
-    private enum ImportKind { case project, pose, body, face }
+    private enum ImportKind { case project, pose, body, face, expression }
     private var importKind=ImportKind.project
     private var projectURL: URL {
         FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("character.formwright")
@@ -166,7 +166,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 UIAction(title:title) { [weak self] _ in
                     if let self { changed(session.expressionPreset(UInt32(index))) }
                 }
-            })
+            } + [UIAction(title:"Copy expression from project…") { [weak self] _ in self?.pickProject(kind:.expression) }])
         expressionPresets.showsMenuAsPrimaryAction=true
         let poseTools=UIStackView(arrangedSubviews:[posePresets,expressionPresets,
             button("Mirror pose","mirror-pose") { [weak self] in if let self { changed(session.poseTool(0)) } },
@@ -356,8 +356,15 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 guard session.open(bytes) else { report("Invalid project; current edits preserved");return }
                 report("Project opened");refresh()
             } else {
-                let label=kind == .pose ? "Pose" : kind == .body ? "Body shape" : "Face shape"
-                let result=kind == .pose ? session.copyPose(bytes) : session.copyShape(bytes,kind == .body ? 0 : 1)
+                let label:String
+                let result:Int32
+                switch kind {
+                case .pose: label="Pose";result=session.copyPose(bytes)
+                case .body: label="Body shape";result=session.copyShape(bytes,0)
+                case .face: label="Face shape";result=session.copyShape(bytes,1)
+                case .expression: label="Expression";result=session.copyExpression(bytes)
+                case .project: return
+                }
                 switch result {
                 case 1: report(label+" copied");refresh()
                 case 0: report(label+" already matches")

@@ -113,6 +113,7 @@ class StudioSession : AutoCloseable {
     fun toggleComparison(): Int = update(model.reference(1))
     fun poseTool(operation: Int): Int = update(model.poseTool(operation))
     fun copyPose(bytes: ByteArray): Int = update(model.copyPose(bytes))
+    fun copyExpression(bytes: ByteArray): Int = update(model.copyExpression(bytes))
     fun copyShape(bytes:ByteArray,region:Int):Int = update(model.copyShape(bytes,region))
     fun undo(): Int = update(model.undo())
     fun redo(): Int = update(model.redo())

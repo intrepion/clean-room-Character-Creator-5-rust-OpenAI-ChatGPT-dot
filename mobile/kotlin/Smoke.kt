@@ -783,5 +783,30 @@ fun main(args: Array<String>) {
             File(args[0],"kotlin-copied-shape.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         }
     }
+    StudioSession().use { exprSource ->
+        check(exprSource.set(0,4,-1000)==1 && exprSource.set(0,20,350)==1 && exprSource.set(0,21,600)==1)
+        val exprBytes=exprSource.save()
+        StudioSession().use { exprTarget ->
+            check(exprTarget.set(0,4,1000)==1 && exprTarget.set(0,16,450)==1)
+            check(exprTarget.set(1,2,5)==1 && exprTarget.set(2,26,250)==1)
+            val beforeExpr=exprTarget.save()
+            val beforePacket=exprTarget.preview
+            check(exprTarget.copyExpression(byteArrayOf(1,2))== -1 && exprTarget.copyExpression(ByteArray(128))== -1)
+            check(exprTarget.preview===beforePacket && exprTarget.save().contentEquals(beforeExpr))
+            check(exprTarget.copyExpression(exprBytes)==1 && exprTarget.get(0,4)==1000 && exprTarget.get(0,16)==0 && exprTarget.get(0,20)==350 && exprTarget.get(0,21)==600)
+            check(exprTarget.get(1,2)==5 && exprTarget.get(2,26)==250)
+            val copiedExpr=exprTarget.save()
+            val copiedPacket=exprTarget.preview
+            check(exprTarget.copyExpression(exprBytes)==0 && exprTarget.preview===copiedPacket)
+            check(exprTarget.undo()==1 && exprTarget.save().contentEquals(beforeExpr))
+            check(exprTarget.copyExpression(beforeExpr)==0 && exprTarget.redo()==1 && exprTarget.save().contentEquals(copiedExpr))
+            check(exprSource.save().contentEquals(exprBytes))
+            File(args[0],"kotlin-copied-expression.formwright").writeBytes(copiedExpr)
+            File(args[0],"kotlin-copied-expression.glb").writeBytes(exprTarget.export(1)!!)
+            File(args[0],"kotlin-copied-expression-rigged.glb").writeBytes(exprTarget.export(2)!!)
+            val packet=exprTarget.preview.data()
+            File(args[0],"kotlin-copied-expression.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        }
+    }
     println("Kotlin JVM native host smoke passed")
 }

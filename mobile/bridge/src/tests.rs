@@ -656,3 +656,44 @@ fn copy_shape_abi_validates_region_and_source_and_preserves_other_fields() {
         fw_free(target);
     }
 }
+
+#[test]
+fn copy_expression_abi_validates_source_and_preserves_other_fields() {
+    // SAFETY: unique live models or null, accepted input spans remain readable.
+    unsafe {
+        let source = fw_new();
+        let target = fw_new();
+        assert_eq!(fw_set(source, 0, 4, -1000), 1);
+        assert_eq!(fw_set(source, 0, 20, 350), 1);
+        assert_eq!(fw_set(source, 0, 21, 600), 1);
+        let src = bytes(fw_export(source, 0));
+        assert_eq!(fw_set(target, 0, 4, 1000), 1);
+        assert_eq!(fw_set(target, 0, 16, 450), 1);
+        assert_eq!(fw_set(target, 1, 2, 5), 1);
+        assert_eq!(fw_set(target, 2, 26, 250), 1);
+        let before = bytes(fw_export(target, 0));
+        assert_eq!(
+            fw_copy_expression(ptr::null_mut(), src.as_ptr(), src.len()),
+            -1
+        );
+        assert_eq!(fw_copy_expression(target, ptr::null(), src.len()), -1);
+        assert_eq!(fw_copy_expression(target, src.as_ptr(), 0), -1);
+        assert_eq!(fw_copy_expression(target, src.as_ptr(), usize::MAX), -1);
+        assert_eq!(fw_copy_expression(target, b"bad".as_ptr(), 3), -1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        let mut expected = Editor::new(Character::decode(&before).unwrap());
+        assert!(expected.copy_expression(&Character::decode(&src).unwrap()));
+        assert_eq!(fw_copy_expression(target, src.as_ptr(), src.len()), 1);
+        let after = bytes(fw_export(target, 0));
+        assert_eq!(after, expected.character().encode());
+        assert_eq!(fw_copy_expression(target, src.as_ptr(), src.len()), 0);
+        assert_eq!(fw_undo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        assert_eq!(fw_copy_expression(target, before.as_ptr(), before.len()), 0);
+        assert_eq!(fw_redo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), after);
+        assert_eq!(bytes(fw_export(source, 0)), src);
+        fw_free(source);
+        fw_free(target);
+    }
+}

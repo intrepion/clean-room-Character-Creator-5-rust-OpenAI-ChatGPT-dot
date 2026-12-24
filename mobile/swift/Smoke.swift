@@ -689,6 +689,26 @@ import Foundation
         try shapeTarget.export(1)!.write(to:dir.appendingPathComponent("swift-copied-shape.glb"))
         try shapeTarget.export(2)!.write(to:dir.appendingPathComponent("swift-copied-shape-rigged.glb"))
         try copiedShapePacket.write(to:dir.appendingPathComponent("swift-copied-shape.preview"))
+        let exprSource=StudioSession()
+        precondition(exprSource.set(0,4,-1000)==1 && exprSource.set(0,20,350)==1 && exprSource.set(0,21,600)==1)
+        let exprBytes=exprSource.save()
+        let exprTarget=StudioSession()
+        precondition(exprTarget.set(0,4,1000)==1 && exprTarget.set(0,16,450)==1)
+        precondition(exprTarget.set(1,2,5)==1 && exprTarget.set(2,26,250)==1)
+        let beforeExpr=exprTarget.save(), beforeExprRevision=exprTarget.revision
+        precondition(exprTarget.copyExpression(Data([1,2]))==(-1) && exprTarget.copyExpression(Data(repeating:0,count:128))==(-1))
+        precondition(exprTarget.revision==beforeExprRevision && exprTarget.save()==beforeExpr)
+        precondition(exprTarget.copyExpression(exprBytes)==1 && exprTarget.get(0,4)==1000 && exprTarget.get(0,16)==0 && exprTarget.get(0,20)==350 && exprTarget.get(0,21)==600)
+        precondition(exprTarget.get(1,2)==5 && exprTarget.get(2,26)==250)
+        let copiedExpr=exprTarget.save(), copiedExprPacket=exprTarget.preview.data
+        precondition(exprTarget.copyExpression(exprBytes)==0 && exprTarget.revision==beforeExprRevision+1)
+        precondition(exprTarget.undo()==1 && exprTarget.save()==beforeExpr)
+        precondition(exprTarget.copyExpression(beforeExpr)==0 && exprTarget.redo()==1 && exprTarget.save()==copiedExpr)
+        precondition(exprTarget.preview.data==copiedExprPacket && exprSource.save()==exprBytes)
+        try copiedExpr.write(to:dir.appendingPathComponent("swift-copied-expression.formwright"))
+        try exprTarget.export(1)!.write(to:dir.appendingPathComponent("swift-copied-expression.glb"))
+        try exprTarget.export(2)!.write(to:dir.appendingPathComponent("swift-copied-expression-rigged.glb"))
+        try copiedExprPacket.write(to:dir.appendingPathComponent("swift-copied-expression.preview"))
         print("Swift native host smoke passed")
     }
 }

@@ -53,6 +53,7 @@ int32_t fw_redo(FwModel *model);
 int32_t fw_restore(FwModel *model, const uint8_t *bytes, size_t len);
 /* Transfer only the validated source joint pose; preserves history. */
 int32_t fw_copy_pose(FwModel *model, const uint8_t *bytes, size_t len);
+int32_t fw_copy_expression(FwModel *model, const uint8_t *bytes, size_t len);
 /* Transfer body (0) or structural face (1) shape only, excluding expression. */
 int32_t fw_copy_shape(FwModel *model, const uint8_t *bytes, size_t len, uint32_t region);
 /* Export kind: 0 project, 1 static GLB, 2 rigged GLB, 3 preview, 5 expression rig. */
