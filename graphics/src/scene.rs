@@ -434,28 +434,67 @@ fn upper_lashes(lid: &Mesh, side: f32, closure: f32) -> Mesh {
             [0., 0.0004, 0.],
         );
         let tip = add(add(root, direction.map(|v| v * length)), [0., 0.0009, 0.]);
-        let base = mesh.positions.len() as u32;
-        for (centre, radius, t) in [(root, 0.00012, 0.), (mid, 0.000055, 0.60)] {
-            for k in 0..3 {
-                let (sn, cs) = (TAU * k as f32 / 3.).sin_cos();
-                let n = add(a.map(|v| v * cs), b.map(|v| v * sn));
-                vertex(
-                    &mut mesh,
-                    add(centre, n.map(|v| v * radius)),
-                    n,
-                    [k as f32 / 3., t],
-                );
-            }
-        }
-        vertex(&mut mesh, tip, direction, [0.5, 1.]);
-        mesh.indices.extend([base, base + 2, base + 1]);
-        for k in 0..3 {
-            let next = (k + 1) % 3;
-            let (a, b, c, d) = (base + k, base + next, base + k + 3, base + next + 3);
-            mesh.indices.extend([a, b, c, b, d, c, c, d, base + 6]);
-        }
+        lash_wedge(
+            &mut mesh,
+            [root, mid, tip],
+            [direction, a, b],
+            [0.00012, 0.000055],
+        );
     }
     mesh
+}
+// Shorter, sparser lower lashes follow the lower rim, including the
+// closed-lid seam. Their tip curves away from the upper lash layer.
+fn lower_lashes(lid: &Mesh, side: f32, closure: f32) -> Mesh {
+    let mut mesh = empty();
+    for j in (26..=46).step_by(2) {
+        let root = lid.positions[j];
+        let (s, c) = angle(j);
+        let direction = unit([0.35 * c, -0.32 + 0.20 * s - 0.08 * closure.max(0.), 0.88]);
+        let a = unit(cross([0., 1., 0.], direction));
+        let b = cross(direction, a);
+        let length =
+            (0.00145 - 0.00045 * s + 0.00025 * side * c) * [0.89, 1.05, 0.95, 1.][(j / 2) % 4];
+        let mid = add(
+            add(root, direction.map(|v| v * length * 0.60)),
+            [0., -0.00010, 0.],
+        );
+        let tip = add(add(root, direction.map(|v| v * length)), [0., -0.00025, 0.]);
+        lash_wedge(
+            &mut mesh,
+            [root, mid, tip],
+            [direction, a, b],
+            [0.000080, 0.000035],
+        );
+    }
+    mesh
+}
+fn lash_wedge(
+    mesh: &mut Mesh,
+    [root, mid, tip]: [[f32; 3]; 3],
+    [direction, a, b]: [[f32; 3]; 3],
+    radii: [f32; 2],
+) {
+    let base = mesh.positions.len() as u32;
+    for (centre, radius, t) in [(root, radii[0], 0.), (mid, radii[1], 0.60)] {
+        for k in 0..3 {
+            let (sn, cs) = (TAU * k as f32 / 3.).sin_cos();
+            let n = add(a.map(|v| v * cs), b.map(|v| v * sn));
+            vertex(
+                mesh,
+                add(centre, n.map(|v| v * radius)),
+                n,
+                [k as f32 / 3., t],
+            );
+        }
+    }
+    vertex(mesh, tip, direction, [0.5, 1.]);
+    mesh.indices.extend([base, base + 2, base + 1]);
+    for k in 0..3 {
+        let next = (k + 1) % 3;
+        let (a, b, c, d) = (base + k, base + next, base + k + 3, base + next + 3);
+        mesh.indices.extend([a, b, c, b, d, c, c, d, base + 6]);
+    }
 }
 // Open only the forward-facing skin under the eyelid annuli, preserving
 // the original closed standing control cage and its garment/scalp atlas.
@@ -1123,18 +1162,21 @@ type BindGeometry = (Scene, Vec<crate::body::DigitGuide>, [[f32; 3]; 2]);
 struct LidTarget {
     lids: Mesh,
     lashes: Mesh,
+    lower_lashes: Mesh,
 }
 impl LidTarget {
     fn empty() -> Self {
         Self {
             lids: empty(),
             lashes: empty(),
+            lower_lashes: empty(),
         }
     }
     fn mesh<'a>(&'a self, name: &str, base: &'a Mesh) -> &'a Mesh {
         match name {
             "Eyelid skin" => &self.lids,
             "Upper lashes" => &self.lashes,
+            "Lower lashes" => &self.lower_lashes,
             _ => base,
         }
     }
@@ -1170,6 +1212,11 @@ fn bind_scene_with_lids(
         crate::hair::brow_color(character).map(|v| v * 0.40),
         0.82,
     );
+    let mut lower = part(
+        "Lower lashes",
+        crate::hair::brow_color(character).map(|v| v * 0.40),
+        0.82,
+    );
     let reference_y = 1.666;
     let y = body_y(character, vertical_position(character, reference_y));
     let width = 1.0
@@ -1191,11 +1238,16 @@ fn bind_scene_with_lids(
         append(&mut sclera.mesh, globe_band(center, 0.52, PI, 20));
         let lid = eyelid(&patch, center, opening, closure)?;
         append(&mut lashes.mesh, upper_lashes(&lid, sign, closure));
+        append(&mut lower.mesh, lower_lashes(&lid, sign, closure));
         append(&mut lids.mesh, lid);
         if let Some(targets) = targets.as_deref_mut() {
             for (target, value) in targets.iter_mut().zip([0., 1., -1.]) {
                 let endpoint = eyelid(&patch, center, opening, value)?;
                 append(&mut target.lashes, upper_lashes(&endpoint, sign, value));
+                append(
+                    &mut target.lower_lashes,
+                    lower_lashes(&endpoint, sign, value),
+                );
                 append(&mut target.lids, endpoint);
             }
         }
@@ -1236,6 +1288,7 @@ fn bind_scene_with_lids(
     if let Some(oral) = oral {
         parts.extend(oral);
     }
+    parts.push(lower);
     Some((Scene { parts }, guides, centers))
 }
 pub fn character_scene(character: &Character) -> Option<Scene> {
@@ -1334,8 +1387,13 @@ fn expression_topology(base: &Scene, target: &LidTarget) -> bool {
         .parts
         .iter()
         .find(|p| p.material.name == "Upper lashes");
+    let lower = base
+        .parts
+        .iter()
+        .find(|p| p.material.name == "Lower lashes");
     lid.is_some_and(|p| mesh_topology(&p.mesh, &target.lids))
         && lash.is_some_and(|p| mesh_topology(&p.mesh, &target.lashes))
+        && lower.is_some_and(|p| mesh_topology(&p.mesh, &target.lower_lashes))
 }
 // A missing bufferView represents all-zero deltas under glTF 2.0. This
 // preserves the same target count on every primitive without padding the body.
@@ -1771,10 +1829,11 @@ mod tests {
         let rig = crate::pose::Rig::new(&c, &guides).with_eyes(&c, centers);
         assert!(encode_expression_rig(&base, &targets, &rig).is_some());
         assert!(expression_rigged_character_glb(&c).is_some());
-        for field in 0..5 {
+        for field in 0..6 {
             let mut target = LidTarget {
                 lids: targets[0].lids.clone(),
                 lashes: targets[0].lashes.clone(),
+                lower_lashes: targets[0].lower_lashes.clone(),
             };
             match field {
                 0 => {
@@ -1787,8 +1846,11 @@ mod tests {
                     target.lids.indices.pop();
                 }
                 3 => target.lids.uvs[0][0] += 0.1,
-                _ => {
+                4 => {
                     target.lashes.positions.pop();
+                }
+                _ => {
+                    target.lower_lashes.positions.pop();
                 }
             }
             assert!(encode_expression_rig(&base, &[target], &rig).is_none());
@@ -1803,6 +1865,11 @@ mod tests {
             .parts
             .retain(|p| p.material.name != "Upper lashes");
         assert!(!expression_topology(&missing_lashes, &targets[0]));
+        let mut missing_lower = base.clone();
+        missing_lower
+            .parts
+            .retain(|p| p.material.name != "Lower lashes");
+        assert!(!expression_topology(&missing_lower, &targets[0]));
     }
     use super::*;
     include!("../tests/private/sampler_equivalence.rs");
@@ -1821,10 +1888,11 @@ mod tests {
     #[test]
     fn scene_construction_uses_sampler_in_same_instrumented_binary() {
         let scene = character_scene(&Character::default()).unwrap();
-        assert_eq!(scene.parts.len(), 14);
+        assert_eq!(scene.parts.len(), 15);
         assert_eq!(scene.parts[11].material.name, "Upper lashes");
         assert_eq!(scene.parts[12].material.name, "Natural fingernail plates");
         assert_eq!(scene.parts[13].material.name, "Natural toenail plates");
+        assert_eq!(scene.parts[14].material.name, "Lower lashes");
     }
     #[test]
     fn opened_and_pressed_mouth_construct_in_instrumented_binary() {
@@ -1837,7 +1905,7 @@ mod tests {
                 ))
                 .unwrap();
             let scene = character_scene(editor.character()).unwrap();
-            assert_eq!(scene.parts.len(), if value > 0 { 17 } else { 14 });
+            assert_eq!(scene.parts.len(), if value > 0 { 18 } else { 15 });
             assert_eq!(
                 scene.parts[7].material.name,
                 if value > 0 {

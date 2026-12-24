@@ -1853,3 +1853,93 @@ fn medial_lid_margin_is_warmer_than_temporal_edge_and_fades_into_skin() {
         );
     }
 }
+
+#[test]
+fn lower_lashes_are_shorter_downward_tapered_and_follow_the_lower_lid() {
+    use formwright_engine::Joint;
+    let mut editor = Editor::default();
+    let verify = |c: &Character| {
+        let scene = character_scene(c).unwrap();
+        let lids = part(&scene.parts, "Eyelid skin");
+        let lower = part(&scene.parts, "Lower lashes");
+        assert_eq!(lower.mesh.positions.len(), 2 * 11 * 7);
+        assert_eq!(lower.mesh.indices.len(), 2 * 11 * 30);
+        for (lid, lashes) in lids
+            .mesh
+            .positions
+            .as_chunks::<245>()
+            .0
+            .iter()
+            .zip(lower.mesh.positions.as_chunks::<77>().0.iter())
+        {
+            for (j, strand) in lashes.as_chunks::<7>().0.iter().enumerate() {
+                let root: [f32; 3] =
+                    std::array::from_fn(|k| (strand[0][k] + strand[1][k] + strand[2][k]) / 3.);
+                let rim = lid[26 + 2 * j];
+                let error = (0..3)
+                    .map(|k| (root[k] - rim[k]).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!(error < 0.00003, "lower root {j}: {error}");
+                let length = (0..3)
+                    .map(|k| (strand[6][k] - root[k]).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                assert!(
+                    (0.001..0.003).contains(&length),
+                    "lower lash length {length}"
+                );
+                if c.joint(Joint::HeadYaw) == 0 {
+                    assert!(strand[6][1] < root[1] - 0.00025);
+                    assert!(strand[6][2] > root[2] + 0.0004);
+                }
+            }
+        }
+        for (strand, indices) in lower.mesh.indices.as_chunks::<30>().0.iter().enumerate() {
+            let mut edges = std::collections::BTreeMap::new();
+            for &[a, b, c] in indices.as_chunks::<3>().0 {
+                assert!(
+                    [a, b, c]
+                        .iter()
+                        .all(|&i| (strand * 7..strand * 7 + 7).contains(&(i as usize)))
+                );
+                assert!(a != b && b != c && a != c);
+                for edge in [(a, b), (b, c), (c, a)] {
+                    *edges.entry(edge).or_insert(0) += 1;
+                }
+            }
+            assert!(
+                edges
+                    .iter()
+                    .all(|(&(a, b), &n)| n == 1 && edges.get(&(b, a)) == Some(&1))
+            );
+        }
+        assert!(
+            lower
+                .mesh
+                .normals
+                .iter()
+                .all(|n| (n.iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 0.001)
+        );
+        (lower.mesh.positions.clone(), lower.material.color)
+    };
+    let (neutral, color) = verify(editor.character());
+    for value in [-1000, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::LidClosure, value))
+            .unwrap();
+        let (changed, _) = verify(editor.character());
+        assert_ne!(changed, neutral);
+        assert!(formwright_geometry::expression_rigged_character_glb(editor.character()).is_some());
+    }
+    editor
+        .apply(Command::SetJoint(Joint::HeadYaw, 350))
+        .unwrap();
+    let (posed, _) = verify(editor.character());
+    editor
+        .apply(Command::SetAppearance(Appearance::HairColor, 4))
+        .unwrap();
+    let (recolored, new_color) = verify(editor.character());
+    assert_eq!(recolored, posed);
+    assert_ne!(new_color, color);
+}

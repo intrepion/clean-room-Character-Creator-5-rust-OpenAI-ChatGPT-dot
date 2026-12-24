@@ -27,7 +27,7 @@ def check(static,original,textured):
                 moved=int((np.linalg.norm(pa-p0,axis=1)>1e-5).sum())
                 if moved:
                     name=a['materials'][x['material']]['name']
-                    assert name in ('Eyelid skin','Upper lashes'),name
+                    assert name in ('Eyelid skin','Upper lashes','Lower lashes'),name
                     by_part[name]=moved;changed+=moved
             assert poserr<1e-10 and normerr<1e-10
             # A target may coincide with the source expression, legitimately.
