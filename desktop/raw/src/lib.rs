@@ -281,6 +281,20 @@ impl Session {
             geometry: changed,
         })
     }
+    /// Copy only a validated source's body or structural face fields.
+    /// Keep the destination save baseline and create one history step.
+    pub fn copy_shape_from(
+        &mut self,
+        path: &Path,
+        region: formwright_engine::ShapeRegion,
+    ) -> Result<Change, formwright_storage::Error> {
+        let source = formwright_storage::load(path)?;
+        let changed = self.editor.copy_shape(&source, region);
+        Ok(Change {
+            redraw: changed,
+            geometry: changed,
+        })
+    }
     pub fn reload(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
         let character = formwright_storage::load(path)?;
         self.saved = character.clone();

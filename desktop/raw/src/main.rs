@@ -797,21 +797,37 @@ impl ApplicationHandler for App {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let project = PathBuf::from(args.next().ok_or(
-        "Usage: formwright-desktop PROJECT.formwright OUTPUT.glb [--pose-from SOURCE.formwright]",
+        "Usage: formwright-desktop PROJECT.formwright OUTPUT.glb [--pose-from SOURCE.formwright | --shape-from SOURCE.formwright body|face]",
     )?);
     let export = PathBuf::from(
         args.next()
             .ok_or("An explicit GLB export path is required")?,
     );
-    let pose_source = match args.next() {
+    use formwright_engine::ShapeRegion;
+    enum Transfer {
+        Pose(PathBuf),
+        Shape(PathBuf, ShapeRegion),
+    }
+    let transfer = match args.next() {
         None => None,
-        Some(flag) if flag == "--pose-from" => Some(PathBuf::from(
+        Some(flag) if flag == "--pose-from" => Some(Transfer::Pose(PathBuf::from(
             args.next().ok_or("--pose-from requires a source project")?,
-        )),
-        Some(_) => return Err("Expected optional --pose-from SOURCE.formwright".into()),
+        ))),
+        Some(flag) if flag == "--shape-from" => {
+            let source = PathBuf::from(args.next().ok_or("--shape-from requires a source project")?);
+            let region = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+                Some("body") => ShapeRegion::Body,
+                Some("face") => ShapeRegion::Face,
+                _ => return Err("--shape-from region must be body or face".into()),
+            };
+            Some(Transfer::Shape(source, region))
+        }
+        Some(_) => return Err("Expected optional --pose-from SOURCE.formwright or --shape-from SOURCE.formwright body|face".into()),
     };
     if args.next().is_some() || project == export {
-        return Err("Provide distinct project and GLB paths, and one optional pose source".into());
+        return Err(
+            "Provide distinct project and GLB paths, and one optional component source".into(),
+        );
     }
     let mut session = Session::new();
     match session.reload(&project) {
@@ -819,14 +835,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(formwright_storage::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
-    let status = if let Some(source) = pose_source {
-        if session.copy_pose_from(&source)?.geometry {
-            "Pose copied; F5 saves, Z undoes".to_owned()
-        } else {
-            "Pose already matches".to_owned()
+    let status = match transfer {
+        Some(Transfer::Pose(source)) => {
+            if session.copy_pose_from(&source)?.geometry {
+                "Pose copied; F5 saves, Z undoes".to_owned()
+            } else {
+                "Pose already matches".to_owned()
+            }
         }
-    } else {
-        String::new()
+        Some(Transfer::Shape(source, region)) => {
+            let label = match region {
+                ShapeRegion::Body => "Body shape",
+                ShapeRegion::Face => "Face shape",
+            };
+            if session.copy_shape_from(&source, region)?.geometry {
+                format!("{label} copied; F5 saves, Z undoes")
+            } else {
+                format!("{label} already matches")
+            }
+        }
+        None => String::new(),
     };
     let ev = EventLoop::new()?;
     ev.set_control_flow(ControlFlow::Wait);

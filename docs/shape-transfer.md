@@ -54,3 +54,27 @@ CLI reference, and both preview packets match the native desktop
 packer at 26,595 vertices and 147,522 indices. Source ABI coverage
 is 227/227 lines and 74/74 branch outcomes with unchanged preview
 coverage. Physical-device document picker acceptance is separate.
+
+The native desktop editor also accepts an explicit selective source
+at startup (one component per launch):
+
+```sh
+cargo run --manifest-path desktop/raw/Cargo.toml --locked -- \
+  destination.formwright character.glb --shape-from source.formwright face
+```
+
+Use `body` instead of `face` for the body region. The working character
+is an unsaved edit until F5 and can be undone using Z. An identical
+region opens clean; invalid arguments, regions, or source files are
+rejected before creating a window. This is an explicit launch option,
+not a desktop file picker. The separate `copy-shape` headless command
+can apply both regions noninteractively.
+
+Both focused isolated native-window startup tests passed: face-only
+transfer and subsequent body transfer, including invalid argument and
+region rejection, exact undo/redo viewport, unsaved baseline, explicit
+save, read-only source, clean identical reopen and byte-identical
+reopened GLB. All six static/rigged/reopened GLBs validated. The final
+combined native project and static mesh match the independent CLI
+reference exactly. Both session and panel unit suites passed at
+282/282 and 654/654 measured lines, and 20/20 and 112/112 branch outcomes.

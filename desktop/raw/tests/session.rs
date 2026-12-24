@@ -827,3 +827,67 @@ fn copy_pose_from_validated_file_keeps_target_identity_and_baseline() {
     assert_eq!(fs::read(&target_path).unwrap(), after.encode());
     assert_eq!(fs::read(&source_path).unwrap(), source_bytes);
 }
+
+#[test]
+fn copy_shape_from_validated_file_keeps_other_components_and_saved_baseline() {
+    use formwright_engine::ShapeRegion;
+    let d = Temp::new();
+    let source_path = d.0.join("source.formwright");
+    let target_path = d.0.join("target.formwright");
+    let mut source = Session::new();
+    source.apply(Action::Adjust(Morph::HeadWidth, -800));
+    source.apply(Action::Adjust(Morph::Height, -700));
+    source.apply(Action::Adjust(Morph::JawOpening, -500));
+    source.save(&source_path).unwrap();
+    let source_bytes = fs::read(&source_path).unwrap();
+    let mut target = Session::new();
+    target.apply(Action::Adjust(Morph::HeadWidth, 700));
+    target.apply(Action::Adjust(Morph::Height, 400));
+    target.apply(Action::Adjust(Morph::JawOpening, 350));
+    target.apply(Action::Cycle(Appearance::Skin));
+    target.apply(Action::AdjustJoint(Joint::HeadRoll, 250));
+    target.save(&target_path).unwrap();
+    let before = target.character().clone();
+    let saved_bytes = fs::read(&target_path).unwrap();
+    assert!(
+        target
+            .copy_shape_from(&d.0.join("missing"), ShapeRegion::Body)
+            .is_err()
+    );
+    fs::write(d.0.join("bad"), b"bad").unwrap();
+    assert!(
+        target
+            .copy_shape_from(&d.0.join("bad"), ShapeRegion::Face)
+            .is_err()
+    );
+    assert_eq!(target.character(), &before);
+    assert!(!target.dirty());
+    let mut expected = formwright_engine::Editor::new(before.clone());
+    for region in [ShapeRegion::Face, ShapeRegion::Body] {
+        assert!(expected.copy_shape(source.character(), region));
+        assert_eq!(
+            target.copy_shape_from(&source_path, region).unwrap(),
+            Change {
+                redraw: true,
+                geometry: true
+            }
+        );
+        assert_eq!(target.character(), expected.character());
+        assert!(target.dirty());
+        assert_eq!(
+            target.copy_shape_from(&source_path, region).unwrap(),
+            Change::default()
+        );
+        assert_eq!(fs::read(&target_path).unwrap(), saved_bytes);
+    }
+    let after = target.character().clone();
+    assert!(target.apply(Action::Undo).geometry);
+    assert!(target.apply(Action::Undo).geometry);
+    assert_eq!(target.character(), &before);
+    assert!(!target.dirty());
+    assert!(target.apply(Action::Redo).geometry);
+    assert!(target.apply(Action::Redo).geometry);
+    target.save(&target_path).unwrap();
+    assert_eq!(fs::read(&target_path).unwrap(), after.encode());
+    assert_eq!(fs::read(&source_path).unwrap(), source_bytes);
+}
