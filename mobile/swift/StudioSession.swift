@@ -97,6 +97,7 @@ final class StudioSession {
         return set(kind,index,value+direction*step)
     }
     func morphRegion(_ index:UInt32)->Int32 { model.morphRegion(index) }
+    func jointRegion(_ index:UInt32)->Int32 { model.jointRegion(index) }
     func get(_ kind: UInt32,_ index: UInt32) -> Int32 { model.get(kind,index) }
     @discardableResult func set(_ kind: UInt32,_ index: UInt32,_ value: Int32) -> Int32 {
         update(model.set(kind,index,value))

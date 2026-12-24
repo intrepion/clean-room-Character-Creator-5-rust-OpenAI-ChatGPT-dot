@@ -74,12 +74,12 @@ class MainActivity : Activity() {
         root.addView(surface, LinearLayout.LayoutParams(-1,0,1f))
         val selector=Spinner(this).apply { contentDescription="Editing field" }
         val category=Spinner(this).apply { contentDescription="Editing category" }
-        category.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("All","Body","Face","Appearance","Pose"))
+        category.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("All","Body","Face","Appearance","Pose","Head & torso","Arms & hands","Legs & feet"))
         val categories=fields.map { f ->
             when(f.kind) {
                 0 -> session.morphRegion(f.index)+1
                 1 -> 3
-                else -> 4
+                else -> session.jointRegion(f.index)+5
             }
         }
         var visibleFields=fields.indices.toList()
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         }
         category.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
             override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) {
-                val next=fields.indices.filter { i -> position==0 || categories[i]==position }
+                val next=fields.indices.filter { i -> position==0 || categories[i]==position || (position==4 && fields[i].kind==2) }
                 if(next==visibleFields)return
                 val target=if(selected in next)selected else next.first()
                 visibleFields=next

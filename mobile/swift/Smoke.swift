@@ -203,6 +203,10 @@ import Foundation
         precondition(bodyIndices==[0,1,2,3,10,11,18,19,22,23,24])
         precondition((0..<25).filter { regions.morphRegion(UInt32($0))==1 }.count==14)
         precondition(regions.morphRegion(99)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
+        precondition((0..<25).filter { regions.jointRegion(UInt32($0))==0 }==[0,5,14,19,20])
+        precondition((0..<25).filter { regions.jointRegion(UInt32($0))==1 }==[1,2,3,4,10,11,15,16,17,18,21,22])
+        precondition((0..<25).filter { regions.jointRegion(UInt32($0))==2 }==[6,7,8,9,12,13,23,24])
+        precondition(regions.jointRegion(UInt32.max)==(-1) && regions.save()==initialRegions && regions.revision==regionRevision && regions.undo()==0)
         let handStudio=StudioSession()
         let handBody=handStudio.uniforms(width:384,height:384)!
         let handProject=handStudio.save(), handPacket=handStudio.preview.data, handGLB=handStudio.export(1)!

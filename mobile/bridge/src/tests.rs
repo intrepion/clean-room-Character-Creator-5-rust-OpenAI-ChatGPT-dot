@@ -556,3 +556,11 @@ fn body_preset_validates_indices_and_preserves_face_and_expression() {
         fw_free(m);
     }
 }
+
+#[test]
+fn pose_region_metadata_is_bounded_and_shared() {
+    for (index, joint) in Joint::ALL.into_iter().enumerate() {
+        assert_eq!(fw_joint_region(index as u32), joint.region() as i32);
+    }
+    assert_eq!(fw_joint_region(u32::MAX), -1);
+}
