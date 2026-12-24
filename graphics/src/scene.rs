@@ -775,8 +775,13 @@ fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
             let x = u * width;
             let top = mouth_line(character, y, height, u);
             let open = mouth_gap(character, height, u);
-            let upper_y = top - 0.0024 * height;
-            let lower_y = top - open + 0.0028 * height;
+            // A narrow aperture reveals the incisal edges, not overlapping
+            // crowns. Keep tooth size fixed and slide the roots behind
+            // their respective lips until opposing crowns have room.
+            let separation = (crown_height * 1.75 + 0.0001 + 0.0024 + 0.0028) * height;
+            let recess = (separation - open).max(0.) * 0.5;
+            let upper_y = top - 0.0024 * height + recess;
+            let lower_y = top - open + 0.0028 * height - recess;
             let upper_z = front_sample(&patch, x, upper_y)?.0 - 0.00335;
             let lower_z = front_sample(&patch, x, lower_y)?.0 - 0.0037;
             let crown_exponent = if index == 2 { 0.9 } else { 0.58 };

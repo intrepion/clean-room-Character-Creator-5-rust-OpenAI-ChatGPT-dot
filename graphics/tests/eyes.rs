@@ -1943,3 +1943,42 @@ fn lower_lashes_are_shorter_downward_tapered_and_follow_the_lower_lid() {
     assert_eq!(recolored, posed);
     assert_ne!(new_color, color);
 }
+
+#[test]
+fn dental_rows_do_not_interpenetrate_at_small_or_wide_openings() {
+    let mut editor = Editor::default();
+    for height in [-1000, 0, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::Height, height))
+            .unwrap();
+        for smile in [-1000, 0, 1000] {
+            editor
+                .apply(Command::SetMorph(Morph::Smile, smile))
+                .unwrap();
+            for opening in [1, 100, 350, 600, 1000] {
+                editor
+                    .apply(Command::SetMorph(Morph::JawOpening, opening))
+                    .unwrap();
+                let scene = character_scene(editor.character()).unwrap();
+                let upper = &part(&scene.parts, "Upper teeth").mesh;
+                let lower = &part(&scene.parts, "Lower teeth").mesh;
+                // Corresponding crowns share an x centre and never overlap
+                // vertically; a slight closed contact clearance is enough.
+                let (upper_crowns, upper_remainder) = upper.positions.as_chunks::<87>();
+                let (lower_crowns, lower_remainder) = lower.positions.as_chunks::<87>();
+                assert_eq!(upper_crowns.len(), 6);
+                assert_eq!(lower_crowns.len(), 6);
+                assert!(upper_remainder.is_empty() && lower_remainder.is_empty());
+                for (u, l) in upper_crowns.iter().zip(lower_crowns) {
+                    let upper_edge = u.iter().map(|v| v[1]).fold(f32::INFINITY, f32::min);
+                    let lower_edge = l.iter().map(|v| v[1]).fold(f32::NEG_INFINITY, f32::max);
+                    assert!(
+                        upper_edge >= lower_edge,
+                        "height={height} smile={smile} opening={opening}: crowns overlap by {} m",
+                        lower_edge - upper_edge
+                    );
+                }
+            }
+        }
+    }
+}
