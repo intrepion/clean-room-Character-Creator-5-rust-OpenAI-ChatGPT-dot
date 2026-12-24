@@ -564,3 +564,43 @@ fn pose_region_metadata_is_bounded_and_shared() {
     }
     assert_eq!(fw_joint_region(u32::MAX), -1);
 }
+
+#[test]
+fn copy_pose_abi_validates_bounds_and_preserves_identity_and_history() {
+    // SAFETY: uniquely owned live handles or null, with valid bounded buffers.
+    unsafe {
+        let source = fw_new();
+        let target = fw_new();
+        assert_eq!(fw_set(source, 0, 4, -1000), 1);
+        assert_eq!(fw_set(source, 1, 0, 1), 1);
+        assert_eq!(fw_set(source, 2, 25, 300), 1);
+        assert_eq!(fw_set(source, 2, 26, -250), 1);
+        let src = bytes(fw_export(source, 0));
+        assert_eq!(fw_set(target, 0, 4, 1000), 1);
+        assert_eq!(fw_set(target, 1, 0, 4), 1);
+        assert_eq!(fw_set(target, 1, 2, 5), 1);
+        assert_eq!(fw_set(target, 2, 9, 950), 1);
+        let before = bytes(fw_export(target, 0));
+        assert_eq!(fw_copy_pose(ptr::null_mut(), src.as_ptr(), src.len()), -1);
+        assert_eq!(fw_copy_pose(target, ptr::null(), src.len()), -1);
+        assert_eq!(fw_copy_pose(target, src.as_ptr(), 0), -1);
+        assert_eq!(fw_copy_pose(target, src.as_ptr(), usize::MAX), -1);
+        assert_eq!(fw_copy_pose(target, b"bad".as_ptr(), 3), -1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        assert_eq!(fw_copy_pose(target, src.as_ptr(), src.len()), 1);
+        let after = bytes(fw_export(target, 0));
+        let mut expected = Editor::new(Character::decode(&before).unwrap());
+        assert!(expected.copy_pose(&Character::decode(&src).unwrap()));
+        assert_eq!(after, expected.character().encode());
+        assert_eq!(fw_copy_pose(target, src.as_ptr(), src.len()), 0);
+        assert_eq!(fw_copy_pose(target, b"bad".as_ptr(), 3), -1);
+        assert_eq!(fw_undo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        assert_eq!(fw_copy_pose(target, before.as_ptr(), before.len()), 0);
+        assert_eq!(fw_redo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), after);
+        assert_eq!(bytes(fw_export(source, 0)), src);
+        fw_free(source);
+        fw_free(target);
+    }
+}

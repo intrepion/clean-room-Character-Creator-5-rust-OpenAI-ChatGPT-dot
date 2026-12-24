@@ -66,8 +66,10 @@ if [[ "$mode" == both ]]; then
   cmp "$out/swift-body-only-rigged.glb" "$out/kotlin-body-only-rigged.glb"
   for ext in formwright glb preview; do cmp "$out/swift-head-pitch.$ext" "$out/kotlin-head-pitch.$ext"; done
   for ext in formwright glb preview; do cmp "$out/swift-head-roll.$ext" "$out/kotlin-head-roll.$ext"; done
+  for ext in formwright glb preview; do cmp "$out/swift-copied-pose.$ext" "$out/kotlin-copied-pose.$ext"; done
   cmp "$out/swift-head-pitch-rigged.glb" "$out/kotlin-head-pitch-rigged.glb"
   cmp "$out/swift-head-roll-rigged.glb" "$out/kotlin-head-roll-rigged.glb"
+  cmp "$out/swift-copied-pose-rigged.glb" "$out/kotlin-copied-pose-rigged.glb"
   cmp "$out/swift-smile-rigged.glb" "$out/kotlin-smile-rigged.glb"
   for extension in formwright glb preview; do cmp "$out/swift-lips.$extension" "$out/kotlin-lips.$extension"; done
   cmp "$out/swift-lips-rigged.glb" "$out/kotlin-lips-rigged.glb"

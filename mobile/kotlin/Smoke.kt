@@ -730,5 +730,32 @@ fun main(args: Array<String>) {
         check(headRoll.undo()==1 && headRoll.save().contentEquals(neutral))
         check(headRoll.redo()==1 && headRoll.save().contentEquals(rolled))
     }
+    StudioSession().use { sourcePose ->
+        check(sourcePose.set(0,4,-1000)==1 && sourcePose.set(1,0,1)==1)
+        check(sourcePose.set(2,25,300)==1 && sourcePose.set(2,26,-250)==1)
+        val poseSourceBytes=sourcePose.save()
+        StudioSession().use { copyTarget ->
+            check(copyTarget.set(0,4,1000)==1 && copyTarget.set(1,0,4)==1 && copyTarget.set(1,2,5)==1)
+            check(copyTarget.set(2,9,950)==1)
+            val beforeCopy=copyTarget.save()
+            val beforePacket=copyTarget.preview
+            check(copyTarget.copyPose(byteArrayOf(1,2,3))== -1 && copyTarget.preview===beforePacket)
+            check(copyTarget.copyPose(ByteArray(128))== -1 && copyTarget.save().contentEquals(beforeCopy))
+            check(copyTarget.copyPose(poseSourceBytes)==1 && copyTarget.preview!==beforePacket)
+            val copiedPose=copyTarget.save()
+            val copiedPacket=copyTarget.preview
+            check(copyTarget.get(0,4)==1000 && copyTarget.get(1,0)==4 && copyTarget.get(1,2)==5 && copyTarget.get(2,9)==0)
+            check(copyTarget.get(2,25)==300 && copyTarget.get(2,26)== -250)
+            check(copyTarget.copyPose(poseSourceBytes)==0 && copyTarget.preview===copiedPacket)
+            check(copyTarget.undo()==1 && copyTarget.save().contentEquals(beforeCopy))
+            check(copyTarget.redo()==1 && copyTarget.save().contentEquals(copiedPose))
+            check(sourcePose.save().contentEquals(poseSourceBytes))
+            File(args[0],"kotlin-copied-pose.formwright").writeBytes(copiedPose)
+            File(args[0],"kotlin-copied-pose.glb").writeBytes(copyTarget.export(1)!!)
+            File(args[0],"kotlin-copied-pose-rigged.glb").writeBytes(copyTarget.export(2)!!)
+            val packet=copyTarget.preview.data()
+            File(args[0],"kotlin-copied-pose.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        }
+    }
     println("Kotlin JVM native host smoke passed")
 }

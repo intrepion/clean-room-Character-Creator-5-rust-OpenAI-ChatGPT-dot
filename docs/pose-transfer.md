@@ -37,3 +37,26 @@ WebAssembly static geometry matches within 5.97e-8 position and 3.40e-6
 normal components; all three new rig reconstructions match within
 1.85e-7 position and 1.15e-7 normal components. Engine and browser model
 coverage remain 100% of measured lines and branches.
+
+On native Swift and Kotlin clients, open the **Pose…** menu and choose
+**Copy pose from project…**. The existing system document picker reads
+only the selected file; cancellation, invalid input and identical joint
+values leave the current character and preview unchanged. A successful
+copy refreshes once and is one undoable, unsaved edit. The full-project
+Open command retains its separate confirmation behavior. Both mobile
+adapters use the same bounded shared Rust operation through the
+additive C/JNI entry point; the existing ABI version and project
+format remain unchanged.
+
+The 21 native ABI tests passed, including null handles and buffers,
+zero-length, oversized and corrupt projects, no-op and exact
+undo/redo. Source coverage is 208/208 lines and 64/64 branch outcomes,
+with unchanged preview coverage. Swift and Kotlin host walkthroughs,
+Swift app source parsing and software GLES verification passed. All 146
+host GLBs validated; the previous 142 GLBs, 75 projects, 32 camera
+packets and 57 preview packets remain byte-identical. Both new copied
+projects and static exports match the independently produced CLI
+reference, and both preview packets match the desktop packer exactly at
+25,431 vertices and 141,246 indices. The new native rig reconstructions
+match the static meshes within the established independent tolerances.
+Physical mobile file-picker acceptance is separate.
