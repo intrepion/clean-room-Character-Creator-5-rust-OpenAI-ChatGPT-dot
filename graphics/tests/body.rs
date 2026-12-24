@@ -801,3 +801,41 @@ fn tinted_body_cage_exports_original_skin_palette_and_vertex_colors() {
     assert_eq!(body_glb(e.character()), original);
     assert_eq!(tinted_body_glb(e.character()), tinted);
 }
+
+#[test]
+fn palm_pads_add_local_depth_without_moving_wrist_or_digit_sockets() {
+    let mesh = standing_body(&Character::default());
+    for sign in [-1_f32, 1.] {
+        let mut pads = [0_f32; 2];
+        for (p, uv) in mesh.positions.iter().zip(&mesh.uvs) {
+            for (row, cx, rx, rz) in [
+                (0.890_f32, 0.335_f32, 0.027_f32, 0.017_f32),
+                (0.872, 0.342, 0.032, 0.018),
+            ] {
+                if (uv[1] - row / 1.8).abs() > 1e-6 || sign * p[0] < 0.28 || sign * p[0] > 0.4 {
+                    continue;
+                }
+                let c = (sign * p[0] - cx) / (0.93 * rx);
+                if c.abs() > 1.001 {
+                    continue;
+                }
+                let base = rz * (1. - c * c).max(0.).sqrt();
+                let i = (uv[0] * 38.).round() as u32;
+                if (2..=6).contains(&i) || p[2] < 0. {
+                    assert!(
+                        (p[2].abs() - base).abs() < 2e-5,
+                        "socket/back moved: {sign} {i}"
+                    );
+                } else if (0.25..0.85).contains(&c.abs()) {
+                    let pad = usize::from(c > 0.);
+                    pads[pad] = pads[pad].max(p[2] - base);
+                }
+            }
+        }
+        assert!(
+            pads.iter().all(|d| (0.001..0.004).contains(d)),
+            "both palmar pads must rise locally: {sign} {pads:?}"
+        );
+    }
+    validate(&mesh);
+}

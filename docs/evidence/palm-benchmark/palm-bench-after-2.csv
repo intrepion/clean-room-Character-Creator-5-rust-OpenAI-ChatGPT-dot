@@ -1,0 +1,4 @@
+fixture,operation,samples,median_ns,p95_ns
+short-crop,scene,120,3878827,3987703
+short-crop,static_glb,120,4504416,4561625
+short-crop,rigged_glb,120,5263258,5399218
