@@ -44,6 +44,11 @@ final class NativeModel {
             fw_copy_pose(model, span.bindMemory(to: UInt8.self).baseAddress, span.count)
         }
     }
+    func copyExpression(_ data: Data) -> Int32 {
+        data.withUnsafeBytes { span in
+            fw_copy_expression(model, span.bindMemory(to: UInt8.self).baseAddress, span.count)
+        }
+    }
     func copyShape(_ data:Data,_ region:UInt32) -> Int32 {
         data.withUnsafeBytes { span in
             fw_copy_shape(model, span.bindMemory(to: UInt8.self).baseAddress, span.count, region)

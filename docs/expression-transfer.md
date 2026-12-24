@@ -31,3 +31,16 @@ pose and shape transfer passed at the Pages subpath, including exact
 offline reload. All six exported static/skinned GLBs validated and three
 rest-pose reconstructions matched. Native bridge/panel parity and the
 full integrated browser matrix remain pending.
+
+Native mobile editor menus now expose "Copy expression from project…" in
+the existing document picker. Both Swift and Kotlin call the bounded
+shared Rust ABI. A focused host smoke executed the expression transfer
+assertions also added to the full native language suite: invalid and
+identical copies preserve edits, preview and redo; the successful copy
+is a single undoable edit. Swift and Kotlin produced byte-identical
+project files, static/rigged GLBs and preview packets. All four GLBs
+validated, skin reconstruction and preview/export comparison matched;
+23 Rust mobile tests and Clippy passed with ABI 241/241 lines and 84/84
+branch outcomes, preview 57/57 lines and 30/30 branches. Swift app source
+parsed. This is not a physical mobile document-picker or APK/simulator
+launch verification; full native matrix remains pending.

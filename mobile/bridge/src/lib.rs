@@ -328,6 +328,31 @@ pub unsafe extern "C" fn fw_copy_pose(model: *mut Model, bytes: *const u8, len: 
     i32::from(model.0.copy_pose(&character))
 }
 
+/// Import only the decoded expression as one undoable edit. Invalid=-1,
+/// unchanged=0, changed=1.
+/// # Safety
+/// Null or a live model with exclusive access; accepted non-null bytes
+/// must be readable for len and not alias the model.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_copy_expression(
+    model: *mut Model,
+    bytes: *const u8,
+    len: usize,
+) -> i32 {
+    // SAFETY: caller guarantees exclusive access.
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    if bytes.is_null() || len == 0 || len > PROJECT_BYTES {
+        return -1;
+    }
+    // SAFETY: caller guarantees a readable nonaliasing buffer; size is bounded.
+    let Ok(character) = Character::decode(unsafe { slice::from_raw_parts(bytes, len) }) else {
+        return -1;
+    };
+    i32::from(model.0.copy_expression(&character))
+}
+
 /// Transfer only body (0) or structural face (1) shape. Invalid=-1,
 /// unchanged=0, changed=1.
 /// # Safety

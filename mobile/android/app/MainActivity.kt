@@ -194,7 +194,11 @@ class MainActivity : Activity() {
         poseTools[3].setOnClickListener { anchor ->
             PopupMenu(this,anchor).apply {
                 listOf("Neutral expression","Gentle smile","Open mouth","Blink").forEachIndexed { i,title -> menu.add(0,i,i,title) }
-                setOnMenuItemClickListener { item -> changed(session.expressionPreset(item.itemId)); true }
+                menu.add(0,4,4,"Copy expression from project…")
+                setOnMenuItemClickListener { item ->
+                    if(item.itemId==4) pickProject(kind=10) else changed(session.expressionPreset(item.itemId))
+                    true
+                }
                 show()
             }
         }
@@ -335,16 +339,20 @@ class MainActivity : Activity() {
         pendingKind=0
         pendingCageIndex=-1
         val uri=data?.data
-        if(result!=RESULT_OK || kind !in 1..9 || uri==null) return
-        if(kind==4 || kind in 7..9) {
+        if(result!=RESULT_OK || kind !in 1..10 || uri==null) return
+        if(kind==4 || kind in 7..10) {
             val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
                 .getOrNull()
             if(kind==4) {
                 if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
                 else report("Invalid project; current edits preserved")
             } else {
-                val label=when(kind) { 7->"Pose";8->"Body shape";else->"Face shape" }
-                val changed=imported?.let { if(kind==7) session.copyPose(it) else session.copyShape(it,kind-8) }
+                val label=when(kind) { 7->"Pose";8->"Body shape";9->"Face shape";else->"Expression" }
+                val changed=imported?.let { when(kind) {
+                    7 -> session.copyPose(it)
+                    10 -> session.copyExpression(it)
+                    else -> session.copyShape(it,kind-8)
+                } }
                 when(changed) {
                     1 -> { redraw();report("$label copied") }
                     0 -> report("$label already matches")
