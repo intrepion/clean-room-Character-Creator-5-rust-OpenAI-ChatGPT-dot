@@ -85,7 +85,7 @@ final class StudioSession {
     func text(_ kind:UInt32,_ index:UInt32)->String {
         let value=get(kind,index)
         guard value != Int32.min else { return "—" }
-        if kind==1 && index==2 { return ["Short crop","Side sweep","Full sweep","Close crop","Coiled crop"][Int(value)] }
+        if kind==1 && index==2 { return ["Short crop","Side sweep","Full sweep","Close crop","Coiled crop","Rounded bob"][Int(value)] }
         if kind==1 && (index==5 || index==6) { return ["Auto","Coal","Ivory","Moss","Rust","Cobalt","Sand"][Int(value)] }
         return kind==2 ? String(format:"%.1f°",Double(value)/10) : String(value)
     }

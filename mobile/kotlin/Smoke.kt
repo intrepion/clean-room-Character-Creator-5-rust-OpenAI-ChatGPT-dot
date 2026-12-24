@@ -590,6 +590,19 @@ fun main(args: Array<String>) {
         check(coiled.set(1,2,0)==1 && coiled.export(0)!!.contentEquals(neutral))
         check(coiled.undo()==1 && coiled.export(0)!!.contentEquals(crop))
     }
+    StudioSession().use { bob ->
+        val neutral=bob.export(0)!!
+        check(bob.set(1,2,5)==1 && bob.text(1,2)=="Rounded bob")
+        val rounded=bob.export(0)!!
+        check(rounded.size==123 && rounded.copyOfRange(0,8).decodeToString()=="FWRIGHTM" && rounded[60].toInt()==5)
+        File(args[0],"kotlin-bob.formwright").writeBytes(rounded)
+        File(args[0],"kotlin-bob.glb").writeBytes(bob.export(1)!!)
+        File(args[0],"kotlin-bob-rigged.glb").writeBytes(bob.export(2)!!)
+        val packet=bob.preview.data();File(args[0],"kotlin-bob.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        NativeModel().use { other -> check(other.restore(rounded) && other.export(0)!!.contentEquals(rounded)) }
+        check(bob.set(1,2,0)==1 && bob.export(0)!!.contentEquals(neutral))
+        check(bob.undo()==1 && bob.export(0)!!.contentEquals(rounded))
+    }
     NativeModel().use { lips ->
         val neutral=lips.export(0)!!
         check(lips.set(0,17,1000)==1)

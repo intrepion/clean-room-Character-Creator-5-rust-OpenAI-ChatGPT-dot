@@ -130,6 +130,29 @@ grim "$d/coiled-reopened.png"
 key F6
 cmp "$d/coiled.glb" "$d/coiled-reopened.glb"
 close
+# A separate new document exercises the sixth style without changing any
+# of the established native fixtures or their expected legacy bytes.
+launch "$d/bob.glb" "$d/bob.formwright"
+grim "$d/bob-neutral.png"
+for _ in 1 2 3 4 5; do
+    if [[ "$panel_mode" == panel ]]; then click 150 510; else key 4; fi
+done
+grim "$d/bob.png"
+key F5
+key F6
+key F7
+python3 - "$d/bob.formwright" <<'BOB'
+from pathlib import Path
+import sys
+b=Path(sys.argv[1]).read_bytes()
+assert len(b)==123 and b[:8]==b'FWRIGHTM' and b[60]==5
+BOB
+close
+launch "$d/bob-reopened.glb" "$d/bob.formwright"
+grim "$d/bob-reopened.png"
+key F6
+cmp "$d/bob.glb" "$d/bob-reopened.glb"
+close
 launch "$d/test.glb"
 grim "$d/front.png"
 key F2
@@ -794,6 +817,9 @@ assert lights['studio']==frame['front'].tobytes()
 coiled={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('coiled-neutral','coiled','coiled-reopened')}
 assert coiled['coiled-neutral']!=coiled['coiled']
 assert coiled['coiled']==coiled['coiled-reopened']
+bob={name:Image.open(d/(name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('bob-neutral','bob','bob-reopened')}
+assert bob['bob-neutral']!=bob['bob']
+assert bob['bob']==bob['bob-reopened']
 
 
 ortho=Image.open(d/'orthographic.png').convert('RGB').crop((0,0,900,h))

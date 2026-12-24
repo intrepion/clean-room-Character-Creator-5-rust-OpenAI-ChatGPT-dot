@@ -1,0 +1,1 @@
+fixture=rounded-bob fingerprint=871c19b8c20e3abe vertices=25275 triangles=46856 static_bytes=1480304 rigged_bytes=2098040

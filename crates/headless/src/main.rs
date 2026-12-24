@@ -141,6 +141,7 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
         Some("formwright-replay 19 default") => 19,
         Some("formwright-replay 20 default") => 20,
         Some("formwright-replay 21 default") => 21,
+        Some("formwright-replay 22 default") => 22,
         _ => return Err("unsupported replay header or initial state".into()),
     };
     let mut editor = Editor::default();
@@ -212,6 +213,9 @@ fn replay(path: &Path) -> Result<(), Box<dyn Error>> {
                 }
                 if matches!(cmd, Command::SetAppearance(Appearance::Hair, 4) if version < 21) {
                     return Err("coiled crop requires replay version 21".into());
+                }
+                if matches!(cmd, Command::SetAppearance(Appearance::Hair, 5) if version < 22) {
+                    return Err("longer bob requires replay version 22".into());
                 }
                 editor.apply(cmd)?;
                 println!("{} {:016x}", i + 1, editor.character().fingerprint());

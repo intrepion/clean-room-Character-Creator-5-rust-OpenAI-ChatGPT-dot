@@ -1,0 +1,4 @@
+fixture,operation,samples,median_ns,p95_ns
+rounded-bob,scene,120,3991632,4065216
+rounded-bob,static_glb,120,4658676,4732800
+rounded-bob,rigged_glb,120,5362052,5447135

@@ -533,6 +533,18 @@ import Foundation
         precondition(second.restore(crop) && second.export(0)==crop)
         precondition(coiled.set(1,2,0)==1 && coiled.export(0)==cropNeutral)
         precondition(coiled.undo()==1 && coiled.export(0)==crop)
+        let bob=StudioSession()
+        let bobNeutral=bob.export(0)!
+        precondition(bob.set(1,2,5)==1 && bob.text(1,2)=="Rounded bob")
+        let rounded=bob.export(0)!
+        precondition(rounded.count==123 && rounded.prefix(8)==Data("FWRIGHTM".utf8) && rounded[60]==5)
+        try rounded.write(to:dir.appendingPathComponent("swift-bob.formwright"))
+        try bob.export(1)!.write(to:dir.appendingPathComponent("swift-bob.glb"))
+        try bob.export(2)!.write(to:dir.appendingPathComponent("swift-bob-rigged.glb"))
+        try bob.preview.data.write(to:dir.appendingPathComponent("swift-bob.preview"))
+        precondition(second.restore(rounded) && second.export(0)==rounded)
+        precondition(bob.set(1,2,0)==1 && bob.export(0)==bobNeutral)
+        precondition(bob.undo()==1 && bob.export(0)==rounded)
         let lips=NativeModel()
         let lipsNeutral=lips.export(0)!
         precondition(lips.set(0,17,1000)==1)

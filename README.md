@@ -20,7 +20,7 @@ cargo run --locked -p formwright-headless -- inspect person.formwright
 cargo run --locked -p formwright-headless -- replay fixtures/basic.replay
 ```
 
-`new` refuses an existing project. The project contains a versioned snapshot of 25 shape parameters, seven appearance selections and 25 pose axes. Existing projects retain canonical v1–v6 bytes until an expression is edited; v7 records the smile/frown field. A non-default independent hair color uses v8, and independent clothing colors use v12, jaw opening uses v13, and non-neutral eye gaze uses v14, and non-neutral lid closure uses v15, and non-neutral neck width uses v16; coiled crop uses [V21](docs/format.md#v21-coiled-crop-hairstyle); clearing newer edits returns the exact applicable prior format. `inspect` prints all values and the canonical fingerprint. Work offline. Use a local filesystem supporting hard links and atomic rename (not a cloud-sync folder or network share). Keep copies of important work. If a crashed writer leaves a `.lock`, confirm no writer is active before removing that lock; don't delete or overwrite the project.
+`new` refuses an existing project. The project contains a versioned snapshot of 25 shape parameters, seven appearance selections and 25 pose axes. Existing projects retain canonical v1–v6 bytes until an expression is edited; v7 records the smile/frown field. A non-default independent hair color uses v8, and independent clothing colors use v12, jaw opening uses v13, and non-neutral eye gaze uses v14, and non-neutral lid closure uses v15, and non-neutral neck width uses v16; coiled crop uses [V21](docs/format.md#v21-coiled-crop-hairstyle), rounded bob uses [V22](docs/format.md#v22-rounded-bob-hairstyle); clearing newer edits returns the exact applicable prior format. `inspect` prints all values and the canonical fingerprint. Work offline. Use a local filesystem supporting hard links and atomic rename (not a cloud-sync folder or network share). Keep copies of important work. If a crashed writer leaves a `.lock`, confirm no writer is active before removing that lock; don't delete or overwrite the project.
 
 ## Export an original bust
 
@@ -91,7 +91,7 @@ Clean generated compiler output with `cargo clean` (preserve projects, fixtures,
 
 Code MIT. Original bundled artwork is intended to be CC0; no character art has been distributed yet. User-created work remains the user's.
 
-See the [original inner eyelid pigmentation study](docs/medial-lid-pigment.md) and [fifth coiled crop hairstyle](docs/coiled-crop.md). The [read-only rig dimensions](docs/rig-dimensions.md) report rest-joint lengths in millimetres (F2 on desktop).
+See the [original inner eyelid pigmentation study](docs/medial-lid-pigment.md) and [fifth coiled crop hairstyle](docs/coiled-crop.md) and [sixth rounded bob hairstyle](docs/rounded-bob.md). The [read-only rig dimensions](docs/rig-dimensions.md) report rest-joint lengths in millimetres (F2 on desktop).
 
 ## Performance measurements
 

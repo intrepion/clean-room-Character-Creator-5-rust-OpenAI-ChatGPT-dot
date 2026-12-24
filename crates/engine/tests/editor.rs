@@ -1195,7 +1195,7 @@ fn face_presets_edit_only_structural_face_fields_as_one_undo_step() {
 fn fifth_hair_style_uses_v21_and_restores_earlier_canonical_bytes() {
     let mut editor = Editor::default();
     let original = editor.character().encode();
-    assert_eq!(Appearance::Hair.count(), 5);
+    assert_eq!(Appearance::Hair.count(), 6);
     assert!(
         editor
             .apply(Command::SetAppearance(Appearance::Hair, 4))
@@ -1239,4 +1239,50 @@ fn fifth_hair_style_uses_v21_and_restores_earlier_canonical_bytes() {
     invalid[8 + 2 * Morph::ALL.len() + 2] = 5;
     checksum(&mut invalid);
     assert_eq!(Character::decode(&invalid), Err(Error::InvalidFile));
+}
+
+#[test]
+fn longer_bob_has_distinct_v22_and_preserves_v21() {
+    let mut editor = Editor::default();
+    let neutral = editor.character().encode();
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, 4))
+            .unwrap()
+    );
+    let coiled = editor.character().encode();
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, 5))
+            .unwrap()
+    );
+    let bob = editor.character().encode();
+    assert_eq!(bob.len(), formwright_engine::PROJECT_BYTES);
+    assert_eq!(&bob[..8], b"FWRIGHTM");
+    assert_eq!(Character::decode(&bob).unwrap(), *editor.character());
+    assert!(editor.undo());
+    assert_eq!(editor.character().encode(), coiled);
+    assert_eq!(&coiled[..8], b"FWRIGHTL");
+    assert!(editor.redo());
+    assert_eq!(editor.character().encode(), bob);
+    assert!(
+        editor
+            .apply(Command::SetAppearance(Appearance::Hair, 0))
+            .unwrap()
+    );
+    assert_eq!(editor.character().encode(), neutral);
+    for (saved, magic) in [
+        (&bob, b"FWRIGHTL"),
+        (&coiled, b"FWRIGHTM"),
+        (&bob, b"FWRIGHTK"),
+    ] {
+        let mut changed = saved.clone();
+        changed[..8].copy_from_slice(magic);
+        let end = changed.len() - 8;
+        let hash = changed[..end].iter().fold(0xcbf29ce484222325u64, |h, v| {
+            (h ^ u64::from(*v)).wrapping_mul(0x100000001b3)
+        });
+        changed[end..].copy_from_slice(&hash.to_le_bytes());
+        assert_eq!(Character::decode(&changed), Err(Error::InvalidFile));
+    }
 }

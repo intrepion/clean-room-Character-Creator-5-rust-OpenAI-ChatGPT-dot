@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 22 default\n".to_vec(),
+        b"formwright-replay 23 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -932,7 +932,7 @@ fn fifth_hair_style_cli_and_versioned_replay() {
         }
     }
     assert!(
-        !run(&dir, &["set-appearance", "crop.formwright", "hair", "5"])
+        !run(&dir, &["set-appearance", "crop.formwright", "hair", "6"])
             .status
             .success()
     );
@@ -943,4 +943,36 @@ fn fifth_hair_style_cli_and_versioned_replay() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("crop.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn longer_bob_cli_and_versioned_replay() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "bob.formwright"]).status.success());
+    assert!(
+        run(&dir, &["set-appearance", "bob.formwright", "hair", "5"])
+            .status
+            .success()
+    );
+    let saved = fs::read(dir.0.join("bob.formwright")).unwrap();
+    assert_eq!(&saved[..8], b"FWRIGHTM");
+    let fingerprint = formwright_engine::Character::decode(&saved)
+        .unwrap()
+        .fingerprint();
+    for v in 1..=22 {
+        fs::write(
+            dir.0.join("bob.replay"),
+            format!("formwright-replay {v} default\nappearance hair 5\n"),
+        )
+        .unwrap();
+        let result = run(&dir, &["replay", "bob.replay"]);
+        assert_eq!(result.status.success(), v == 22, "version {v}");
+        if v == 22 {
+            assert!(
+                String::from_utf8(result.stdout)
+                    .unwrap()
+                    .ends_with(&format!("1 {fingerprint:016x}\n"))
+            );
+        }
+    }
 }
