@@ -645,8 +645,19 @@ fn arm(
             let angle = phase + signed_area.signum() * TAU * i as f32 / boundary.len() as f32;
             let (s, c) = angle.sin_cos();
             let [front, back] = ARM_RELIEF[row];
-            let depth =
+            let mut depth =
                 rz * mass * s + mass * (front * s.max(0.).powi(2) - back * s.min(0.).powi(2));
+            // Shallow thenar and hypothenar pads on the palmar side of
+            // the two intermediate hand rings. Keep the thumb socket,
+            // wrist and distal finger roots fixed, including their UVs.
+            if (8..=9).contains(&row) && !(2..=6).contains(&i) {
+                let taper = [0.75, 1.0][row - 8];
+                depth += mass
+                    * taper
+                    * 0.0032
+                    * s.max(0.).powi(2)
+                    * (g(c, -0.48, 0.22) + 0.85 * g(c, 0.48, 0.22));
+            }
             next.push(push(
                 mesh,
                 [
