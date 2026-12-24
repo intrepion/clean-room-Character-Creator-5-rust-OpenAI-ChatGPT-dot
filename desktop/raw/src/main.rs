@@ -796,16 +796,22 @@ impl ApplicationHandler for App {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
-    let project = PathBuf::from(
-        args.next()
-            .ok_or("Usage: formwright-desktop PROJECT.formwright OUTPUT.glb")?,
-    );
+    let project = PathBuf::from(args.next().ok_or(
+        "Usage: formwright-desktop PROJECT.formwright OUTPUT.glb [--pose-from SOURCE.formwright]",
+    )?);
     let export = PathBuf::from(
         args.next()
             .ok_or("An explicit GLB export path is required")?,
     );
+    let pose_source = match args.next() {
+        None => None,
+        Some(flag) if flag == "--pose-from" => Some(PathBuf::from(
+            args.next().ok_or("--pose-from requires a source project")?,
+        )),
+        Some(_) => return Err("Expected optional --pose-from SOURCE.formwright".into()),
+    };
     if args.next().is_some() || project == export {
-        return Err("Provide distinct project and GLB paths".into());
+        return Err("Provide distinct project and GLB paths, and one optional pose source".into());
     }
     let mut session = Session::new();
     match session.reload(&project) {
@@ -813,6 +819,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(formwright_storage::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
+    let status = if let Some(source) = pose_source {
+        if session.copy_pose_from(&source)?.geometry {
+            "Pose copied; F5 saves, Z undoes".to_owned()
+        } else {
+            "Pose already matches".to_owned()
+        }
+    } else {
+        String::new()
+    };
     let ev = EventLoop::new()?;
     ev.set_control_flow(ControlFlow::Wait);
     let mut app = App {
@@ -827,7 +842,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         shape_group: panel::ShapeGroup::All,
         dragging: false,
         cursor: None,
-        status: String::new(),
+        status,
         failed: false,
         discard_armed: false,
     };
