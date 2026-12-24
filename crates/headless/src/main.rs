@@ -240,12 +240,21 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
         [action, file] if action == "new" => save(Path::new(file), None, &Character::default())?,
         [action, file] if action == "inspect" => inspect(&load(Path::new(file))?),
         [action, file] if action == "replay" => replay(Path::new(file))?,
+        [action, file, source] if action == "copy-pose" => {
+            let path = Path::new(file);
+            let original = load(path)?;
+            let source = load(Path::new(source))?;
+            let mut editor = Editor::new(original.clone());
+            if editor.copy_pose(&source) {
+                save(path, Some(&original), editor.character())?;
+            }
+        }
         [action, file, field, value] if action == "set-morph" || action == "set-appearance" || action=="set-joint" => {
             let path = Path::new(file); let original = load(path)?; let mut editor = Editor::new(original.clone());
             editor.apply(command(action.trim_start_matches("set-"), field, value)?)?;
             save(path, Some(&original), editor.character())?;
         }
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or set-morph|set-appearance|set-joint FILE FIELD VALUE").into()),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or copy-pose TARGET SOURCE or set-morph|set-appearance|set-joint FILE FIELD VALUE").into()),
     }
     Ok(())
 }

@@ -109,6 +109,13 @@ impl BrowserModel {
     pub fn mirror_pose(&mut self) -> bool {
         self.editor.mirror_pose()
     }
+    /// Import only the pose: invalid=-1, identical=0, changed=1.
+    pub fn copy_pose(&mut self, bytes: &[u8]) -> i32 {
+        let Ok(source) = Character::decode(bytes) else {
+            return -1;
+        };
+        i32::from(self.editor.copy_pose(&source))
+    }
     pub fn reset_pose(&mut self) -> bool {
         self.editor.reset_pose()
     }

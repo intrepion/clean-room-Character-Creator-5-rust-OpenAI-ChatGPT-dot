@@ -1547,3 +1547,57 @@ fn head_roll_completes_local_orientation_and_preserves_legacy_pitch() {
     assert!(e.redo());
     assert_eq!(e.character().encode(), old);
 }
+
+#[test]
+fn copy_pose_preserves_identity_and_is_one_undoable_edit() {
+    let mut source = Editor::default();
+    source
+        .apply(Command::SetMorph(Morph::HeadWidth, -500))
+        .unwrap();
+    source
+        .apply(Command::SetAppearance(Appearance::Skin, 1))
+        .unwrap();
+    for (joint, value) in [
+        (Joint::HeadYaw, 200),
+        (Joint::HeadPitch, 300),
+        (Joint::HeadRoll, -250),
+        (Joint::LeftArmRaise, 600),
+    ] {
+        source.apply(Command::SetJoint(joint, value)).unwrap();
+    }
+    let mut target = Editor::default();
+    target
+        .apply(Command::SetMorph(Morph::HeadWidth, 700))
+        .unwrap();
+    target
+        .apply(Command::SetMorph(Morph::JawOpening, 350))
+        .unwrap();
+    target
+        .apply(Command::SetAppearance(Appearance::Hair, 5))
+        .unwrap();
+    target
+        .apply(Command::SetJoint(Joint::RightKneeBend, 450))
+        .unwrap();
+    let initial = target.character().clone();
+    assert!(target.copy_pose(source.character()));
+    let after = target.character().clone();
+    for j in Joint::ALL {
+        assert_eq!(after.joint(j), source.character().joint(j));
+    }
+    for m in Morph::ALL {
+        assert_eq!(after.morph(m), initial.morph(m));
+    }
+    for a in Appearance::ALL {
+        assert_eq!(after.appearance(a), initial.appearance(a));
+    }
+    assert_eq!(Character::decode(&after.encode()).unwrap(), after);
+    assert!(!target.copy_pose(source.character()));
+    assert!(target.undo());
+    assert_eq!(target.character(), &initial);
+    // A no-op must not destroy pending redo.
+    assert!(!target.copy_pose(&initial));
+    assert!(target.redo());
+    assert_eq!(target.character(), &after);
+    assert!(target.copy_pose(&Character::default()));
+    assert_eq!(&target.character().encode()[..8], b"FWRIGHTM");
+}

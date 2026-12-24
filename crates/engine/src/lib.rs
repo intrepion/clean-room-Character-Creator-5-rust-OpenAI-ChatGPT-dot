@@ -1004,6 +1004,11 @@ impl Editor {
     pub fn apply_pose_preset(&mut self, preset: PosePreset) -> bool {
         self.replace_pose(preset.joints())
     }
+    /// Transfer all joint values from another validated character as a single
+    /// edit, without replacing the working character's shape or appearance.
+    pub fn copy_pose(&mut self, source: &Character) -> bool {
+        self.replace_pose(source.joints)
+    }
     /// Neutralize the complete pose as one undoable edit.
     pub fn reset_pose(&mut self) -> bool {
         self.replace_pose([0; Joint::ALL.len()])
