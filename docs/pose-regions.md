@@ -42,3 +42,23 @@ all GLBs independently validate and software GLES smoke passed. Mobile
 ABI coverage 198/198 lines and 54/54 branch outcomes, preview 57/57 and
 30/30. Swift app source parsing passed. Hosted iOS/Android SDK builds and
 physical-device menu interactions remain separate, not claimed here.
+
+## Native desktop page navigation
+
+The original seven pose pages and all existing field shortcuts are
+retained. The small Back control moves to the preceding page; clicking
+the page label or pressing P still advances. `[` and `]` navigate
+backward and forward directly, including wrap-around from the first
+page to presets and back. No pose, shape, camera or history change.
+
+![Actual isolated native panel before and after clicking Back](evidence/desktop-pose-back.png)
+
+The test-first new hit target and wrap regression passes, and the
+panel's measured source coverage is 652/652 lines and 112/112 branch
+outcomes; session coverage remains 262/262 and 20/20. Both input modes'
+actual back/forward screenshot roundtrip matches the original viewport
+exactly, with only the intermediate overlay changing.
+Both full native walkthroughs passed with the previous 20 GLBs per mode
+and 29/28 saved project artifacts byte-identical. All 40 GLBs validated
+with zero errors or warnings. No changes to the renderer, shape or pose
+model, exports or saved format; physical GPU acceptance is separate.
