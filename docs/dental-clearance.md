@@ -34,3 +34,22 @@ Clippy and the full measured geometry coverage suite passed; the scene
 floor increased to 1694/1694 lines and 156/156 branch outcomes. All
 other authored geometry files retain their existing 100% floors. No
 gate or dependency changed.
+
+A local uninstrumented release comparison then ran three alternating
+before/after batches of the existing deterministic `--jaw` benchmark
+on Omarchy ARM64, 120 samples per operation and ten warmups. Both builds
+used the same locked Cargo inputs and `CARGO_INCREMENTAL=0`. Median of
+the three batch medians (milliseconds):
+
+| Workload | Scene before → after | Static GLB before → after | Rigged GLB before → after |
+| --- | ---: | ---: | ---: |
+| Neutral | 3.829 → 3.865 | 4.517 → 4.528 | 5.196 → 5.241 |
+| Half-open | 4.337 → 4.334 | 5.111 → 5.111 | 5.788 → 5.758 |
+| Open | 4.507 → 4.500 | 5.267 → 5.215 | 5.960 → 5.931 |
+
+All benchmark project fingerprints, vertex/triangle counts and export
+byte lengths matched. Differences in median time were under 1% for
+these three workloads; this is a local CPU timing observation, not a
+physical-display/GPU benchmark or a claim of statistically significant
+speedup. Full cross-client rendering/replay verification remains
+pending.
