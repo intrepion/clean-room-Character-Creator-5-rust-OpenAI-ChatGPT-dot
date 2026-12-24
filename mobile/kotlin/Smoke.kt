@@ -643,7 +643,7 @@ fun main(args: Array<String>) {
         check(document.documentExport(6,5)!!.contentEquals(document.exportCage(5)!!))
         check(document.documentExport(6,24)!!.contentEquals(document.exportCage(24)!!))
         check(document.documentExport(6,25)==null && document.documentExport(6,-1)==null)
-        for(kind in listOf(-1,0,4,7,Int.MAX_VALUE)) check(document.documentExport(kind,5)==null)
+        for(kind in listOf(-1,0,4,7,8,9,Int.MAX_VALUE)) check(document.documentExport(kind,5)==null)
         check(document.save().contentEquals(saved) && document.savedBaseline().contentEquals(baseline))
         check(document.undo()==1 && !document.hasUnsavedEdits())
     }
@@ -755,6 +755,32 @@ fun main(args: Array<String>) {
             File(args[0],"kotlin-copied-pose-rigged.glb").writeBytes(copyTarget.export(2)!!)
             val packet=copyTarget.preview.data()
             File(args[0],"kotlin-copied-pose.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        }
+    }
+    StudioSession().use { shapeSource ->
+        check(shapeSource.set(0,4,-1000)==1 && shapeSource.set(0,0,-1000)==1 && shapeSource.set(0,20,-1000)==1)
+        check(shapeSource.set(1,0,1)==1 && shapeSource.set(2,26,-250)==1)
+        val shapeBytes=shapeSource.save()
+        StudioSession().use { shapeTarget ->
+            check(shapeTarget.set(0,4,1000)==1 && shapeTarget.set(0,0,1000)==1 && shapeTarget.set(0,16,100)==1 && shapeTarget.set(0,20,350)==1)
+            check(shapeTarget.set(1,0,4)==1 && shapeTarget.set(1,2,5)==1 && shapeTarget.set(2,26,250)==1)
+            val beforeShape=shapeTarget.save()
+            val beforePacket=shapeTarget.preview
+            check(shapeTarget.copyShape(shapeBytes,99)== -1 && shapeTarget.copyShape(byteArrayOf(1,2),0)== -1)
+            check(shapeTarget.copyShape(ByteArray(128),1)== -1 && shapeTarget.preview===beforePacket && shapeTarget.save().contentEquals(beforeShape))
+            check(shapeTarget.copyShape(shapeBytes,1)==1 && shapeTarget.get(0,4)== -1000 && shapeTarget.get(0,0)==1000 && shapeTarget.get(0,20)==350)
+            check(shapeTarget.copyShape(shapeBytes,0)==1 && shapeTarget.get(0,0)== -1000 && shapeTarget.get(2,26)==250 && shapeTarget.get(1,2)==5)
+            val copiedShape=shapeTarget.save()
+            val copiedPacket=shapeTarget.preview
+            check(shapeTarget.copyShape(shapeBytes,0)==0 && shapeTarget.preview===copiedPacket)
+            check(shapeTarget.undo()==1 && shapeTarget.undo()==1 && shapeTarget.save().contentEquals(beforeShape))
+            check(shapeTarget.redo()==1 && shapeTarget.redo()==1 && shapeTarget.save().contentEquals(copiedShape))
+            check(shapeSource.save().contentEquals(shapeBytes))
+            File(args[0],"kotlin-copied-shape.formwright").writeBytes(copiedShape)
+            File(args[0],"kotlin-copied-shape.glb").writeBytes(shapeTarget.export(1)!!)
+            File(args[0],"kotlin-copied-shape-rigged.glb").writeBytes(shapeTarget.export(2)!!)
+            val packet=shapeTarget.preview.data()
+            File(args[0],"kotlin-copied-shape.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         }
     }
     println("Kotlin JVM native host smoke passed")
