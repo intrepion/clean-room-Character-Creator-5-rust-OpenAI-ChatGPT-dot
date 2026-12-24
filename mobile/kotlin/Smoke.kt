@@ -570,6 +570,13 @@ fun main(args: Array<String>) {
         val packet=hair.preview()!!.data();File(args[0],"kotlin-hair-color.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
         check(hair.undo()==1 && hair.undo()==1 && hair.export(0)!!.contentEquals(original))
     }
+    StudioSession().use { sizes ->
+        val neutral=sizes.export(0)!!
+        check(sizes.rigDimensions()==listOf(348,172,422,816))
+        check(sizes.export(0)!!.contentEquals(neutral))
+        check(sizes.set(0,1,1000)==1 && sizes.rigDimensions()[0]==393)
+        check(sizes.undo()==1 && sizes.export(0)!!.contentEquals(neutral))
+    }
     StudioSession().use { coiled ->
         val neutral=coiled.export(0)!!
         check(coiled.set(1,2,4)==1 && coiled.text(1,2)=="Coiled crop")

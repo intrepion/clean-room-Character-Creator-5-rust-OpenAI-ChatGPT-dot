@@ -36,6 +36,15 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         </div>
         {morphs.map((name,i)=><div class="shape" data-shape-row><label for={`morph-${i}`}>{name}</label><input id={`morph-${i}`} type="range" min="-1000" max="1000" step="1" value="0" data-morph={i}/><button class="reset-value" type="button" data-reset-morph={i} aria-label={`Reset ${name}`} title={`Reset ${name} to zero`}><output for={`morph-${i}`} id={`value-${i}`}>0</output></button></div>)}
       </fieldset>
+      <fieldset><legend>Rest rig dimensions</legend>
+        <p class="hint">Working character, joint-to-joint millimetres. Not tailoring measurements.</p>
+        <dl id="rig-dimensions">
+          <dt>Shoulder breadth</dt><dd id="rig-shoulder">—</dd>
+          <dt>Hip breadth</dt><dd id="rig-hip">—</dd>
+          <dt>Shoulder to wrist</dt><dd id="rig-arm">—</dd>
+          <dt>Hip to ankle</dt><dd id="rig-leg">—</dd>
+        </dl>
+      </fieldset>
       <fieldset><legend>Appearance</legend>
         <label for="skin">Skin</label><select id="skin">{Array.from({length:8},(_,i)=><option value={i}>Skin {i+1}</option>)}</select>
         <label for="eyes">Eyes</label><select id="eyes">{Array.from({length:6},(_,i)=><option value={i}>Eyes {i+1}</option>)}</select>

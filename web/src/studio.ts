@@ -49,6 +49,10 @@ function update(text?:string){
   field<HTMLSelectElement>('hair-color').value=String(model.appearance(4));
   field<HTMLSelectElement>('top-color').value=String(model.appearance(5));
   field<HTMLSelectElement>('bottom-color').value=String(model.appearance(6));
+  const dimensions=model.rig_dimensions();
+  ['rig-shoulder','rig-hip','rig-arm','rig-leg'].forEach((id,i)=>{
+    field(id).textContent=dimensions[i]+' mm';
+  });
   const unsaved=dirty();
   projectDirty.dataset.dirty=String(unsaved);
   projectDirty.textContent=unsaved?'Unsaved edits':'No unsaved edits';

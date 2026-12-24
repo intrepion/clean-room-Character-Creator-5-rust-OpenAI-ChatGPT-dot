@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parent
 assert {p.name for p in (root/"src").glob("*.rs")} == {"lib.rs","studio.rs"}
 reports=[f for item in json.loads(Path(sys.argv[1]).read_text())["data"] for f in item["files"] if Path(f["filename"]).resolve()==root/"src/lib.rs"]
 assert len(reports)==1
-for metric, minimum in [("lines",115),("branches",8)]:
+for metric, minimum in [("lines",118),("branches",8)]:
     x=reports[0]["summary"][metric]
     assert x["count"]>=minimum and x["covered"]==x["count"], (metric,x)
     print(f"{metric}: {x['covered']}/{x['count']}")

@@ -14,6 +14,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun facePreset(index: Int): Int = applyFacePreset(live(), index)
     @Synchronized fun posePreset(index: Int): Int = applyPosePreset(live(), index)
     @Synchronized fun reference(operation: Int): Int = compare(live(), operation)
+    @Synchronized fun rigDimension(index:Int):Int = rigSize(live(),index)
     @Synchronized fun faceViewTarget(): Float = faceTarget(live())
     @Synchronized fun handViewTarget(left: Boolean): FloatArray = handTarget(live(),left)
     @Synchronized fun lowerBodyViewTarget(): FloatArray = lowerBodyTarget(live())
@@ -41,6 +42,7 @@ class NativeModel : AutoCloseable {
     private external fun applyFacePreset(handle: Long, index: Int): Int
     private external fun applyPosePreset(handle: Long, index: Int): Int
     private external fun compare(handle: Long, operation: Int): Int
+    private external fun rigSize(handle:Long,index:Int):Int
     private external fun faceTarget(handle: Long): Float
     private external fun handTarget(handle: Long,left:Boolean): FloatArray
     private external fun lowerBodyTarget(handle: Long): FloatArray

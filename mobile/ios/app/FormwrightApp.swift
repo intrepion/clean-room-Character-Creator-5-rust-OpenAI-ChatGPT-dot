@@ -184,7 +184,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         files.distribution = .fillEqually
         let advancedExports=UIStackView(arrangedSubviews:[
             button("Expression","export-expression") { [weak self] in self?.export(5) },
-            button("Shape cage","export-cage") { [weak self] in self?.requestCageExport() }
+            button("Shape cage","export-cage") { [weak self] in self?.requestCageExport() },
+            button("Rig sizes","rig-sizes") { [weak self] in self?.showRigSizes() }
         ])
         advancedExports.distribution = .fillEqually
         let stack=UIStackView(arrangedSubviews:[surface,framing,selector,valueRow,presets,poseTools,comparison,toolbar,files,advancedExports,status])
@@ -245,6 +246,12 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     }
     private func referenceChanged(_ result:Int32) {
         if result==1 { refresh() }
+    }
+    private func showRigSizes() {
+        let d=session.rigDimensions()
+        let alert=UIAlertController(title:"Rest rig dimensions",message:"Working character, joint-to-joint mm (not tailoring sizes).\nShoulders: \(d[0])\nHips: \(d[1])\nArm: \(d[2])\nLeg: \(d[3])",preferredStyle:.alert)
+        alert.addAction(UIAlertAction(title:"Close",style:.cancel))
+        present(alert,animated:true)
     }
     private func report(_ message:String) {
         status.text=(session.hasUnsavedEdits() ? "Unsaved edits" : "No unsaved edits")+" • "+message

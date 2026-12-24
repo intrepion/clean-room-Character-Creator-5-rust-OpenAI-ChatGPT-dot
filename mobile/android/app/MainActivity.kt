@@ -185,7 +185,7 @@ class MainActivity : Activity() {
         row("−" to { change(-1) }, "+" to { change(1) }, "Zero" to { resetSelected() },
             "Undo" to { changed(session.undo()) }, "Redo" to { changed(session.redo()) })
         row("Save" to { save() },"GLB" to { export(1) },"Rigged GLB" to { export(2) })
-        row("Expression rig" to { export(5) }, "Shape cage" to { requestCageExport() })
+        row("Expression rig" to { export(5) }, "Shape cage" to { requestCageExport() }, "Rig sizes" to { showRigSizes() })
         row("Open project" to { requestOpen() },"Copy project" to { export(3) })
         root.addView(status)
         selector.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
@@ -237,6 +237,12 @@ class MainActivity : Activity() {
     }
     private fun referenceChanged(result: Int) {
         if(result==1) redraw()
+    }
+    private fun showRigSizes() {
+        val d=session.rigDimensions()
+        AlertDialog.Builder(this).setTitle("Rest rig dimensions")
+            .setMessage("Working character, joint-to-joint mm (not tailoring sizes).\nShoulders: ${d[0]}\nHips: ${d[1]}\nArm: ${d[2]}\nLeg: ${d[3]}")
+            .setPositiveButton("Close",null).show()
     }
     private fun report(message: String) {
         status.text=(if(session.hasUnsavedEdits()) "Unsaved edits" else "No unsaved edits")+" • "+message

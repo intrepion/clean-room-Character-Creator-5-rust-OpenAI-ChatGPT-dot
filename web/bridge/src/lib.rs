@@ -21,6 +21,10 @@ impl BrowserModel {
     pub fn project_max_bytes(&self) -> u32 {
         formwright_engine::PROJECT_BYTES as u32
     }
+    /// Working-character rest rig measurements in millimetres.
+    pub fn rig_dimensions(&self) -> Vec<u32> {
+        formwright_geometry::rig_dimensions_mm(self.editor.character()).to_vec()
+    }
     pub fn morph_region(&self, index: u32) -> i32 {
         Morph::ALL
             .get(index as usize)

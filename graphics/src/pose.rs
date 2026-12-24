@@ -117,38 +117,63 @@ fn hip_rotation(flex: f32, abduction: f32) -> [f32; 4] {
 fn radians(c: &Character, j: Joint) -> f32 {
     (f32::from(c.joint(j)) * 0.1).to_radians()
 }
+fn body_scale(c: &Character) -> [f32; 5] {
+    let height = 1. + 0.10 * morph(c, Morph::Height);
+    let leg = 0.08 * morph(c, Morph::LegLength);
+    let shoulder = 1. + 0.13 * morph(c, Morph::ShoulderWidth);
+    let hip = 1. + 0.16 * morph(c, Morph::HipWidth);
+    let arm_length = morph(c, Morph::ArmLength);
+    [height, leg, shoulder, hip, arm_length]
+}
+fn body_pivots([height, leg, shoulder, hip, arm_length]: [f32; 5]) -> [[f32; 3]; 15] {
+    let arm_pivot = |x: f32, v: f32| {
+        let [dx, dy] = crate::body::arm_length_offset(v, arm_length);
+        [
+            x.signum() * (x.abs() + dx) * shoulder,
+            y(v + dy, height, leg),
+            0.,
+        ]
+    };
+    [
+        [0., 0., 0.],
+        [0., y(1.48, height, leg), -0.010],
+        arm_pivot(-0.174, 1.309),
+        arm_pivot(-0.258, 1.095),
+        arm_pivot(0.174, 1.309),
+        arm_pivot(0.258, 1.095),
+        [0., y(1.045, height, leg), -0.008],
+        [-0.086 * hip, y(0.91, height, leg), -0.007],
+        [-0.096 * hip, y(0.56, height, leg), 0.012],
+        [0.086 * hip, y(0.91, height, leg), -0.007],
+        [0.096 * hip, y(0.56, height, leg), 0.012],
+        arm_pivot(-0.326, 0.915),
+        arm_pivot(0.326, 0.915),
+        [-0.102 * hip, y(0.095, height, leg), 0.009],
+        [0.102 * hip, y(0.095, height, leg), 0.009],
+    ]
+}
+/// Rest-rig distances in rounded millimetres, independent of pose and
+/// appearance. Order: shoulder breadth, hip breadth, arm chain, leg chain.
+/// These joint distances are not exterior body or tailoring measurements.
+pub fn rig_dimensions_mm(character: &Character) -> [u32; 4] {
+    let p = body_pivots(body_scale(character));
+    let distance = |a: usize, b: usize| {
+        let d = sub(p[a], p[b]);
+        (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
+    };
+    [
+        distance(2, 4),
+        distance(7, 9),
+        distance(2, 3) + distance(3, 11),
+        distance(7, 8) + distance(8, 13),
+    ]
+    .map(|metres| (metres * 1000.).round() as u32)
+}
 impl Rig {
     pub fn new(c: &Character, guides: &[crate::body::DigitGuide]) -> Self {
-        let height = 1. + 0.10 * morph(c, Morph::Height);
-        let leg = 0.08 * morph(c, Morph::LegLength);
-        let shoulder = 1. + 0.13 * morph(c, Morph::ShoulderWidth);
-        let hip = 1. + 0.16 * morph(c, Morph::HipWidth);
-        let arm_length = morph(c, Morph::ArmLength);
-        let arm_pivot = |x: f32, v: f32| {
-            let [dx, dy] = crate::body::arm_length_offset(v, arm_length);
-            [
-                x.signum() * (x.abs() + dx) * shoulder,
-                y(v + dy, height, leg),
-                0.,
-            ]
-        };
-        let body_pivots = [
-            [0., 0., 0.],
-            [0., y(1.48, height, leg), -0.010],
-            arm_pivot(-0.174, 1.309),
-            arm_pivot(-0.258, 1.095),
-            arm_pivot(0.174, 1.309),
-            arm_pivot(0.258, 1.095),
-            [0., y(1.045, height, leg), -0.008],
-            [-0.086 * hip, y(0.91, height, leg), -0.007],
-            [-0.096 * hip, y(0.56, height, leg), 0.012],
-            [0.086 * hip, y(0.91, height, leg), -0.007],
-            [0.096 * hip, y(0.56, height, leg), 0.012],
-            arm_pivot(-0.326, 0.915),
-            arm_pivot(0.326, 0.915),
-            [-0.102 * hip, y(0.095, height, leg), 0.009],
-            [0.102 * hip, y(0.095, height, leg), 0.009],
-        ];
+        let scale = body_scale(c);
+        let [height, leg, shoulder, hip, arm_length] = scale;
+        let body_pivots = body_pivots(scale);
         let body_rotations = [
             [0., 0., 0., 1.],
             quaternion(1, radians(c, Joint::HeadYaw)),

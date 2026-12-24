@@ -38,3 +38,6 @@ button:hover{background:#354957}button:focus-visible,select:focus-visible,input:
 .shape[hidden]{display:none}
 .shape-regions button{flex:1;padding:.4rem .6rem}
 .shape-regions button[aria-pressed="true"]{background:#285b5b;border-color:#88e8e0}
+
+#rig-dimensions{display:grid;grid-template-columns:1fr auto;gap:.3rem .75rem;margin:.5rem 0 0;font-size:.85rem}
+#rig-dimensions dd{margin:0;font-variant-numeric:tabular-nums}

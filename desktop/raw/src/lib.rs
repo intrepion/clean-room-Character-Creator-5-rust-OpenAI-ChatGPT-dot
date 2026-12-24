@@ -82,6 +82,9 @@ impl Session {
     pub fn character(&self) -> &Character {
         self.editor.character()
     }
+    pub fn rig_dimensions(&self) -> [u32; 4] {
+        formwright_geometry::rig_dimensions_mm(self.character())
+    }
     pub fn display_character(&self) -> &Character {
         self.editor.display_character()
     }
