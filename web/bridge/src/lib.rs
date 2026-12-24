@@ -78,6 +78,11 @@ impl BrowserModel {
             .get(index as usize)
             .is_some_and(|&preset| self.editor.apply_preset(preset))
     }
+    pub fn body_preset(&mut self, index: u32) -> bool {
+        ProportionPreset::ALL
+            .get(index as usize)
+            .is_some_and(|&preset| self.editor.apply_body_preset(preset))
+    }
     pub fn face_preset(&mut self, index: u32) -> bool {
         FacePreset::ALL
             .get(index as usize)

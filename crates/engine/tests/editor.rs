@@ -1343,3 +1343,63 @@ fn expression_presets_are_independent_atomic_and_undoable() {
         assert_eq!(editor.character().encode(), baseline);
     }
 }
+
+#[test]
+fn body_starting_points_preserve_identity_expression_appearance_and_pose() {
+    use formwright_engine::{Joint, ProportionPreset, ShapeRegion};
+    let mut editor = Editor::default();
+    for field in Morph::ALL {
+        editor.apply(Command::SetMorph(field, 125)).unwrap();
+    }
+    editor
+        .apply(Command::SetAppearance(Appearance::Hair, 5))
+        .unwrap();
+    editor
+        .apply(Command::SetAppearance(Appearance::Skin, 4))
+        .unwrap();
+    editor
+        .apply(Command::SetJoint(Joint::LeftElbowBend, 400))
+        .unwrap();
+    let before = editor.character().clone();
+    for preset in ProportionPreset::ALL {
+        let mut complete = Editor::default();
+        complete.apply_preset(preset);
+        assert!(editor.apply_body_preset(preset));
+        let after = editor.character().clone();
+        for field in Morph::ALL {
+            let expected = if field.region() == ShapeRegion::Body {
+                complete.character().morph(field)
+            } else {
+                before.morph(field)
+            };
+            assert_eq!(after.morph(field), expected, "{preset:?} {field:?}");
+        }
+        for field in Appearance::ALL {
+            assert_eq!(after.appearance(field), before.appearance(field));
+        }
+        for field in Joint::ALL {
+            assert_eq!(after.joint(field), before.joint(field));
+        }
+        assert!(!editor.apply_body_preset(preset));
+        assert!(editor.undo());
+        assert_eq!(editor.character(), &before);
+        assert!(editor.redo());
+        assert_eq!(editor.character(), &after);
+        assert_eq!(Character::decode(&after.encode()).unwrap(), after);
+        assert!(editor.undo());
+    }
+    let mut neutral = Editor::default();
+    assert!(neutral.apply_body_preset(ProportionPreset::Broad));
+    assert!(neutral.undo());
+    assert!(!neutral.apply_body_preset(ProportionPreset::Balanced));
+    assert!(neutral.redo());
+    assert!(neutral.mark_reference());
+    neutral
+        .apply(Command::SetMorph(Morph::JawWidth, 200))
+        .unwrap();
+    assert!(neutral.toggle_comparison());
+    assert!(!neutral.apply_body_preset(ProportionPreset::Broad));
+    assert!(neutral.is_comparing());
+    assert!(neutral.apply_body_preset(ProportionPreset::Compact));
+    assert!(!neutral.is_comparing());
+}

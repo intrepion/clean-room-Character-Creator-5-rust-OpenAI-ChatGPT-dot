@@ -303,3 +303,29 @@ fn expression_preset_matches_shared_model_and_invalid_is_noop() {
         assert_eq!(model.snapshot(), saved);
     }
 }
+
+#[test]
+fn body_preset_is_selective_atomic_and_rejects_invalid_indices() {
+    use formwright_engine::ProportionPreset;
+    let mut model = BrowserModel::new();
+    assert!(model.set_morph(5, 400));
+    assert!(model.set_morph(16, 300));
+    assert!(model.set_morph(20, 350));
+    assert!(model.set_appearance(2, 5));
+    assert!(model.set_joint(3, 400));
+    let before = model.snapshot();
+    assert!(!model.body_preset(0));
+    assert!(!model.body_preset(u32::MAX));
+    for (i, preset) in ProportionPreset::ALL.into_iter().enumerate().skip(1) {
+        let mut expected = Editor::new(Character::decode(&before).unwrap());
+        assert!(expected.apply_body_preset(preset));
+        assert!(model.body_preset(i as u32));
+        assert_eq!(model.snapshot(), expected.character().encode());
+        assert!(!model.body_preset(i as u32));
+        assert!(model.undo());
+        assert_eq!(model.snapshot(), before);
+        assert!(model.redo());
+        assert_eq!(model.snapshot(), expected.character().encode());
+        assert!(model.undo());
+    }
+}

@@ -3,7 +3,9 @@ use formwright_desktop::{
     Action, Session, ViewAngle,
     panel::{self, Command as PanelCommand, Layout},
 };
-use formwright_engine::{Appearance, ExpressionPreset, FacePreset, Joint, Morph, PosePreset};
+use formwright_engine::{
+    Appearance, ExpressionPreset, FacePreset, Joint, Morph, PosePreset, ProportionPreset,
+};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
 use std::{path::PathBuf, sync::Arc};
@@ -418,6 +420,7 @@ impl App {
             PanelCommand::AdjustJoint(j, n) => self.action(Action::AdjustJoint(j, n)),
             PanelCommand::Cycle(a) => self.action(Action::Cycle(a)),
             PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
+            PanelCommand::BodyPreset(preset) => self.action(Action::BodyPreset(preset)),
             PanelCommand::FacePreset(preset) => self.action(Action::FacePreset(preset)),
             PanelCommand::PosePreset(preset) => self.action(Action::PosePreset(preset)),
             PanelCommand::ExpressionPreset(preset) => self.action(Action::ExpressionPreset(preset)),
@@ -501,6 +504,17 @@ impl App {
                         150
                     },
                 )
+            }
+            Key::Character(c)
+                if self.shape_group == panel::ShapeGroup::Body
+                    && matches!(c.to_ascii_lowercase().as_str(), "q" | "w" | "e" | "r") =>
+            {
+                Action::BodyPreset(match c.to_ascii_lowercase().as_str() {
+                    "q" => ProportionPreset::Balanced,
+                    "w" => ProportionPreset::Longline,
+                    "e" => ProportionPreset::Broad,
+                    _ => ProportionPreset::Compact,
+                })
             }
             Key::Character(c)
                 if self.shape_group == panel::ShapeGroup::Face

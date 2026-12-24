@@ -604,6 +604,19 @@ import Foundation
             precondition(expressionPreset.expressionPreset(UInt32(index))==0 && expressionPreset.expressionPreset(UInt32.max)==(-1))
             precondition(expressionPreset.undo()==1 && expressionPreset.save()==expressionBefore)
         }
+        let bodyPreset=StudioSession()
+        precondition(bodyPreset.facePreset(2)==1 && bodyPreset.expressionPreset(2)==1 && bodyPreset.set(1,2,5)==1 && bodyPreset.posePreset(1)==1)
+        let beforeBody=bodyPreset.save()
+        precondition(bodyPreset.bodyPreset(2)==1)
+        precondition(bodyPreset.get(0,1)==500 && bodyPreset.get(0,5)==600 && bodyPreset.get(0,20)==350 && bodyPreset.get(2,1)==120 && bodyPreset.get(1,2)==5)
+        let bodyBytes=bodyPreset.save()
+        try bodyBytes.write(to:dir.appendingPathComponent("swift-body-only.formwright"))
+        try bodyPreset.export(1)!.write(to:dir.appendingPathComponent("swift-body-only.glb"))
+        try bodyPreset.export(2)!.write(to:dir.appendingPathComponent("swift-body-only-rigged.glb"))
+        try bodyPreset.preview.data.write(to:dir.appendingPathComponent("swift-body-only.preview"))
+        precondition(bodyPreset.bodyPreset(2)==0 && bodyPreset.bodyPreset(UInt32.max)==(-1))
+        precondition(bodyPreset.undo()==1 && bodyPreset.save()==beforeBody)
+        precondition(bodyPreset.redo()==1 && bodyPreset.save()==bodyBytes)
         print("Swift native host smoke passed")
     }
 }

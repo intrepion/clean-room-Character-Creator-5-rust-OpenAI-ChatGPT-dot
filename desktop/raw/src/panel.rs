@@ -77,6 +77,7 @@ pub enum Command {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    BodyPreset(ProportionPreset),
     FacePreset(FacePreset),
     PosePreset(PosePreset),
     ExpressionPreset(ExpressionPreset),
@@ -164,6 +165,8 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
     for i in 0..4 {
         let command = if shape_group == ShapeGroup::Face {
             Command::FacePreset(FacePreset::ALL[i])
+        } else if shape_group == ShapeGroup::Body {
+            Command::BodyPreset(ProportionPreset::ALL[i])
         } else {
             Command::Preset(ProportionPreset::ALL[i])
         };
@@ -657,6 +660,19 @@ pub fn build(
                         ProportionPreset::Longline => "TALL",
                         ProportionPreset::Broad => "BROAD",
                         ProportionPreset::Compact => "COMPACT",
+                    },
+                    1.,
+                    TEXT,
+                    7,
+                ),
+                Command::BodyPreset(preset) => c.text(
+                    r.x + 3.,
+                    r.y + 4.,
+                    match preset {
+                        ProportionPreset::Balanced => "BASE/Q",
+                        ProportionPreset::Longline => "TALL/W",
+                        ProportionPreset::Broad => "BRD/E",
+                        ProportionPreset::Compact => "CMP/R",
                     },
                     1.,
                     TEXT,

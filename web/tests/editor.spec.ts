@@ -1336,3 +1336,36 @@ test('expression starting points are atomic and preserve identity pose and histo
   await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
   expect((await download(page,'#project')).equals(saved)).toBe(true);
 });
+
+test('body starting shapes leave the selected face, expression and pose intact',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  await changedFrame(page,()=>page.locator('[data-face-preset="2"]').click());
+  await changedFrame(page,()=>page.locator('[data-expression-preset="2"]').click());
+  await changedFrame(page,()=>page.locator('#hair').selectOption('5'));
+  await changedFrame(page,()=>page.locator('[data-pose-preset="1"]').click());
+  const before=await download(page,'#project');
+  const face=await page.locator('#morph-5').inputValue();
+  const jaw=await page.locator('#morph-20').inputValue();
+  const arm=await page.locator('#joint-1').inputValue();
+  await changedFrame(page,()=>page.locator('[data-body-preset="2"]').click());
+  await expect(page.locator('#morph-1')).toHaveValue('500');
+  await expect(page.locator('#morph-5')).toHaveValue(face);
+  await expect(page.locator('#morph-20')).toHaveValue(jaw);
+  await expect(page.locator('#joint-1')).toHaveValue(arm);
+  await expect(page.locator('#hair')).toHaveValue('5');
+  const edited=await download(page,'#project');
+  expect(edited.equals(before)).toBe(false);
+  await writeFile(info.outputPath('body-only.formwright'),edited);
+  await writeFile(info.outputPath('body-only.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('body-only-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('[data-body-preset="2"]').click();
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(before)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(edited)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(edited)).toBe(true);
+});

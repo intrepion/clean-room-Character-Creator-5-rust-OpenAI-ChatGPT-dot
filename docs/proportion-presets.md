@@ -48,3 +48,6 @@ No new runtime dependency, geometry code or persisted field is required.
 
 ![Actual isolated native panel after applying Broad to a posed, styled character](evidence/native-proportion-preset.png)
 See [baseline CPU benchmark](benchmarks.md#proportion-preset-controls).
+
+For silhouette changes that preserve the authored face and expression, use
+[independent body starting shapes](body-presets.md).

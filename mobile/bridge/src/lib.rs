@@ -127,6 +127,19 @@ pub unsafe extern "C" fn fw_preset(model: *mut Model, index: u32) -> i32 {
 /// # Safety
 /// Null or a live model, with exclusive access for this call.
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_body_preset(model: *mut Model, index: u32) -> i32 {
+    let Some(model) = (unsafe { model.as_mut() }) else {
+        return -1;
+    };
+    let Some(&preset) = ProportionPreset::ALL.get(index as usize) else {
+        return -1;
+    };
+    i32::from(model.0.apply_body_preset(preset))
+}
+
+/// # Safety
+/// Null or a live model, with exclusive access for this call.
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn fw_face_preset(model: *mut Model, index: u32) -> i32 {
     // SAFETY: caller guarantees exclusive access.
     let Some(model) = (unsafe { model.as_mut() }) else {

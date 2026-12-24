@@ -98,6 +98,7 @@ class StudioSession : AutoCloseable {
     fun get(kind: Int, index: Int): Int = model.get(kind, index)
     fun set(kind: Int, index: Int, value: Int): Int = update(model.set(kind,index,value))
     fun preset(index: Int): Int = update(model.preset(index))
+    fun bodyPreset(index: Int): Int = update(model.bodyPreset(index))
     fun facePreset(index: Int): Int = update(model.facePreset(index))
     fun posePreset(index: Int): Int = update(model.posePreset(index))
     fun expressionPreset(index: Int): Int = update(model.expressionPreset(index))

@@ -526,3 +526,33 @@ fn expression_presets_validate_and_match_shared_atomic_edit() {
         fw_free(m);
     }
 }
+
+#[test]
+fn body_preset_validates_indices_and_preserves_face_and_expression() {
+    use formwright_engine::ProportionPreset;
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_set(m, 0, 5, 400), 1);
+        assert_eq!(fw_set(m, 0, 16, 300), 1);
+        assert_eq!(fw_set(m, 0, 20, 350), 1);
+        assert_eq!(fw_set(m, 1, 2, 5), 1);
+        assert_eq!(fw_set(m, 2, 3, 400), 1);
+        let before = bytes(fw_export(m, 0));
+        assert_eq!(fw_body_preset(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_body_preset(m, u32::MAX), -1);
+        assert_eq!(fw_body_preset(m, 0), 0);
+        for (i, preset) in ProportionPreset::ALL.into_iter().enumerate().skip(1) {
+            let mut expected = Editor::new(Character::decode(&before).unwrap());
+            assert!(expected.apply_body_preset(preset));
+            assert_eq!(fw_body_preset(m, i as u32), 1);
+            assert_eq!(bytes(fw_export(m, 0)), expected.character().encode());
+            assert_eq!(fw_body_preset(m, i as u32), 0);
+            assert_eq!(fw_undo(m), 1);
+            assert_eq!(bytes(fw_export(m, 0)), before);
+            assert_eq!(fw_redo(m), 1);
+            assert_eq!(bytes(fw_export(m, 0)), expected.character().encode());
+            assert_eq!(fw_undo(m), 1);
+        }
+        fw_free(m);
+    }
+}

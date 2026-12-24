@@ -110,6 +110,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             })
         facePresets.showsMenuAsPrimaryAction=true
         presets.addArrangedSubview(facePresets)
+        let bodyPresets=button("Body…","body-presets") {}
+        bodyPresets.accessibilityLabel="Body starting shapes, preserve face"
+        bodyPresets.menu=UIMenu(title:"Body starting shapes",children:
+            ["Balanced body","Longline body","Broad body","Compact body"].enumerated().map { index,title in
+                UIAction(title:title) { [weak self] _ in
+                    if let self { changed(session.bodyPreset(UInt32(index))) }
+                }
+            })
+        bodyPresets.showsMenuAsPrimaryAction=true
+        presets.addArrangedSubview(bodyPresets)
         presets.distribution = .fillEqually
         let framing=UIStackView(arrangedSubviews:[
             button("Body","frame-body") { [weak self] in if let self { session.frameFace(false); refresh() } },

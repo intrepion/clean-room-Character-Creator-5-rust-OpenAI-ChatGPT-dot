@@ -30,6 +30,7 @@ int32_t fw_rig_dimension(const FwModel *model, uint32_t index);
 int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
 /* Shape-only presets: 0 balanced, 1 longline, 2 broad, 3 compact. */
 int32_t fw_preset(FwModel *model, uint32_t index);
+int32_t fw_body_preset(FwModel *model, uint32_t index);
 int32_t fw_face_preset(FwModel *model, uint32_t index);
 /* Joint-only presets: 0 neutral, 1 relaxed, 2 open arms, 3 step. */
 int32_t fw_pose_preset(FwModel *model, uint32_t index);

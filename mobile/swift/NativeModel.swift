@@ -19,6 +19,7 @@ final class NativeModel {
         fw_set(model, kind, index, value)
     }
     func preset(_ index: UInt32) -> Int32 { fw_preset(model, index) }
+    func bodyPreset(_ index: UInt32) -> Int32 { fw_body_preset(model, index) }
     func facePreset(_ index: UInt32) -> Int32 { fw_face_preset(model, index) }
     func posePreset(_ index: UInt32) -> Int32 { fw_pose_preset(model, index) }
     func expressionPreset(_ index: UInt32) -> Int32 { fw_expression_preset(model,index) }
