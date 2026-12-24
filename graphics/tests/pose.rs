@@ -329,3 +329,55 @@ fn head_pitch_rotates_facial_parts_about_the_existing_head_pivot() {
         assert!(formwright_geometry::rigged_character_glb(e.character()).is_some());
     }
 }
+
+#[test]
+fn head_roll_rotates_in_local_plane_and_composes_with_pitch_yaw() {
+    let neutral = character_scene(&Character::default()).unwrap();
+    for (yaw, pitch, roll) in [(0, 0, -250), (0, 0, 250), (350, 300, 250)] {
+        let mut e = Editor::default();
+        for (j, v) in [
+            (Joint::HeadYaw, yaw),
+            (Joint::HeadPitch, pitch),
+            (Joint::HeadRoll, roll),
+        ] {
+            e.apply(Command::SetJoint(j, v)).unwrap();
+        }
+        let pose = character_scene(e.character()).unwrap();
+        let (sr, cr) = (f32::from(roll) * 0.1).to_radians().sin_cos();
+        let (sp, cp) = (f32::from(pitch) * 0.1).to_radians().sin_cos();
+        let (sy, cy) = (f32::from(yaw) * 0.1).to_radians().sin_cos();
+        for (a, b) in neutral.parts.iter().zip(&pose.parts) {
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            if [
+                "Iris",
+                "Pupil",
+                "Eyebrows",
+                "Lips",
+                "Original sculpted hair",
+            ]
+            .contains(&a.material.name)
+            {
+                for (p, q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                    let [x, y, z] = [p[0], p[1] - 1.48, p[2] + 0.010];
+                    let [x, y, z] = [cr * x - sr * y, sr * x + cr * y, z];
+                    let [x, y, z] = [x, cp * y - sp * z, sp * y + cp * z];
+                    let expected = [cy * x + sy * z, 1.48 + y, -0.010 - sy * x + cy * z];
+                    assert!(
+                        expected.iter().zip(q).all(|(x, y)| (x - y).abs() < 4e-5),
+                        "{} {p:?} {q:?} {expected:?}",
+                        a.material.name
+                    );
+                }
+            }
+            if a.material.name == "Skin palette" {
+                for (p, q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                    if p[1] < 1.3 {
+                        assert_eq!(p, q);
+                    }
+                }
+            }
+        }
+        assert!(formwright_geometry::rigged_character_glb(e.character()).is_some());
+    }
+}

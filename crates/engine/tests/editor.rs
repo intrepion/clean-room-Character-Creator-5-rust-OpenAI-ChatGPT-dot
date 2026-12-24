@@ -1411,7 +1411,7 @@ fn pose_regions_cover_every_joint_without_changing_saved_order() {
         Joint::ALL.map(Joint::region),
         [
             Core, Arms, Arms, Arms, Arms, Core, Legs, Legs, Legs, Legs, Arms, Arms, Legs, Legs,
-            Core, Arms, Arms, Arms, Arms, Core, Core, Arms, Arms, Legs, Legs, Core
+            Core, Arms, Arms, Arms, Arms, Core, Core, Arms, Arms, Legs, Legs, Core, Core
         ]
     );
 }
@@ -1481,4 +1481,69 @@ fn head_pitch_is_independent_mirrored_and_canonical() {
             .joint(Joint::HeadPitch),
         -300
     );
+}
+
+#[test]
+fn head_roll_completes_local_orientation_and_preserves_legacy_pitch() {
+    let mut solo = Editor::default();
+    let neutral = solo.character().encode();
+    assert!(
+        solo.apply(Command::SetJoint(Joint::HeadRoll, -250))
+            .unwrap()
+    );
+    let bytes = solo.character().encode();
+    assert_eq!(&bytes[..8], b"FWRIGHTO");
+    assert_eq!(Character::decode(&bytes).unwrap(), *solo.character());
+    assert!(solo.undo());
+    assert_eq!(solo.character().encode(), neutral);
+    let mut e = Editor::default();
+    assert_eq!(Joint::HeadRoll as usize, 26);
+    assert_eq!(
+        Joint::HeadRoll.region(),
+        formwright_engine::PoseRegion::Core
+    );
+    e.apply(Command::SetJoint(Joint::HeadPitch, 300)).unwrap();
+    e.apply(Command::SetJoint(Joint::HeadYaw, 350)).unwrap();
+    e.apply(Command::SetAppearance(Appearance::Hair, 5))
+        .unwrap();
+    let old = e.character().encode();
+    assert_eq!(old.len(), 125);
+    assert_eq!(&old[..8], b"FWRIGHTN");
+    assert!(e.apply(Command::SetJoint(Joint::HeadRoll, 250)).unwrap());
+    let rolled = e.character().encode();
+    assert_eq!(rolled.len(), 127);
+    assert_eq!(&rolled[..8], b"FWRIGHTO");
+    assert_eq!(&rolled[8..117], &old[8..117]);
+    assert_eq!(
+        i16::from_le_bytes(rolled[117..119].try_into().unwrap()),
+        250
+    );
+    assert_eq!(Character::decode(&rolled).unwrap(), *e.character());
+    for (magic, value) in [(b"FWRIGHTN", 250i16), (b"FWRIGHTO", 0i16)] {
+        let mut invalid = rolled.clone();
+        invalid[..8].copy_from_slice(magic);
+        invalid[117..119].copy_from_slice(&value.to_le_bytes());
+        let end = invalid.len() - 8;
+        let checksum = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, v| {
+            (h ^ u64::from(*v)).wrapping_mul(0x100000001b3)
+        });
+        invalid[end..].copy_from_slice(&checksum.to_le_bytes());
+        assert_eq!(Character::decode(&invalid), Err(Error::InvalidFile));
+    }
+    assert_eq!(
+        e.apply(Command::SetJoint(Joint::HeadRoll, 251)),
+        Err(Error::OutOfRange)
+    );
+    assert!(e.mirror_pose());
+    assert_eq!(e.character().joint(Joint::HeadRoll), -250);
+    assert_eq!(e.character().joint(Joint::HeadPitch), 300);
+    assert_eq!(e.character().joint(Joint::HeadYaw), -350);
+    assert!(e.mirror_pose());
+    assert_eq!(e.character().encode(), rolled);
+    assert!(e.apply(Command::SetJoint(Joint::HeadRoll, 0)).unwrap());
+    assert_eq!(e.character().encode(), old);
+    assert!(e.undo());
+    assert_eq!(e.character().encode(), rolled);
+    assert!(e.redo());
+    assert_eq!(e.character().encode(), old);
 }

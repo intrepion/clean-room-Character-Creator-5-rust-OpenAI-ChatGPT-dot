@@ -25,10 +25,12 @@ const MAGIC_THIGH_GIRTH: &[u8; 8] = b"FWRIGHTK";
 const MAGIC_COILED_CROP: &[u8; 8] = b"FWRIGHTL";
 const MAGIC_LONGER_BOB: &[u8; 8] = b"FWRIGHTM";
 const MAGIC_HEAD_PITCH: &[u8; 8] = b"FWRIGHTN";
+const MAGIC_HEAD_ROLL: &[u8; 8] = b"FWRIGHTO";
 const LEGACY_JOINTS: usize = 19;
 const V14_JOINTS: usize = 21;
 const V18_JOINTS: usize = 23;
 const V19_JOINTS: usize = 25;
+const V23_JOINTS: usize = 26;
 const LEGACY_APPEARANCES: usize = 4;
 const V8_APPEARANCES: usize = 5;
 const V6_MORPHS: usize = 16;
@@ -63,7 +65,8 @@ pub const PROJECT_V17_BYTES: usize = PROJECT_V16_BYTES + 2;
 pub const PROJECT_V18_BYTES: usize = PROJECT_V17_BYTES + 4;
 pub const PROJECT_V19_BYTES: usize = PROJECT_V18_BYTES + 4;
 pub const PROJECT_V22_BYTES: usize = PROJECT_V19_BYTES + 2;
-pub const PROJECT_BYTES: usize = PROJECT_V22_BYTES + 2;
+pub const PROJECT_V23_BYTES: usize = PROJECT_V22_BYTES + 2;
+pub const PROJECT_BYTES: usize = PROJECT_V23_BYTES + 2;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -283,6 +286,7 @@ pub enum Joint {
     LeftHipAbduction,
     RightHipAbduction,
     HeadPitch,
+    HeadRoll,
 }
 /// Session-only inspection groups, with stable adapter identifiers.
 #[repr(u8)]
@@ -301,7 +305,8 @@ impl Joint {
             | Self::SpineBend
             | Self::EyeYaw
             | Self::EyePitch
-            | Self::HeadPitch => PoseRegion::Core,
+            | Self::HeadPitch
+            | Self::HeadRoll => PoseRegion::Core,
             Self::LeftArmRaise
             | Self::RightArmRaise
             | Self::LeftElbowBend
@@ -324,7 +329,7 @@ impl Joint {
             | Self::RightHipAbduction => PoseRegion::Legs,
         }
     }
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::HeadYaw,
         Self::LeftArmRaise,
         Self::RightArmRaise,
@@ -351,11 +356,13 @@ impl Joint {
         Self::LeftHipAbduction,
         Self::RightHipAbduction,
         Self::HeadPitch,
+        Self::HeadRoll,
     ];
     pub const fn range(self) -> (i16, i16) {
         match self {
             Self::HeadYaw => (-450, 450),
             Self::HeadPitch => (-300, 300),
+            Self::HeadRoll => (-250, 250),
             Self::EyeYaw => (-300, 300),
             Self::EyePitch => (-200, 200),
             Self::LeftForearmTwist | Self::RightForearmTwist => (-700, 700),
@@ -532,8 +539,10 @@ impl Character {
         }
     }
     fn pose_count(&self) -> usize {
-        if self.joint(Joint::HeadPitch) != 0 {
+        if self.joint(Joint::HeadRoll) != 0 {
             Joint::ALL.len()
+        } else if self.joint(Joint::HeadPitch) != 0 {
+            V23_JOINTS
         } else if self.joints[V18_JOINTS..V19_JOINTS].iter().any(|&v| v != 0) {
             V19_JOINTS
         } else if self.joints[V14_JOINTS..V18_JOINTS].iter().any(|&v| v != 0) {
@@ -609,14 +618,17 @@ impl Character {
         let hair = self.appearance(Appearance::Hair);
         let extended_hair = hair >= 4;
         let head_pitch = self.joint(Joint::HeadPitch) != 0;
-        let morph_count = if extended_hair || head_pitch {
+        let head_roll = self.joint(Joint::HeadRoll) != 0;
+        let morph_count = if extended_hair || head_pitch || head_roll {
             Morph::ALL.len()
         } else {
             self.morph_count()
         };
         let pose_count = self.pose_count();
-        let count = if head_pitch {
+        let count = if head_roll {
             Joint::ALL.len()
+        } else if head_pitch {
+            V23_JOINTS
         } else if morph_count > V17_MORPHS {
             V19_JOINTS
         } else if pose_count > V14_JOINTS {
@@ -633,7 +645,9 @@ impl Character {
         } else {
             self.appearance_count()
         };
-        let magic = if head_pitch {
+        let magic = if head_roll {
+            MAGIC_HEAD_ROLL
+        } else if head_pitch {
             MAGIC_HEAD_PITCH
         } else if hair == 5 {
             MAGIC_LONGER_BOB
@@ -762,7 +776,10 @@ impl Character {
             {
                 (V19_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
             }
-            PROJECT_BYTES if &bytes[..8] == MAGIC_HEAD_PITCH => {
+            PROJECT_V23_BYTES if &bytes[..8] == MAGIC_HEAD_PITCH => {
+                (V23_JOINTS, Morph::ALL.len(), Appearance::ALL.len())
+            }
+            PROJECT_BYTES if &bytes[..8] == MAGIC_HEAD_ROLL => {
                 (Joint::ALL.len(), Morph::ALL.len(), Appearance::ALL.len())
             }
             _ => return Err(Error::InvalidFile),
@@ -805,6 +822,14 @@ impl Character {
                     ))
                     .map_err(|_| Error::InvalidFile)?;
             }
+        }
+        // V24 adds only roll and is canonical only when roll is nonzero.
+        if &bytes[..8] == MAGIC_HEAD_ROLL {
+            return if character.joint(Joint::HeadRoll) != 0 {
+                Ok(character)
+            } else {
+                Err(Error::InvalidFile)
+            };
         }
         // V23 requires nonzero pitch; resetting it retains the exact older spelling,
         // including the two legacy hair-only full-width formats.
@@ -970,6 +995,7 @@ impl Editor {
             pose.swap(left as usize, right as usize);
         }
         pose[Joint::HeadYaw as usize] = -pose[Joint::HeadYaw as usize];
+        pose[Joint::HeadRoll as usize] = -pose[Joint::HeadRoll as usize];
         pose[Joint::EyeYaw as usize] = -pose[Joint::EyeYaw as usize];
         pose[Joint::SpineYaw as usize] = -pose[Joint::SpineYaw as usize];
         self.replace_pose(pose)

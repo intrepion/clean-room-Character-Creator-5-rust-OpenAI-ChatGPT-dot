@@ -69,3 +69,11 @@ The Head & torso region now contains six controls and All contains 26.
 Arms & hands (12) and Legs & feet (8) are unchanged. The desktop's existing
 hip/head page includes the new pitch field; Swift and Kotlin use the same
 appended joint ID. See [head pitch](head-pitch.md).
+
+## Three-axis head orientation
+
+Head roll completes the three independent head rotation axes. The Head &
+torso region now contains seven controls and All contains 27. Arm and leg
+membership is unchanged. The desktop hip/head page includes the new
+fourth field; Swift and Kotlin use the same appended joint ID. See
+[head roll](head-roll.md).

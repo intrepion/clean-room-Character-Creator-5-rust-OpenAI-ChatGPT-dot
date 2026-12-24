@@ -90,7 +90,7 @@ fn replay_checkpoints_match_across_independent_runs() {
 fn malformed_replays_and_missing_projects_fail() {
     let dir = Scratch::new();
     for (i, bytes) in [
-        b"formwright-replay 24 default\n".to_vec(),
+        b"formwright-replay 25 default\n".to_vec(),
         b"formwright-replay 1 default\njoint head-yaw 100\n".to_vec(),
         b"formwright-replay 1 default\nmorph height\n".to_vec(),
         b"formwright-replay 1 default\nother height 9\n".to_vec(),
@@ -1021,4 +1021,56 @@ fn head_pitch_cli_and_v23_replay_preserve_older_formats() {
             .success()
     );
     assert_eq!(fs::read(dir.0.join("head.formwright")).unwrap(), neutral);
+}
+
+#[test]
+fn head_roll_cli_requires_v24_and_reset_preserves_pitch_bytes() {
+    let dir = Scratch::new();
+    assert!(run(&dir, &["new", "roll.formwright"]).status.success());
+    assert!(
+        run(&dir, &["set-joint", "roll.formwright", "head-pitch", "300"])
+            .status
+            .success()
+    );
+    let old = fs::read(dir.0.join("roll.formwright")).unwrap();
+    assert_eq!(&old[..8], b"FWRIGHTN");
+    assert!(
+        run(&dir, &["set-joint", "roll.formwright", "head-roll", "-250"])
+            .status
+            .success()
+    );
+    let rolled = fs::read(dir.0.join("roll.formwright")).unwrap();
+    assert_eq!(&rolled[..8], b"FWRIGHTO");
+    assert_eq!(rolled.len(), 127);
+    let fingerprint = formwright_engine::Character::decode(&rolled)
+        .unwrap()
+        .fingerprint();
+    for v in 1..=24 {
+        fs::write(
+            dir.0.join("roll.replay"),
+            format!("formwright-replay {v} default\njoint head-pitch 300\njoint head-roll -250\n"),
+        )
+        .unwrap();
+        let result = run(&dir, &["replay", "roll.replay"]);
+        assert_eq!(result.status.success(), v == 24);
+        if v == 24 {
+            assert!(
+                String::from_utf8(result.stdout)
+                    .unwrap()
+                    .contains(&format!("{fingerprint:016x}"))
+            );
+        }
+    }
+    assert!(
+        !run(&dir, &["set-joint", "roll.formwright", "head-roll", "251"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("roll.formwright")).unwrap(), rolled);
+    assert!(
+        run(&dir, &["set-joint", "roll.formwright", "head-roll", "0"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(dir.0.join("roll.formwright")).unwrap(), old);
 }

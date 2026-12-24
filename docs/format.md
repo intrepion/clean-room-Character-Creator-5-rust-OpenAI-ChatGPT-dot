@@ -194,3 +194,15 @@ unchanged and composes independently with head yaw. V23 is canonical
 only when pitch is nonzero; clearing pitch restores the exact applicable
 V1–V22 snapshot, including both newer hairstyles. Older replay headers
 reject `joint head-pitch VALUE`; `formwright-replay 23 default` permits it.
+
+## V24 independent head roll
+
+Magic FWRIGHTO, 127 bytes: eight header bytes, 25 signed morph fields
+(50 bytes), seven appearances, 27 signed joint values (54 bytes), and
+eight checksum bytes. Head roll at offset 117 is a signed i16 in
+[-250, 250] tenths of a degree. This appended joint preserves the indices
+of every older field and allows side-to-side tilt, independent of pitch
+and yaw. It mirrors by changing sign. V24 is canonical only when roll
+is nonzero; clearing roll restores the exact appropriate V1–V23 snapshot.
+Replay header `formwright-replay 24 default` permits `joint head-roll VALUE`;
+older replay versions reject that command.
