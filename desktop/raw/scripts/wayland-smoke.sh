@@ -450,6 +450,27 @@ python3 - "$d/test.formwright" <<'NEUTRALHEAD'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 NEUTRALHEAD
+# Head roll is the fourth field on the existing hip/head page.
+grim "$d/head-roll-neutral.png"
+if [[ "$panel_mode" == panel ]]; then click 206 630; click 206 630; else key 8; key 8; fi
+grim "$d/head-roll.png"
+key F5
+cp "$d/test.formwright" "$d/head-roll-v24.formwright"
+python3 - "$d/test.formwright" <<'HEADROLL'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==127 and b[:8]==b'FWRIGHTO';assert struct.unpack_from('<h',b,117)==(250,)
+HEADROLL
+[[ ! -e "$d/test.glb" && ! -e "$d/test.rigged.glb" ]]
+key F6
+mv "$d/test.glb" "$d/head-roll.glb"
+key F7
+mv "$d/test.rigged.glb" "$d/head-roll-rigged.glb"
+key z; key z; key F5
+grim "$d/head-roll-reset.png"
+python3 - "$d/test.formwright" <<'NEUTRALROLL'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+NEUTRALROLL
 if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
 # Seventh page exposes original atomic pose presets on the panel and keys 5–8.
 if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
@@ -983,6 +1004,8 @@ hip={name:Image.open(d/('hip-'+name+'.png')).convert('RGB').crop((0,0,900,h)).to
 assert hip['neutral']!=hip['spread'] and hip['neutral']==hip['reset']
 head=[Image.open(d/(n+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for n in ('head-pitch-neutral','head-pitch','head-pitch-reset')]
 assert head[0]==head[2]!=head[1]
+roll=[Image.open(d/(n+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for n in ('head-roll-neutral','head-roll','head-roll-reset')]
+assert roll[0]==roll[2]!=roll[1]
 expression_neutral=Image.open(d/'expression-neutral.png').convert('RGB').crop((0,0,900,h))
 expression_open=Image.open(d/'expression-open.png').convert('RGB').crop((0,0,900,h))
 assert expression_neutral.tobytes()!=expression_open.tobytes()

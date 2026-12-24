@@ -85,6 +85,21 @@ fn spine_quaternion(yaw: f32, bend: f32) -> [f32; 4] {
     let (sx, cx) = (bend * 0.5).sin_cos();
     [cy * sx, sy * cx, -sy * sx, cy * cx]
 }
+// Compose the head's local z roll before pitch and yaw. The zero-roll
+// branch returns the original quaternion exactly, preserving V1–V23 exports.
+fn head_rotation(c: &Character) -> [f32; 4] {
+    let q = if c.joint(Joint::HeadPitch) == 0 {
+        quaternion(1, radians(c, Joint::HeadYaw))
+    } else {
+        spine_quaternion(radians(c, Joint::HeadYaw), radians(c, Joint::HeadPitch))
+    };
+    if c.joint(Joint::HeadRoll) == 0 {
+        return q;
+    }
+    let [x, y, z, w] = q;
+    let (s, c) = (0.5 * radians(c, Joint::HeadRoll)).sin_cos();
+    [x * c + y * s, y * c - x * s, z * c + w * s, w * c - z * s]
+}
 // The wrist inherits the elbow bend. Its twist is about the actual
 // morphed forearm axis; existing wrist weights taper it into the forearm.
 // Positive values reflect anatomically because the rotation axis is axial.
@@ -176,13 +191,8 @@ impl Rig {
         let body_pivots = body_pivots(scale);
         let body_rotations = [
             [0., 0., 0., 1.],
-            // Pitch uses the existing head joint in its yawed local plane.
-            // Preserve the exact legacy yaw-only quaternion at zero pitch.
-            if c.joint(Joint::HeadPitch) == 0 {
-                quaternion(1, radians(c, Joint::HeadYaw))
-            } else {
-                spine_quaternion(radians(c, Joint::HeadYaw), radians(c, Joint::HeadPitch))
-            },
+            // Existing head rig, with local roll then pitch then yaw.
+            head_rotation(c),
             quaternion(2, -radians(c, Joint::LeftArmRaise)),
             quaternion(0, -radians(c, Joint::LeftElbowBend)),
             quaternion(2, radians(c, Joint::RightArmRaise)),

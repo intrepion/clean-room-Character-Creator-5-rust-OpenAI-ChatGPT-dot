@@ -564,6 +564,7 @@ pub fn build(
                     let name = match j {
                         Joint::HeadYaw => "HEAD YAW",
                         Joint::HeadPitch => "HEAD PITCH",
+                        Joint::HeadRoll => "HEAD ROLL",
                         Joint::LeftArmRaise => "L ARM",
                         Joint::RightArmRaise => "R ARM",
                         Joint::LeftElbowBend => "L ELBOW",

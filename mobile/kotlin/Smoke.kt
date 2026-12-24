@@ -245,9 +245,9 @@ fun main(args: Array<String>) {
         check((0 until 25).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23,24))
         check((0 until 25).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
-        check((0 until 26).filter { regions.jointRegion(it)==0 }==listOf(0,5,14,19,20,25))
-        check((0 until 26).filter { regions.jointRegion(it)==1 }==listOf(1,2,3,4,10,11,15,16,17,18,21,22))
-        check((0 until 26).filter { regions.jointRegion(it)==2 }==listOf(6,7,8,9,12,13,23,24))
+        check((0 until 27).filter { regions.jointRegion(it)==0 }==listOf(0,5,14,19,20,25,26))
+        check((0 until 27).filter { regions.jointRegion(it)==1 }==listOf(1,2,3,4,10,11,15,16,17,18,21,22))
+        check((0 until 27).filter { regions.jointRegion(it)==2 }==listOf(6,7,8,9,12,13,23,24))
         check(regions.jointRegion(-1)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->
@@ -715,6 +715,20 @@ fun main(args: Array<String>) {
         check(headPitch.set(2,25,301)==-1 && headPitch.save().contentEquals(pitched))
         check(headPitch.undo()==1 && headPitch.save().contentEquals(neutral))
         check(headPitch.redo()==1 && headPitch.save().contentEquals(pitched))
+    }
+    StudioSession().use { headRoll ->
+        val neutral=headRoll.save()
+        check(headRoll.set(2,26,250)==1 && headRoll.get(2,26)==250 && headRoll.get(2,25)==0 && headRoll.get(2,0)==0)
+        val rolled=headRoll.save()
+        check(rolled.size==127 && rolled.copyOfRange(0,8).decodeToString()=="FWRIGHTO")
+        File(args[0],"kotlin-head-roll.formwright").writeBytes(rolled)
+        File(args[0],"kotlin-head-roll.glb").writeBytes(headRoll.export(1)!!)
+        File(args[0],"kotlin-head-roll-rigged.glb").writeBytes(headRoll.export(2)!!)
+        val packet=headRoll.preview.data()
+        File(args[0],"kotlin-head-roll.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(headRoll.set(2,26,251)==-1 && headRoll.save().contentEquals(rolled))
+        check(headRoll.undo()==1 && headRoll.save().contentEquals(neutral))
+        check(headRoll.redo()==1 && headRoll.save().contentEquals(rolled))
     }
     println("Kotlin JVM native host smoke passed")
 }

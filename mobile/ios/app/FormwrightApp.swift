@@ -68,7 +68,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
       + ["Head yaw","Left arm raise","Right arm raise","Left elbow bend","Right elbow bend",
          "Spine yaw","Left hip flex","Right hip flex","Left knee bend","Right knee bend",
          "Left wrist flex","Right wrist flex","Left ankle flex","Right ankle flex","Spine bend",
-         "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl","Eye yaw","Eye pitch","Left forearm twist","Right forearm twist","Left hip spread","Right hip spread","Head pitch"].enumerated()
+         "Left finger curl","Right finger curl","Left thumb curl","Right thumb curl","Eye yaw","Eye pitch","Left forearm twist","Right forearm twist","Left hip spread","Right hip spread","Head pitch","Head roll"].enumerated()
         .map { Field(name:$0.element,kind:2,index:UInt32($0.offset)) }
 
     override func viewDidLoad() {
