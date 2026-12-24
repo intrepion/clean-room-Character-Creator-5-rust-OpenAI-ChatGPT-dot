@@ -751,7 +751,59 @@ fn oral_shape(center: [f32; 3], radii: [f32; 3], exponent: f32) -> Mesh {
     }
     mesh
 }
-fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
+// Two shallow closed gingival arches back the crowns without moving the
+// tooth or tongue meshes. Follow the same lip and dental clearance fields.
+fn gingival_arch(
+    patch: &[SurfaceTriangle],
+    character: &Character,
+    y: f32,
+    height: f32,
+    width: f32,
+    upper: bool,
+) -> Option<Mesh> {
+    let center_y = |x: f32| {
+        let u = x / width;
+        let top = mouth_line(character, y, height, u);
+        let open = mouth_gap(character, height, u);
+        let recess = ((0.0037 * 1.75 + 0.0001 + 0.0024 + 0.0028) * height - open).max(0.) * 0.5;
+        if upper {
+            top + (0.0037 * 0.82 - 0.0024) * height + recess
+        } else {
+            top - open + (0.0028 - 0.0037 * 0.75 * 0.82) * height - recess
+        }
+    };
+    let mut mesh = oral_shape([0.; 3], [width * 0.78, 0.0017 * height, 0.0009], 1.);
+    let mut ymin = f32::INFINITY;
+    let mut ymax = f32::NEG_INFINITY;
+    for p in &mut mesh.positions {
+        p[1] += center_y(p[0]);
+        ymin = ymin.min(p[1]);
+        ymax = ymax.max(p[1]);
+    }
+    // Retain only triangles whose very same conservative sampler bounds
+    // can cover any vertex of this row; preserve original triangle order.
+    let row_patch: Vec<_> = patch
+        .iter()
+        .copied()
+        .filter(|t| t.bounds[3] >= ymin && t.bounds[2] <= ymax)
+        .collect();
+    for (p, n) in mesh.positions.iter_mut().zip(&mut mesh.normals) {
+        let x = p[0];
+        let (front, surface) = front_sample(&row_patch, x, p[1])?;
+        // Follow the actual uncut surface and sit behind enamel, but ahead of
+        // the dark cavity lining. Transform the normal through the arch shear.
+        p[2] += front - 0.0046;
+        let slope = (center_y(x + 0.0001) - center_y(x - 0.0001)) / 0.0002;
+        let nz = surface[2].max(0.15);
+        *n = unit([
+            n[0] - slope * n[1] + surface[0] / nz * n[2],
+            n[1] + surface[1] / nz * n[2],
+            n[2],
+        ]);
+    }
+    Some(mesh)
+}
+fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 4]> {
     let height = 1. + 0.10 * morph(character, Morph::Height);
     let y = body_y(character, vertical_position(character, 1.596));
     let width = mouth_width(character);
@@ -817,7 +869,14 @@ fn oral_anatomy(skin: &Mesh, character: &Character) -> Option<[Part; 3]> {
             1.,
         ),
     );
-    Some([upper, lower, tongue])
+    let mut gingiva = part("Gingiva", [0.39, 0.105, 0.12], 0.62);
+    for upper_row in [true, false] {
+        append(
+            &mut gingiva.mesh,
+            gingival_arch(&patch, character, y, height, width, upper_row)?,
+        );
+    }
+    Some([upper, lower, tongue, gingiva])
 }
 
 fn face_landmarks(
@@ -1910,7 +1969,7 @@ mod tests {
                 ))
                 .unwrap();
             let scene = character_scene(editor.character()).unwrap();
-            assert_eq!(scene.parts.len(), if value > 0 { 18 } else { 15 });
+            assert_eq!(scene.parts.len(), if value > 0 { 19 } else { 15 });
             assert_eq!(
                 scene.parts[7].material.name,
                 if value > 0 {
