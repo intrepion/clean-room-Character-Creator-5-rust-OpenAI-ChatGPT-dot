@@ -1286,3 +1286,60 @@ fn longer_bob_has_distinct_v22_and_preserves_v21() {
         assert_eq!(Character::decode(&changed), Err(Error::InvalidFile));
     }
 }
+
+#[test]
+fn expression_presets_are_independent_atomic_and_undoable() {
+    use formwright_engine::ExpressionPreset;
+    let mut editor = Editor::default();
+    for cmd in [
+        Command::SetMorph(Morph::HeadWidth, 300),
+        Command::SetMorph(Morph::BodyMass, -250),
+        Command::SetMorph(Morph::BrowHeight, 180),
+        Command::SetAppearance(Appearance::Hair, 5),
+        Command::SetJoint(Joint::EyeYaw, 120),
+        Command::SetJoint(Joint::LeftArmRaise, 180),
+    ] {
+        assert!(editor.apply(cmd).unwrap());
+    }
+    let baseline = editor.character().encode();
+    assert_eq!(
+        ExpressionPreset::next_for(editor.character()),
+        ExpressionPreset::GentleSmile
+    );
+    editor.apply(Command::SetMorph(Morph::Smile, 123)).unwrap();
+    assert_eq!(
+        ExpressionPreset::next_for(editor.character()),
+        ExpressionPreset::Neutral
+    );
+    assert!(editor.undo());
+    for (preset, values) in
+        ExpressionPreset::ALL
+            .into_iter()
+            .zip([[0, 0, 0], [450, 0, 0], [100, 350, 0], [0, 0, 1000]])
+    {
+        let mut expected = Editor::new(editor.character().clone());
+        for (field, value) in [Morph::Smile, Morph::JawOpening, Morph::LidClosure]
+            .into_iter()
+            .zip(values)
+        {
+            expected.apply(Command::SetMorph(field, value)).unwrap();
+        }
+        if preset == ExpressionPreset::Neutral {
+            assert!(!editor.apply_expression_preset(preset));
+            continue;
+        }
+        assert!(editor.apply_expression_preset(preset));
+        let expressive = editor.character().encode();
+        let next = ExpressionPreset::ALL[(preset as usize + 1) % 4];
+        assert_eq!(ExpressionPreset::next_for(editor.character()), next);
+        assert_eq!(expressive, expected.character().encode());
+        assert_eq!(Character::decode(&expressive).unwrap(), *editor.character());
+        assert!(editor.undo());
+        assert_eq!(editor.character().encode(), baseline);
+        assert!(!editor.apply_expression_preset(ExpressionPreset::Neutral));
+        assert!(editor.redo());
+        assert_eq!(editor.character().encode(), expressive);
+        assert!(editor.apply_expression_preset(ExpressionPreset::Neutral));
+        assert_eq!(editor.character().encode(), baseline);
+    }
+}

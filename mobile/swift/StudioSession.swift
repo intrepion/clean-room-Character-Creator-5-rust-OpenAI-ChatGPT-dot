@@ -104,6 +104,7 @@ final class StudioSession {
     @discardableResult func preset(_ index: UInt32) -> Int32 { update(model.preset(index)) }
     @discardableResult func facePreset(_ index: UInt32) -> Int32 { update(model.facePreset(index)) }
     @discardableResult func posePreset(_ index: UInt32) -> Int32 { update(model.posePreset(index)) }
+    @discardableResult func expressionPreset(_ index: UInt32) -> Int32 { update(model.expressionPreset(index)) }
     func isComparing() -> Bool { model.reference(2)==1 }
     @discardableResult func markReference() -> Int32 {
         let wasComparing=isComparing()

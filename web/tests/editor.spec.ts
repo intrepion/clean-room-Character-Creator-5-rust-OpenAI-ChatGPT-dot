@@ -1296,3 +1296,43 @@ test('read-only rig dimensions follow working dimensions under pose and referenc
   await expect(page.locator('#rig-shoulder')).toHaveText('348 mm');
   expect((await download(page,'#project')).equals(neutral)).toBe(true);
 });
+
+test('expression starting points are atomic and preserve identity pose and history',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const canvas=page.locator('#viewport');
+  await changedFrame(page,()=>page.locator('#morph-0').press('ArrowRight'));
+  for(let i=0;i<3;i++)await changedFrame(page,()=>page.locator('#joint-1').press('ArrowRight'));
+  await changedFrame(page,()=>page.locator('#hair').selectOption('5'));
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const baseline=await download(page,'#project'),neutral=await canvas.screenshot();
+  for(const [i,values] of [[1,[450,0,0]],[2,[100,350,0]],[3,[0,0,1000]]] as const){
+    const button=page.locator(`[data-expression-preset="${i}"]`);
+    await changedFrame(page,()=>button.click());
+    for(const [index,value] of [16,20,21].map((m,k)=>[m,values[k]])){
+      await expect(page.locator('#morph-'+index)).toHaveValue(String(value));
+    }
+    await expect(page.locator('#morph-0')).toHaveValue('100');
+    await expect(page.locator('#joint-1')).toHaveValue('150');
+    await expect(page.locator('#hair')).toHaveValue('5');
+    const image=await canvas.screenshot({path:info.outputPath(`expression-${i}.png`)});
+    expect(image.equals(neutral)).toBe(false);
+    const project=await download(page,'#project');
+    await writeFile(info.outputPath(`expression-${i}.formwright`),project);
+    await writeFile(info.outputPath(`expression-${i}.glb`),await download(page,'#export'));
+    await writeFile(info.outputPath(`expression-${i}-rigged.glb`),await download(page,'#export-rigged'));
+    await button.click();
+    expect((await download(page,'#project')).equals(project)).toBe(true);
+    await changedFrame(page,()=>page.locator('#undo').click());
+    expect((await download(page,'#project')).equals(baseline)).toBe(true);
+    await page.locator('[data-expression-preset="0"]').click();
+    await changedFrame(page,()=>page.locator('#redo').click());
+    expect((await download(page,'#project')).equals(project)).toBe(true);
+    await changedFrame(page,()=>page.locator('[data-expression-preset="0"]').click());
+    expect((await download(page,'#project')).equals(baseline)).toBe(true);
+  }
+  await changedFrame(page,()=>page.locator('[data-expression-preset="2"]').click());
+  const saved=await download(page,'#project');
+  await page.locator('#save').click();await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();await expect(canvas).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(saved)).toBe(true);
+});

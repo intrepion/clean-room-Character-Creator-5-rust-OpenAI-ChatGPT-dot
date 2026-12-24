@@ -501,3 +501,28 @@ fn read_only_rig_dimensions_reject_invalid_inputs_and_use_working_shape() {
         fw_free(m);
     }
 }
+
+#[test]
+fn expression_presets_validate_and_match_shared_atomic_edit() {
+    use formwright_engine::ExpressionPreset;
+    unsafe {
+        let m = fw_new();
+        assert_eq!(fw_set(m, 0, 0, 100), 1);
+        assert_eq!(fw_set(m, 2, 1, 150), 1);
+        let before = bytes(fw_export(m, 0));
+        let working = Character::decode(&before).unwrap();
+        assert_eq!(fw_expression_preset(ptr::null_mut(), 0), -1);
+        assert_eq!(fw_expression_preset(m, u32::MAX), -1);
+        assert_eq!(fw_expression_preset(m, 0), 0);
+        for preset in ExpressionPreset::ALL.into_iter().skip(1) {
+            let mut expected = Editor::new(working.clone());
+            assert!(expected.apply_expression_preset(preset));
+            assert_eq!(fw_expression_preset(m, preset as u32), 1);
+            assert_eq!(bytes(fw_export(m, 0)), expected.character().encode());
+            assert_eq!(fw_expression_preset(m, preset as u32), 0);
+            assert_eq!(fw_undo(m), 1);
+            assert_eq!(bytes(fw_export(m, 0)), before);
+        }
+        fw_free(m);
+    }
+}

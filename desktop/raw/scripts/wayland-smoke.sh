@@ -445,6 +445,53 @@ cmp "$d/pose-preset-step.formwright" "$d/test.formwright"
 if [[ "$panel_mode" == panel ]]; then click 59 565; else key 5; fi
 key F5
 cmp "$d/pose-preset-neutral.formwright" "$d/test.formwright"
+# Expression controls share the preset page: apply atomically, undo/redo, then reset.
+grim "$d/expression-neutral.png"
+if [[ "$panel_mode" == panel ]]; then
+    click 59 653
+else
+    key F3
+    key F5
+    cp "$d/test.formwright" "$d/expression-gentle.formwright"
+    python3 - "$d/expression-gentle.formwright" <<'GENTLE'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert struct.unpack_from('<h',b,8+16*2)==(450,)
+GENTLE
+    key F3
+fi
+grim "$d/expression-open.png"
+key F5
+cp "$d/test.formwright" "$d/expression-open.formwright"
+python3 - "$d/expression-open.formwright" <<'EXPR'
+import sys,struct
+b=open(sys.argv[1],'rb').read()
+assert struct.unpack_from('<h',b,8+16*2)==(100,)
+assert struct.unpack_from('<h',b,8+20*2)==(350,)
+EXPR
+key F6
+mv "$d/test.glb" "$d/expression-open.glb"
+key F7
+mv "$d/test.rigged.glb" "$d/expression-open-rigged.glb"
+key z
+key F5
+# The keyboard cycles through Gentle Smile before Open Mouth. Each is one undo.
+if [[ "$panel_mode" == keyboard ]]; then
+    cmp "$d/expression-gentle.formwright" "$d/test.formwright"
+    key z
+    key F5
+fi
+cmp "$d/pose-preset-neutral.formwright" "$d/test.formwright"
+key y
+key F5
+if [[ "$panel_mode" == keyboard ]]; then
+    cmp "$d/expression-gentle.formwright" "$d/test.formwright"
+    key y
+    key F5
+fi
+cmp "$d/expression-open.formwright" "$d/test.formwright"
+if [[ "$panel_mode" == panel ]]; then click 59 629; else key F3; key F3; fi
+key F5
+cmp "$d/pose-preset-neutral.formwright" "$d/test.formwright"
 # Wrap back to first joint page so the existing workflow keeps its exact controls.
 if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 key Tab
@@ -856,6 +903,9 @@ twist={name:Image.open(d/('twist-'+name+'.png')).convert('RGB').crop((0,0,900,h)
 assert twist['neutral']!=twist['posed'] and twist['neutral']==twist['reset']
 hip={name:Image.open(d/('hip-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','spread','reset')}
 assert hip['neutral']!=hip['spread'] and hip['neutral']==hip['reset']
+expression_neutral=Image.open(d/'expression-neutral.png').convert('RGB').crop((0,0,900,h))
+expression_open=Image.open(d/'expression-open.png').convert('RGB').crop((0,0,900,h))
+assert expression_neutral.tobytes()!=expression_open.tobytes()
 pose_neutral=Image.open(d/'pose-preset-neutral.png').convert('RGB').crop((0,0,900,h))
 pose_step=Image.open(d/'pose-preset-step.png').convert('RGB').crop((0,0,900,h))
 assert pose_neutral.tobytes()!=pose_step.tobytes()

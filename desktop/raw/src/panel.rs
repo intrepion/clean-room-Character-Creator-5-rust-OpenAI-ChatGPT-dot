@@ -2,7 +2,8 @@
 //! hit testing and GPU geometry; resizing changes the coordinate transform.
 use crate::{Session, ViewAngle};
 use formwright_engine::{
-    Appearance, FacePreset, Joint, Morph, PosePreset, ProportionPreset, ShapeRegion,
+    Appearance, ExpressionPreset, FacePreset, Joint, Morph, PosePreset, ProportionPreset,
+    ShapeRegion,
 };
 
 const W: f32 = 224.;
@@ -78,6 +79,7 @@ pub enum Command {
     Preset(ProportionPreset),
     FacePreset(FacePreset),
     PosePreset(PosePreset),
+    ExpressionPreset(ExpressionPreset),
     MarkReference,
     ToggleComparison,
     Undo,
@@ -205,6 +207,17 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
                     30.,
                 ),
                 Command::PosePreset(preset),
+            );
+        }
+        for (i, preset) in ExpressionPreset::ALL.into_iter().enumerate() {
+            f(
+                Rect::new(
+                    8. + 106. * (i % 2) as f32,
+                    618. + 24. * (i / 2) as f32,
+                    102.,
+                    22.,
+                ),
+                Command::ExpressionPreset(preset),
             );
         }
     }
@@ -669,6 +682,15 @@ pub fn build(
                         PosePreset::Relaxed => "RELAXED / 6",
                         PosePreset::OpenArms => "OPEN ARMS / 7",
                         PosePreset::Step => "STEP / 8",
+                    },
+                ),
+                Command::ExpressionPreset(preset) => c.button_text(
+                    r,
+                    match preset {
+                        ExpressionPreset::Neutral => "NEUTRAL F3",
+                        ExpressionPreset::GentleSmile => "GENTLE SMILE",
+                        ExpressionPreset::OpenMouth => "OPEN MOUTH",
+                        ExpressionPreset::Blink => "BLINK",
                     },
                 ),
                 Command::MarkReference => c.text(r.x + 3., r.y + 4., "REF/F8", 1., TEXT, 10),

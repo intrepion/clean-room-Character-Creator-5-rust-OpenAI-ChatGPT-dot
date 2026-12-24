@@ -3,7 +3,7 @@ use formwright_desktop::{
     Action, Session, ViewAngle,
     panel::{self, Command as PanelCommand, Layout},
 };
-use formwright_engine::{Appearance, FacePreset, Joint, Morph, PosePreset};
+use formwright_engine::{Appearance, ExpressionPreset, FacePreset, Joint, Morph, PosePreset};
 use formwright_geometry::character_scene;
 use formwright_render::{Frame, Renderer, Uploaded, prepare};
 use std::{path::PathBuf, sync::Arc};
@@ -420,6 +420,7 @@ impl App {
             PanelCommand::Preset(preset) => self.action(Action::Preset(preset)),
             PanelCommand::FacePreset(preset) => self.action(Action::FacePreset(preset)),
             PanelCommand::PosePreset(preset) => self.action(Action::PosePreset(preset)),
+            PanelCommand::ExpressionPreset(preset) => self.action(Action::ExpressionPreset(preset)),
             PanelCommand::MarkReference => self.action(Action::MarkReference),
             PanelCommand::ToggleComparison => self.action(Action::ToggleComparison),
             PanelCommand::Undo => self.action(Action::Undo),
@@ -552,6 +553,9 @@ impl App {
                     .expect("known shape");
                 self.title();
                 return;
+            }
+            Key::Named(NamedKey::F3) => {
+                Action::ExpressionPreset(ExpressionPreset::next_for(self.session.character()))
             }
             Key::Named(NamedKey::F2) => {
                 let [s, h, a, l] = self.session.rig_dimensions();

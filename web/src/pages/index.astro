@@ -54,6 +54,10 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <label for="top-color">Top color</label><select id="top-color">{['Style default','Charcoal','Ivory','Moss','Rust','Cobalt','Sand'].map((label,i)=><option value={i}>{label}</option>)}</select>
         <label for="bottom-color">Bottom color</label><select id="bottom-color">{['Style default','Charcoal','Ivory','Moss','Rust','Cobalt','Sand'].map((label,i)=><option value={i}>{label}</option>)}</select>
       </fieldset>
+      <fieldset><legend>Expression</legend>
+        <div class="actions" aria-label="Expression starting points">{['Neutral expression','Gentle smile','Open mouth','Blink'].map((name,i)=><button type="button" data-expression-preset={i}>{name}</button>)}</div>
+        <p class="hint">Change smile, jaw opening and eyelid closure together. Shape, appearance and joint pose stay unchanged.</p>
+      </fieldset>
       <fieldset><legend>Pose</legend>
         <div class="actions" aria-label="Pose starting points">{['Neutral pose','Relaxed pose','Open arms','Step pose'].map((name,i)=><button type="button" data-pose-preset={i}>{name}</button>)}</div>
         <div class="actions"><button type="button" id="mirror-pose">Mirror pose</button><button type="button" id="reset-pose">Reset pose</button></div>
