@@ -249,12 +249,26 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
                 save(path, Some(&original), editor.character())?;
             }
         }
+        [action, file, source, region] if action == "copy-shape" => {
+            let region = match region.as_str() {
+                "body" => formwright_engine::ShapeRegion::Body,
+                "face" => formwright_engine::ShapeRegion::Face,
+                _ => return Err("copy-shape region must be body or face".into()),
+            };
+            let path = Path::new(file);
+            let original = load(path)?;
+            let source = load(Path::new(source))?;
+            let mut editor = Editor::new(original.clone());
+            if editor.copy_shape(&source, region) {
+                save(path, Some(&original), editor.character())?;
+            }
+        }
         [action, file, field, value] if action == "set-morph" || action == "set-appearance" || action=="set-joint" => {
             let path = Path::new(file); let original = load(path)?; let mut editor = Editor::new(original.clone());
             editor.apply(command(action.trim_start_matches("set-"), field, value)?)?;
             save(path, Some(&original), editor.character())?;
         }
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or copy-pose TARGET SOURCE or set-morph|set-appearance|set-joint FILE FIELD VALUE").into()),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"usage: formwright-headless new|inspect|replay FILE or copy-pose TARGET SOURCE or copy-shape TARGET SOURCE body|face or set-morph|set-appearance|set-joint FILE FIELD VALUE").into()),
     }
     Ok(())
 }

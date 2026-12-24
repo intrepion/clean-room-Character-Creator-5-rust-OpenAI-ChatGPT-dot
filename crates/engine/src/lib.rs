@@ -964,6 +964,26 @@ impl Editor {
         }
         self.replace_morphs(morphs)
     }
+    /// Transfer a validated character's body or structural face shape only.
+    /// Facial expressions are deliberately excluded from the Face region.
+    pub fn copy_shape(&mut self, source: &Character, region: ShapeRegion) -> bool {
+        let mut morphs = self.character.morphs;
+        match region {
+            ShapeRegion::Body => {
+                for field in Morph::ALL {
+                    if field.region() == ShapeRegion::Body {
+                        morphs[field as usize] = source.morph(field);
+                    }
+                }
+            }
+            ShapeRegion::Face => {
+                for field in FacePreset::FIELDS {
+                    morphs[field as usize] = source.morph(field);
+                }
+            }
+        }
+        self.replace_morphs(morphs)
+    }
     fn replace_morphs(&mut self, morphs: [i16; Morph::ALL.len()]) -> bool {
         if self.character.morphs == morphs {
             return false;
