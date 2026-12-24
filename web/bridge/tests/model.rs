@@ -340,3 +340,32 @@ fn pose_region_metadata_is_bounded_and_read_only() {
     assert_eq!(model.joint_region(u32::MAX), -1);
     assert_eq!(model.snapshot(), original);
 }
+
+#[test]
+fn browser_copy_pose_rejects_corruption_and_keeps_identity_and_history() {
+    let mut source = BrowserModel::new();
+    assert!(source.set_morph(Morph::HeadWidth as u32, -500));
+    assert!(source.set_appearance(Appearance::Skin as u32, 1));
+    assert!(source.set_joint(Joint::HeadPitch as u32, 300));
+    assert!(source.set_joint(Joint::HeadRoll as u32, -250));
+    let bytes = source.snapshot();
+    let mut target = BrowserModel::new();
+    assert!(target.set_morph(Morph::HeadWidth as u32, 700));
+    assert!(target.set_appearance(Appearance::Hair as u32, 5));
+    assert!(target.set_joint(Joint::RightKneeBend as u32, 450));
+    let before = target.snapshot();
+    assert_eq!(target.copy_pose(&bytes), 1);
+    let after = target.snapshot();
+    let mut expected = Editor::new(Character::decode(&before).unwrap());
+    assert!(expected.copy_pose(&Character::decode(&bytes).unwrap()));
+    assert_eq!(after, expected.character().encode());
+    assert_eq!(target.copy_pose(&bytes), 0);
+    assert_eq!(target.copy_pose(b"bad"), -1);
+    assert_eq!(target.snapshot(), after);
+    assert!(target.undo());
+    assert_eq!(target.snapshot(), before);
+    assert_eq!(target.copy_pose(&before), 0);
+    assert!(target.redo());
+    assert_eq!(target.snapshot(), after);
+    assert_eq!(source.snapshot(), bytes);
+}

@@ -1448,3 +1448,51 @@ test('head roll uses canonical v24 and is independent of yaw and pitch',async({p
   await page.reload();await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
   expect((await download(page,'#project')).equals(rolled)).toBe(true);
 });
+
+test('copy pose from another project preserves identity and is atomic and offline',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const control=page.locator('#pose-import-file');
+  await expect(control).toHaveCount(1,{timeout:2000});
+  await changedFrame(page,()=>page.locator('#morph-4').press('Home'));
+  await changedFrame(page,()=>page.locator('#skin').selectOption('1'));
+  await changedFrame(page,()=>page.locator('#joint-25').press('End'));
+  await changedFrame(page,()=>page.locator('#joint-26').press('Home'));
+  const source=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#reset-pose').click());
+  await changedFrame(page,()=>page.locator('#morph-4').press('End'));
+  await changedFrame(page,()=>page.locator('#skin').selectOption('4'));
+  await changedFrame(page,()=>page.locator('#hair').selectOption('5'));
+  await changedFrame(page,()=>page.locator('#joint-9').press('End'));
+  const before=await download(page,'#project');
+  const valid={name:'source.formwright',mimeType:'application/octet-stream',buffer:source};
+  await changedFrame(page,()=>control.setInputFiles(valid));
+  await expect(page.locator('#morph-4')).toHaveValue('1000');
+  await expect(page.locator('#skin')).toHaveValue('4');
+  await expect(page.locator('#hair')).toHaveValue('5');
+  await expect(page.locator('#joint-9')).toHaveValue('0');
+  await expect(page.locator('#joint-25')).toHaveValue('300');
+  await expect(page.locator('#joint-26')).toHaveValue('-250');
+  const copied=await download(page,'#project');
+  expect(copied.length).toBe(127);
+  expect(copied.subarray(8,65).equals(before.subarray(8,65))).toBe(true);
+  expect(copied.subarray(65,119).equals(source.subarray(65,119))).toBe(true);
+  let frame=await page.locator('#viewport').getAttribute('data-frame');
+  await control.setInputFiles(valid);
+  await expect(page.locator('#state')).toHaveText('Pose already matches. Existing edits preserved.');
+  expect(await page.locator('#viewport').getAttribute('data-frame')).toBe(frame);
+  for(const buffer of [Buffer.from('bad'),Buffer.alloc(128)]){
+    await control.setInputFiles({name:'invalid.formwright',mimeType:'application/octet-stream',buffer});
+    await expect(page.locator('#state')).toHaveText(/Pose import failed:/);
+    expect(await page.locator('#viewport').getAttribute('data-frame')).toBe(frame);
+    expect((await download(page,'#project')).equals(copied)).toBe(true);
+  }
+  await changedFrame(page,()=>page.locator('#undo').click());expect((await download(page,'#project')).equals(before)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());expect((await download(page,'#project')).equals(copied)).toBe(true);
+  await writeFile(info.outputPath('copied-pose.formwright'),copied);
+  await writeFile(info.outputPath('copied-pose.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('copied-pose-rigged.glb'),await download(page,'#export-rigged'));
+  await page.locator('#save').click();await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.context().setOffline(true);await page.reload();
+  await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(copied)).toBe(true);
+});

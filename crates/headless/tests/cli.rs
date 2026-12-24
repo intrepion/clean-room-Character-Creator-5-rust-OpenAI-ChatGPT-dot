@@ -1074,3 +1074,72 @@ fn head_roll_cli_requires_v24_and_reset_preserves_pitch_bytes() {
     );
     assert_eq!(fs::read(dir.0.join("roll.formwright")).unwrap(), old);
 }
+
+#[test]
+fn copy_pose_cli_transfers_only_joints_and_preserves_both_files_on_invalid_source() {
+    let dir = Scratch::new();
+    for file in ["target.formwright", "source.formwright"] {
+        assert!(run(&dir, &["new", file]).status.success());
+    }
+    for args in [
+        ["set-morph", "target.formwright", "head-width", "700"],
+        ["set-appearance", "target.formwright", "hair", "5"],
+        ["set-joint", "target.formwright", "right-knee-bend", "450"],
+        ["set-morph", "source.formwright", "head-width", "-500"],
+        ["set-joint", "source.formwright", "head-pitch", "300"],
+        ["set-joint", "source.formwright", "head-roll", "-250"],
+    ] {
+        assert!(run(&dir, &args).status.success());
+    }
+    let original = fs::read(dir.0.join("target.formwright")).unwrap();
+    let source = fs::read(dir.0.join("source.formwright")).unwrap();
+    assert!(
+        !run(&dir, &["unknown", "target.formwright", "source.formwright"])
+            .status
+            .success()
+    );
+    fs::write(dir.0.join("target.formwright.lock"), b"busy").unwrap();
+    assert!(
+        !run(
+            &dir,
+            &["copy-pose", "target.formwright", "source.formwright"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), original);
+    fs::remove_file(dir.0.join("target.formwright.lock")).unwrap();
+
+    assert!(
+        run(
+            &dir,
+            &["copy-pose", "target.formwright", "source.formwright"]
+        )
+        .status
+        .success()
+    );
+    let changed = fs::read(dir.0.join("target.formwright")).unwrap();
+    let mut expected =
+        formwright_engine::Editor::new(formwright_engine::Character::decode(&original).unwrap());
+    assert!(expected.copy_pose(&formwright_engine::Character::decode(&source).unwrap()));
+    assert_eq!(changed, expected.character().encode());
+    assert_eq!(fs::read(dir.0.join("source.formwright")).unwrap(), source);
+    assert!(
+        run(
+            &dir,
+            &["copy-pose", "target.formwright", "target.formwright"]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), changed);
+    fs::write(dir.0.join("bad.formwright"), b"not a canonical project").unwrap();
+    for bad in ["bad.formwright", "missing.formwright"] {
+        assert!(
+            !run(&dir, &["copy-pose", "target.formwright", bad])
+                .status
+                .success()
+        );
+        assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), changed);
+    }
+}

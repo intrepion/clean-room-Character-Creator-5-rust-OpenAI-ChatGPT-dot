@@ -63,6 +63,9 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
       <fieldset><legend>Pose</legend>
         <div class="actions" aria-label="Pose starting points">{['Neutral pose','Relaxed pose','Open arms','Step pose'].map((name,i)=><button type="button" data-pose-preset={i}>{name}</button>)}</div>
         <div class="actions"><button type="button" id="mirror-pose">Mirror pose</button><button type="button" id="reset-pose">Reset pose</button></div>
+        <label for="pose-import-file" class="import-label">Copy pose from a project file</label>
+        <input id="pose-import-file" type="file" accept=".formwright,application/octet-stream" aria-describedby="pose-import-hint" />
+        <p id="pose-import-hint" class="hint">Only joint positions change. Your character's shape and appearance are preserved, and the edit can be undone.</p>
         <div class="actions shape-regions" role="group" aria-label="Pose region">
           <button type="button" data-pose-group="all" aria-pressed="true">All</button>
           <button type="button" data-pose-group="core" aria-pressed="false">Head &amp; torso</button>
