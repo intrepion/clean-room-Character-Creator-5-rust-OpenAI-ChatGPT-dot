@@ -116,6 +116,18 @@ impl BrowserModel {
         };
         i32::from(self.editor.copy_pose(&source))
     }
+    /// Copy only the requested body or structural face shape.
+    pub fn copy_shape(&mut self, bytes: &[u8], region: u32) -> i32 {
+        let region = match region {
+            0 => formwright_engine::ShapeRegion::Body,
+            1 => formwright_engine::ShapeRegion::Face,
+            _ => return -1,
+        };
+        let Ok(source) = Character::decode(bytes) else {
+            return -1;
+        };
+        i32::from(self.editor.copy_shape(&source, region))
+    }
     pub fn reset_pose(&mut self) -> bool {
         self.editor.reset_pose()
     }

@@ -1601,3 +1601,65 @@ fn copy_pose_preserves_identity_and_is_one_undoable_edit() {
     assert!(target.copy_pose(&Character::default()));
     assert_eq!(&target.character().encode()[..8], b"FWRIGHTM");
 }
+
+#[test]
+fn transfer_structural_face_and_body_are_independent_undoable_edits() {
+    use formwright_engine::ShapeRegion;
+    let mut source = Editor::default();
+    for m in Morph::ALL {
+        source.apply(Command::SetMorph(m, -300)).unwrap();
+    }
+    source
+        .apply(Command::SetAppearance(Appearance::Skin, 1))
+        .unwrap();
+    source
+        .apply(Command::SetJoint(Joint::HeadRoll, -250))
+        .unwrap();
+    let source_bytes = source.character().encode();
+    let mut target = Editor::default();
+    for m in Morph::ALL {
+        target.apply(Command::SetMorph(m, 300)).unwrap();
+    }
+    target
+        .apply(Command::SetAppearance(Appearance::Hair, 5))
+        .unwrap();
+    target
+        .apply(Command::SetJoint(Joint::HeadPitch, 300))
+        .unwrap();
+    let initial = target.character().clone();
+    assert!(target.copy_shape(source.character(), ShapeRegion::Face));
+    let face = target.character().clone();
+    for m in Morph::ALL {
+        let expression = matches!(m, Morph::Smile | Morph::JawOpening | Morph::LidClosure);
+        assert_eq!(
+            face.morph(m),
+            if m.region() == ShapeRegion::Face && !expression {
+                -300
+            } else {
+                300
+            }
+        );
+    }
+    assert!(target.copy_shape(source.character(), ShapeRegion::Body));
+    let both = target.character().clone();
+    for m in Morph::ALL {
+        let expression = matches!(m, Morph::Smile | Morph::JawOpening | Morph::LidClosure);
+        assert_eq!(both.morph(m), if expression { 300 } else { -300 });
+    }
+    for j in Joint::ALL {
+        assert_eq!(both.joint(j), initial.joint(j));
+    }
+    for a in Appearance::ALL {
+        assert_eq!(both.appearance(a), initial.appearance(a));
+    }
+    assert!(!target.copy_shape(source.character(), ShapeRegion::Body));
+    assert!(target.undo());
+    assert_eq!(target.character(), &face);
+    assert!(!target.copy_shape(&face, ShapeRegion::Body));
+    assert!(target.redo());
+    assert_eq!(target.character(), &both);
+    assert!(target.undo());
+    assert!(target.undo());
+    assert_eq!(target.character(), &initial);
+    assert_eq!(source.character().encode(), source_bytes);
+}

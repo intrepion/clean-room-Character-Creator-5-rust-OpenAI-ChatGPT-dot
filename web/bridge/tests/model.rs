@@ -369,3 +369,37 @@ fn browser_copy_pose_rejects_corruption_and_keeps_identity_and_history() {
     assert_eq!(target.snapshot(), after);
     assert_eq!(source.snapshot(), bytes);
 }
+
+#[test]
+fn browser_shape_transfer_is_selective_bounded_and_undoable() {
+    use formwright_engine::ShapeRegion;
+    let mut source = BrowserModel::new();
+    assert!(source.set_morph(Morph::HeadWidth as u32, -500));
+    assert!(source.set_morph(Morph::Height as u32, -300));
+    assert!(source.set_morph(Morph::JawOpening as u32, -500));
+    assert!(source.set_appearance(Appearance::Skin as u32, 1));
+    let bytes = source.snapshot();
+    let mut target = BrowserModel::new();
+    assert!(target.set_morph(Morph::HeadWidth as u32, 700));
+    assert!(target.set_morph(Morph::Height as u32, 400));
+    assert!(target.set_morph(Morph::JawOpening as u32, 350));
+    assert!(target.set_joint(Joint::HeadRoll as u32, 250));
+    assert!(target.set_appearance(Appearance::Hair as u32, 5));
+    let initial = target.snapshot();
+    assert_eq!(target.copy_shape(&bytes, 99), -1);
+    assert_eq!(target.copy_shape(b"bad", 0), -1);
+    assert_eq!(target.snapshot(), initial);
+    let mut expected = Editor::new(Character::decode(&initial).unwrap());
+    let source_char = Character::decode(&bytes).unwrap();
+    for (kind, region) in [(1, ShapeRegion::Face), (0, ShapeRegion::Body)] {
+        assert!(expected.copy_shape(&source_char, region));
+        assert_eq!(target.copy_shape(&bytes, kind), 1);
+        assert_eq!(target.snapshot(), expected.character().encode());
+        assert_eq!(target.copy_shape(&bytes, kind), 0);
+    }
+    let after = target.snapshot();
+    assert!(target.undo());
+    assert!(target.redo());
+    assert_eq!(target.snapshot(), after);
+    assert_eq!(source.snapshot(), bytes);
+}

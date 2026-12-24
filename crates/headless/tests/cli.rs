@@ -1143,3 +1143,79 @@ fn copy_pose_cli_transfers_only_joints_and_preserves_both_files_on_invalid_sourc
         assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), changed);
     }
 }
+
+#[test]
+fn copy_shape_cli_preserves_other_regions_and_fails_closed() {
+    let dir = Scratch::new();
+    for file in ["target.formwright", "source.formwright"] {
+        assert!(run(&dir, &["new", file]).status.success());
+    }
+    for args in [
+        ["set-morph", "target.formwright", "head-width", "700"],
+        ["set-morph", "target.formwright", "height", "400"],
+        ["set-morph", "target.formwright", "jaw-opening", "350"],
+        ["set-appearance", "target.formwright", "hair", "5"],
+        ["set-joint", "target.formwright", "head-roll", "250"],
+        ["set-morph", "source.formwright", "head-width", "-500"],
+        ["set-morph", "source.formwright", "height", "-300"],
+        ["set-morph", "source.formwright", "jaw-opening", "-500"],
+    ] {
+        assert!(run(&dir, &args).status.success());
+    }
+    let initial = fs::read(dir.0.join("target.formwright")).unwrap();
+    let source = fs::read(dir.0.join("source.formwright")).unwrap();
+    let source_char = formwright_engine::Character::decode(&source).unwrap();
+    let mut expected =
+        formwright_engine::Editor::new(formwright_engine::Character::decode(&initial).unwrap());
+    for (name, region) in [
+        ("face", formwright_engine::ShapeRegion::Face),
+        ("body", formwright_engine::ShapeRegion::Body),
+    ] {
+        assert!(expected.copy_shape(&source_char, region));
+        assert!(
+            run(
+                &dir,
+                &["copy-shape", "target.formwright", "source.formwright", name]
+            )
+            .status
+            .success()
+        );
+        assert_eq!(
+            fs::read(dir.0.join("target.formwright")).unwrap(),
+            expected.character().encode()
+        );
+        assert_eq!(fs::read(dir.0.join("source.formwright")).unwrap(), source);
+    }
+    let after = expected.character().encode();
+    for args in [
+        [
+            "copy-shape",
+            "target.formwright",
+            "source.formwright",
+            "expression",
+        ],
+        [
+            "copy-shape",
+            "target.formwright",
+            "missing.formwright",
+            "body",
+        ],
+    ] {
+        assert!(!run(&dir, &args).status.success());
+        assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), after);
+    }
+    assert!(
+        run(
+            &dir,
+            &[
+                "copy-shape",
+                "target.formwright",
+                "target.formwright",
+                "face"
+            ]
+        )
+        .status
+        .success()
+    );
+    assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), after);
+}

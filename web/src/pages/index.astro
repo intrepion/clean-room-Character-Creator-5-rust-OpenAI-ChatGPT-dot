@@ -31,6 +31,10 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
         <div class="actions" aria-label="Body starting shapes">{['Balanced body','Longline body','Broad body','Compact body'].map((name,i)=><button type="button" data-body-preset={i}>{name}</button>)}</div>
         <p>Face starting shapes (preserve body, expression and appearance)</p>
         <div class="actions" aria-label="Face starting shapes">{['Neutral face','Soft','Angular','Narrow'].map((name,i)=><button type="button" data-face-preset={i}>{name}</button>)}</div>
+        <label for="shape-copy-region" class="import-label">Copy shape from a project file</label>
+        <select id="shape-copy-region" aria-label="Shape to copy"><option value="0">Body shape</option><option value="1">Structural face shape</option></select>
+        <input id="shape-import-file" type="file" accept=".formwright,application/octet-stream" aria-label="Shape source project" aria-describedby="shape-import-hint" />
+        <p id="shape-import-hint" class="hint">Copy the selected shape only. Expression, pose and appearance stay unchanged.</p>
         <div class="actions shape-regions" role="group" aria-label="Shape region">
           <button type="button" data-shape-group="all" aria-pressed="true">All</button>
           <button type="button" data-shape-group="body" aria-pressed="false">Body</button>

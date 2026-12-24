@@ -231,7 +231,7 @@ async function readImport(file:File){
     if(ticket===importVersion)message('Import failed: '+String(error)+'. Existing edits preserved.');
   }
 }
-async function readPoseImport(file:File){
+async function readComponentImport(file:File,label:string,copy:(data:Uint8Array)=>number){
   // Share the import generation: a later open or pose copy must supersede
   // an earlier asynchronous read, including a pending replacement prompt.
   cancelImport();
@@ -240,12 +240,12 @@ async function readPoseImport(file:File){
     if(file.size>model.project_max_bytes())throw new Error('Formwright project exceeds the shared size limit');
     const data=new Uint8Array(await file.arrayBuffer());
     if(ticket!==importVersion)return;
-    const result=model.copy_pose(data);
+    const result=copy(data);
     if(result<0)throw new Error('invalid project checksum or values');
-    if(result===0)message('Pose already matches. Existing edits preserved.');
-    else update('Pose copied. Save locally to keep this edit.');
+    if(result===0)message(label+' already matches. Existing edits preserved.');
+    else update(label+' copied. Save locally to keep this edit.');
   }catch(error){
-    if(ticket===importVersion)message('Pose import failed: '+String(error)+'. Existing edits preserved.');
+    if(ticket===importVersion)message(label+' import failed: '+String(error)+'. Existing edits preserved.');
   }
 }
 // A one-unit native range keeps imported fractional-step edits exact.
@@ -360,7 +360,14 @@ async function main(){
   poseImportFile.addEventListener('change',()=>{
     const file=poseImportFile.files?.[0];
     poseImportFile.value='';
-    if(file)void readPoseImport(file);
+    if(file)void readComponentImport(file,'Pose',data=>model.copy_pose(data));
+  });
+  const shapeImportFile=field<HTMLInputElement>('shape-import-file');
+  shapeImportFile.addEventListener('change',()=>{
+    const file=shapeImportFile.files?.[0];
+    shapeImportFile.value='';
+    const region=Number(field<HTMLSelectElement>('shape-copy-region').value);
+    if(file)void readComponentImport(file,region===0?'Body shape':'Face shape',data=>model.copy_shape(data,region));
   });
   field('import-confirm').addEventListener('click',()=>{
     if(pendingImport)applyImport(pendingImport);
