@@ -891,3 +891,59 @@ fn copy_shape_from_validated_file_keeps_other_components_and_saved_baseline() {
     assert_eq!(fs::read(&target_path).unwrap(), after.encode());
     assert_eq!(fs::read(&source_path).unwrap(), source_bytes);
 }
+
+#[test]
+fn copy_expression_from_validated_file_preserves_identity_and_saved_baseline() {
+    let d = Temp::new();
+    let source_path = d.0.join("source.formwright");
+    let target_path = d.0.join("target.formwright");
+    let mut source = Session::new();
+    source.apply(Action::Adjust(Morph::HeadWidth, -800));
+    source.apply(Action::Adjust(Morph::JawOpening, 350));
+    source.apply(Action::Adjust(Morph::LidClosure, 600));
+    source.save(&source_path).unwrap();
+    let source_bytes = fs::read(&source_path).unwrap();
+    let mut target = Session::new();
+    target.apply(Action::Adjust(Morph::HeadWidth, 700));
+    target.apply(Action::Adjust(Morph::Smile, 450));
+    target.apply(Action::Cycle(Appearance::Skin));
+    target.apply(Action::AdjustJoint(Joint::HeadRoll, 250));
+    target.save(&target_path).unwrap();
+    let before = target.character().clone();
+    let saved_bytes = fs::read(&target_path).unwrap();
+    assert!(target.copy_expression_from(&d.0.join("missing")).is_err());
+    fs::write(d.0.join("bad"), b"bad").unwrap();
+    assert!(target.copy_expression_from(&d.0.join("bad")).is_err());
+    assert_eq!(target.character(), &before);
+    assert!(!target.dirty());
+    let mut expected = formwright_engine::Editor::new(before.clone());
+    assert!(expected.copy_expression(source.character()));
+    assert_eq!(
+        target.copy_expression_from(&source_path).unwrap(),
+        Change {
+            redraw: true,
+            geometry: true
+        }
+    );
+    assert_eq!(target.character(), expected.character());
+    assert!(target.dirty());
+    assert_eq!(
+        target.copy_expression_from(&source_path).unwrap(),
+        Change::default()
+    );
+    assert_eq!(fs::read(&target_path).unwrap(), saved_bytes);
+    assert!(target.apply(Action::Undo).geometry);
+    assert_eq!(target.character(), &before);
+    assert!(!target.dirty());
+    assert_eq!(
+        target.copy_expression_from(&target_path).unwrap(),
+        Change::default()
+    );
+    assert!(target.apply(Action::Redo).geometry);
+    target.save(&target_path).unwrap();
+    assert_eq!(
+        fs::read(&target_path).unwrap(),
+        expected.character().encode()
+    );
+    assert_eq!(fs::read(&source_path).unwrap(), source_bytes);
+}

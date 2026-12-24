@@ -9,7 +9,8 @@ case "$component" in
   pose) label=Pose;;
   face) label="Face shape";;
   body) label="Body shape";;
-  *) echo "Expected pose, face, or body" >&2;exit 2;;
+  expression) label=Expression;;
+  *) echo "Expected pose, face, body, or expression" >&2;exit 2;;
 esac
 d=$(mktemp -d /tmp/formwright-component-transfer.XXXXXXXX)
 chmod 700 "$d"
@@ -45,6 +46,10 @@ if [[ "$component" == pose ]]; then
   "$cli" copy-pose "$d/expected.formwright" "$d/source.formwright"
   transfer_args=(--pose-from "$d/source.formwright")
   invalid_args=(--pose-from "$d/invalid.formwright")
+elif [[ "$component" == expression ]]; then
+  "$cli" copy-expression "$d/expected.formwright" "$d/source.formwright"
+  transfer_args=(--expression-from "$d/source.formwright")
+  invalid_args=(--expression-from "$d/invalid.formwright")
 else
   "$cli" copy-shape "$d/expected.formwright" "$d/source.formwright" "$component"
   transfer_args=(--shape-from "$d/source.formwright" "$component")

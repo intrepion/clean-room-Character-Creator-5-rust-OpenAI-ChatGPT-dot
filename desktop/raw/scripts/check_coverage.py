@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[1]
 # main.rs is an OS/GPU event-loop adapter. It is exercised through the isolated
 # Wayland smoke; it is deliberately not represented as session branch coverage.
 floors = {
-    root / "src/lib.rs": (("lines", 282, 282), ("branches", 20, 20)),
+    root / "src/lib.rs": (("lines", 293, 293), ("branches", 20, 20)),
     root / "src/panel.rs": (("lines", 654, 654), ("branches", 112, 112)),
 }
 expected = set(floors)

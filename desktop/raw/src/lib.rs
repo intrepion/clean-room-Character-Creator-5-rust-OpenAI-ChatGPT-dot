@@ -281,6 +281,19 @@ impl Session {
             geometry: changed,
         })
     }
+    /// Copy a validated source expression without replacing the working document
+    /// or its saved baseline; a changed expression is one undoable geometry edit.
+    pub fn copy_expression_from(
+        &mut self,
+        path: &Path,
+    ) -> Result<Change, formwright_storage::Error> {
+        let source = formwright_storage::load(path)?;
+        let changed = self.editor.copy_expression(&source);
+        Ok(Change {
+            redraw: changed,
+            geometry: changed,
+        })
+    }
     /// Copy only a validated source's body or structural face fields.
     /// Keep the destination save baseline and create one history step.
     pub fn copy_shape_from(
