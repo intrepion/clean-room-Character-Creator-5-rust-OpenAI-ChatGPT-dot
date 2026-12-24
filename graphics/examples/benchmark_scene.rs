@@ -80,19 +80,21 @@ fn run(fixture: &str, c: &Character) {
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    if matches!(args.as_slice(), [flag] if flag == "--short-crop" || flag == "--coiled-crop") {
+    let hair = match args.as_slice() {
+        [flag] if flag == "--short-crop" => Some(("short-crop", 0)),
+        [flag] if flag == "--coiled-crop" => Some(("coiled-crop", 4)),
+        [flag] if flag == "--rounded-bob" => Some(("rounded-bob", 5)),
+        _ => None,
+    };
+    if let Some((fixture, value)) = hair {
         let mut editor = Editor::default();
-        let fifth = args[0] == "--coiled-crop";
-        if fifth {
+        if value != 0 {
             editor
-                .apply(Command::SetAppearance(Appearance::Hair, 4))
+                .apply(Command::SetAppearance(Appearance::Hair, value))
                 .unwrap();
         }
         println!("fixture,operation,samples,median_ns,p95_ns");
-        run(
-            if fifth { "coiled-crop" } else { "short-crop" },
-            editor.character(),
-        );
+        run(fixture, editor.character());
         return;
     }
     if args.as_slice() == ["--thigh"] {
@@ -225,7 +227,7 @@ fn main() {
         [flag] if flag == "--common" => true,
         _ => {
             eprintln!(
-                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck|--twist|--hip|--thigh|--short-crop|--coiled-crop]"
+                "usage: benchmark_scene [--common|--tank|--colors|--jaw|--blink|--expression|--neck|--twist|--hip|--thigh|--short-crop|--coiled-crop|--rounded-bob]"
             );
             std::process::exit(2);
         }

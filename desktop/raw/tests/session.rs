@@ -679,7 +679,7 @@ fn studio_light_changes_only_presentation_and_survives_framing() {
 }
 
 #[test]
-fn fifth_hair_cycle_wraps_and_undo_restores_new_project() {
+fn sixth_hair_cycle_wraps_and_undo_restores_both_new_projects() {
     let mut session = Session::new();
     let neutral = session.character().encode();
     for i in 1..=4 {
@@ -689,7 +689,13 @@ fn fifth_hair_cycle_wraps_and_undo_restores_new_project() {
     let saved = session.character().encode();
     assert_eq!(&saved[..8], b"FWRIGHTL");
     assert!(session.apply(Action::Cycle(Appearance::Hair)).geometry);
+    assert_eq!(session.character().appearance(Appearance::Hair), 5);
+    let rounded = session.character().encode();
+    assert_eq!(&rounded[..8], b"FWRIGHTM");
+    assert!(session.apply(Action::Cycle(Appearance::Hair)).geometry);
     assert_eq!(session.character().encode(), neutral);
+    assert!(session.apply(Action::Undo).geometry);
+    assert_eq!(session.character().encode(), rounded);
     assert!(session.apply(Action::Undo).geometry);
     assert_eq!(session.character().encode(), saved);
 }

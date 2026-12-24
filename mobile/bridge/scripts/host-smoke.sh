@@ -56,6 +56,8 @@ if [[ "$mode" == both ]]; then
   cmp "$out/swift-hair-color.preview" "$out/kotlin-hair-color.preview"
   for ext in formwright glb preview; do cmp "$out/swift-coiled.$ext" "$out/kotlin-coiled.$ext"; done
   cmp "$out/swift-coiled-rigged.glb" "$out/kotlin-coiled-rigged.glb"
+  for ext in formwright glb preview; do cmp "$out/swift-bob.$ext" "$out/kotlin-bob.$ext"; done
+  cmp "$out/swift-bob-rigged.glb" "$out/kotlin-bob-rigged.glb"
   cmp "$out/swift-smile-rigged.glb" "$out/kotlin-smile-rigged.glb"
   for extension in formwright glb preview; do cmp "$out/swift-lips.$extension" "$out/kotlin-lips.$extension"; done
   cmp "$out/swift-lips-rigged.glb" "$out/kotlin-lips-rigged.glb"

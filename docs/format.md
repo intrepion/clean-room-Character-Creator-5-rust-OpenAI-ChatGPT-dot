@@ -172,3 +172,13 @@ Clearing the new style restores the applicable older canonical format.
 Older magic with value 4 is rejected even with a repaired checksum.
 Replay header `formwright-replay 21 default` permits `appearance hair 4`;
 earlier replay versions reject that value. No project size cap changes.
+
+## V22 rounded bob hairstyle
+
+Magic FWRIGHTM, 123 bytes: the same full-width layout as V21.
+Hair appearance value 5 at offset 60 is canonical only with V22.
+Value 4 retains V21 and values 0–3 retain their exact earlier layouts.
+The editor and replay reject a mismatched version even with a repaired
+checksum. No new project fields or size limit. Replay header
+`formwright-replay 22 default` permits `appearance hair 5`;
+earlier versions reject that command.

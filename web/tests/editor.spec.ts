@@ -1244,6 +1244,38 @@ test('coiled crop is a fifth original preset and preserves v21 through save, rel
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
 
+test('rounded bob is a sixth original preset and preserves v22 through save, reload and undo', async({page},info)=>{
+  await load(page,'./');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const canvas=page.locator('#viewport');
+  const neutral=await canvas.screenshot({path:info.outputPath('before.png')});
+  const original=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#hair').selectOption('5'));
+  const bob=await canvas.screenshot({path:info.outputPath('bob.png')});
+  expect(bob.equals(neutral)).toBe(false);
+  const project=await download(page,'#project');
+  expect(project.length).toBe(123);
+  expect(project.subarray(0,8).toString()).toBe('FWRIGHTM');
+  expect(project[60]).toBe(5);
+  await changedFrame(page,()=>page.locator('#undo').click());
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+  expect((await canvas.screenshot()).equals(neutral)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  expect((await canvas.screenshot()).equals(bob)).toBe(true);
+  await page.locator('#save').click();
+  await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-rendered','true');
+  await expect(page.locator('#hair')).toHaveValue('5');
+  expect((await download(page,'#project')).equals(project)).toBe(true);
+  await writeFile(info.outputPath('bob.formwright'),project);
+  await writeFile(info.outputPath('bob.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('bob-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>page.locator('#hair').selectOption('0'));
+  expect((await download(page,'#project')).equals(original)).toBe(true);
+});
+
 test('read-only rig dimensions follow working dimensions under pose and reference comparison',async({page})=>{
   await load(page,'./');
   await expect(page.locator('#rig-shoulder')).toHaveText('348 mm');

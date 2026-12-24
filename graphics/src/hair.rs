@@ -12,15 +12,17 @@ struct Style {
     volume: f32,
     flow: f32,
     coiled: bool,
+    bob: bool,
     color: [f32; 3],
 }
-const STYLES: [Style; 5] = [
+const STYLES: [Style; 6] = [
     Style {
         front: 1.723,
         back: 1.625,
         volume: 0.012,
         flow: 0.5,
         coiled: false,
+        bob: false,
         color: [0.025, 0.019, 0.015],
     },
     Style {
@@ -29,6 +31,7 @@ const STYLES: [Style; 5] = [
         volume: 0.022,
         flow: -0.9,
         coiled: false,
+        bob: false,
         color: [0.16, 0.073, 0.035],
     },
     Style {
@@ -37,6 +40,7 @@ const STYLES: [Style; 5] = [
         volume: 0.021,
         flow: 0.9,
         coiled: false,
+        bob: false,
         color: [0.28, 0.083, 0.033],
     },
     Style {
@@ -45,6 +49,7 @@ const STYLES: [Style; 5] = [
         volume: 0.008,
         flow: -0.3,
         coiled: false,
+        bob: false,
         color: [0.47, 0.43, 0.37],
     },
     // Original compact coiled crop: rounded lobes rather than combed arcs.
@@ -54,7 +59,18 @@ const STYLES: [Style; 5] = [
         volume: 0.019,
         flow: 0.0,
         coiled: true,
+        bob: false,
         color: [0.055, 0.031, 0.022],
+    },
+    // Original jaw-length rounded bob, with an open face and covered ears.
+    Style {
+        front: 1.715,
+        back: 1.566,
+        volume: 0.030,
+        flow: 0.85,
+        coiled: false,
+        bob: true,
+        color: [0.105, 0.049, 0.026],
     },
 ];
 // Style-default preserves every prior fixture exactly; overrides select
@@ -79,6 +95,11 @@ pub(crate) fn brow_color(character: &Character) -> [f32; 3] {
 }
 fn hairline(style: Style, [x, _, z]: [f32; 3]) -> f32 {
     let front = (z / (x.abs() + z.abs() + 0.01)).clamp(-1., 1.);
+    if style.bob {
+        let opening = ((front - 0.13) / 0.40).clamp(0., 1.);
+        let easing = opening * opening * (3. - 2. * opening);
+        return style.back + (style.front - style.back) * easing + 0.003 * x / 0.09;
+    }
     let temple = 0.009 * (1. - front.abs());
     // Shorter styles reveal more forehead and curve upward around the
     // frontal temple corners. Longer swept styles retain a lower fringe.
@@ -159,7 +180,26 @@ fn append_vertex(
     let p = lerp(body.positions[a], body.positions[b], t);
     let n = unit(lerp(body.normals[a], body.normals[b], t));
     let reference_p = lerp(reference.positions[a], reference.positions[b], t);
-    let h = clearance(style, reference_p);
+    let (n, h) = if style.bob {
+        let [x, y, z] = reference_p;
+        // Use a stable radial direction instead of the ear's locally
+        // concave normal. Leave a rounded curtain over the lateral jaw.
+        let radial = unit([x, (y - 1.68).max(0.), z + 0.012]);
+        let crown = ((y - 1.69) / 0.08).clamp(0., 1.);
+        let direction = unit(lerp(radial, n, crown));
+        let phase = sweep_phase(style, reference_p);
+        let locks = 0.5 + 0.5 * phase.cos();
+        let front = z / (x.abs() + z.abs() + 0.01);
+        let frontal = ((front - 0.20) / 0.36).clamp(0., 1.);
+        let frontal = frontal * frontal * (3. - 2. * frontal);
+        let rise = ((y - hairline(style, reference_p)) / 0.040).clamp(0., 1.);
+        let rise = rise * rise * (3. - 2. * rise);
+        let free_volume = 0.010 + 0.022 * g(y, 1.625, 0.065) + 0.006 * locks;
+        let volume = 0.001 + (free_volume - 0.001) * (1. - frontal * (1. - rise));
+        (direction, volume)
+    } else {
+        (n, clearance(style, reference_p))
+    };
     let id = mesh.positions.len() as u32;
     mesh.positions
         .push(std::array::from_fn(|j| p[j] + n[j] * h));
@@ -199,9 +239,15 @@ fn crop_pigment([u, v]: [f32; 2]) -> [u8; 4] {
     [tint, tint, tint, 255]
 }
 pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
+    hair_part_with_style(
+        body,
+        character,
+        character.appearance(Appearance::Hair) as usize,
+    )
+}
+fn hair_part_with_style(body: &Mesh, character: &Character, style_index: usize) -> Part {
     let reference = reference_body();
     assert_eq!(body.indices, reference.indices);
-    let style_index = character.appearance(Appearance::Hair) as usize;
     let style = STYLES[style_index];
     let mut mesh = Mesh {
         positions: Vec::new(),
@@ -295,5 +341,91 @@ pub(crate) fn hair_part(body: &Mesh, character: &Character) -> Part {
                 _ => 0.58,
             },
         },
+    }
+}
+
+#[cfg(test)]
+mod longer_hair_tests {
+    use super::*;
+
+    #[test]
+    fn bob_frontal_rim_meets_scalp() {
+        let reference = reference_body();
+        let style = STYLES[5];
+        let mut samples = 0;
+        let mut mesh = Mesh {
+            positions: Vec::new(),
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            indices: Vec::new(),
+        };
+        for &[a, b, c] in reference.indices.as_chunks::<3>().0 {
+            for (a, b) in [(a, b), (b, c), (c, a)] {
+                let first = reference.positions[a as usize];
+                let second = reference.positions[b as usize];
+                let da = first[1] - hairline(style, first);
+                let db = second[1] - hairline(style, second);
+                if (da >= 0.) == (db >= 0.) {
+                    continue;
+                }
+                let u = (da / (da - db)).clamp(0.0001, 0.9999);
+                let p = lerp(first, second, u);
+                if p[2] / (p[0].abs() + p[2].abs() + 0.01) < 0.60 {
+                    continue;
+                }
+                let (id, _) = append_vertex(&mut mesh, reference, reference, style, a, b, u);
+                let delta = sub(mesh.positions[id as usize], p);
+                let gap = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
+                assert!((0.0004..0.003).contains(&gap), "floating front rim: {gap}");
+                samples += 1;
+            }
+        }
+        assert!(samples > 20);
+    }
+
+    #[test]
+    fn original_bob_reaches_jaw_without_covering_front_face() {
+        let character = Character::default();
+        let body = crate::standing_body(&character);
+        let bob = hair_part_with_style(&body, &character, 5);
+        let cap = hair_part_with_style(&body, &character, 0);
+        assert!(bob.mesh.positions.len() > cap.mesh.positions.len());
+        let side_reach = bob
+            .mesh
+            .positions
+            .iter()
+            .filter(|p| p[1] < 1.59)
+            .map(|p| p[0].abs())
+            .fold(0., f32::max);
+        assert!(side_reach > 0.06);
+        assert!(bob.mesh.positions.iter().all(|p| p[1] > 1.55));
+        // A longer side and nape must not extend over the eyes or mouth.
+        assert!(
+            bob.mesh
+                .positions
+                .iter()
+                .all(|p| !(p[1] < 1.69 && p[0].abs() < 0.05 && p[2] > 0.05))
+        );
+        assert!(bob.mesh.positions.iter().flatten().all(|x| x.is_finite()));
+        assert!(
+            bob.mesh
+                .normals
+                .iter()
+                .all(|n| (n.iter().map(|x| x * x).sum::<f32>() - 1.).abs() < 0.001)
+        );
+        let mut used = vec![false; bob.mesh.positions.len()];
+        for &[a, b, c] in bob.mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = [a, b, c].map(|i| i as usize);
+            let n = cross(
+                sub(bob.mesh.positions[b], bob.mesh.positions[a]),
+                sub(bob.mesh.positions[c], bob.mesh.positions[a]),
+            );
+            assert!(n.iter().map(|x| x * x).sum::<f32>() > 1e-26);
+            for i in [a, b, c] {
+                used[i] = true;
+            }
+        }
+        assert!(used.into_iter().all(|v| v));
+        assert_eq!(bob.tints.as_ref().unwrap().len(), bob.mesh.positions.len());
     }
 }
