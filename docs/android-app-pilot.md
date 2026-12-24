@@ -40,9 +40,10 @@ No real APK was available to inspect on Omarchy.
 **Verification status:** shared Kotlin/JNI session host smoke passed and
 the existing GLES3 host renderer produced actual neutral/edited pixels.
 Python static header tests, manifest parse, and shell syntax passed.
-The Android platform activity/GLSurfaceView code and APK build are not yet
-SDK-compiled: no usable Android SDK/NDK found on the Omarchy host. The new
-hosted Ubuntu APK check will compile and inspect the exact candidate when
-this stage reaches its PR; mobile device/emulator launch, touch, document
-provider, close/reopen, and physical 16 KiB device verification are distinct
-future work. No APK published or device installed.
+The [merged milestone's hosted Android job](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-ChatGPT-dot/actions/runs/51465508009/job/159041321828)
+passed on exact PR head `37494b6`: SDK compilation of the Android activity
+and GLSurfaceView, disposable APK build and static inspection. The hosted
+job does not supply a downloadable release APK. Device/emulator launch,
+touch, document provider, close/reopen and physical 16 KiB device
+verification remain distinct future work. No APK published or device
+installed.
