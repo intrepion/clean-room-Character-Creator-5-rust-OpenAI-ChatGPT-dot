@@ -28,3 +28,24 @@ offline reload and the V12 save/reopen/save regression. All 72
 prior browser project/GLB export files remain byte-identical.
 Release Wasm is 2,645,323 bytes versus 2,644,932 (+391 bytes).
 Native/mobile code paths are unchanged.
+
+## Integrated milestone four verification
+
+A separate pre-deployment combined offline rehearsal reproduced the
+same V12 restoration failure (top color 0 instead of 4), so the
+shared-bound correction was included in this milestone rather than
+shipping the known-bad intermediate revision. The corrected exact
+candidate passed 108 real browser tests (36 per root, generic subpath
+and exact Pages path); all 81 earlier GLBs and 27 earlier project
+files match byte-for-byte. All 81 GLBs independently validate with
+zero errors or warnings. The measured browser model remains 92/92
+lines and 8/8 branch outcomes.
+
+The combined corrected Pages-path smoke also exercised independent
+hand/foot framing, reversible orthographic projection, arm length
+and chest depth, and the 101-byte V12 offline save/reopen with
+both garment overrides. All five smoke exports independently
+validate, including two exact rig reconstructions. The final V12
+project, static and rigged downloads are byte-identical after an
+offline reload. No page errors or requests outside the tested site.
+Hosted checks and actual deployment remain separate.
