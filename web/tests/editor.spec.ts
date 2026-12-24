@@ -1369,3 +1369,38 @@ test('body starting shapes leave the selected face, expression and pose intact',
   await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
   expect((await download(page,'#project')).equals(edited)).toBe(true);
 });
+
+test('pose regions filter without changing pose, history or viewport',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const group=page.getByRole('group',{name:'Pose region'}),canvas=page.locator('#viewport');
+  const visible=page.locator('[data-pose-row]:visible');
+  await expect(visible).toHaveCount(25);
+  const arm=group.getByRole('button',{name:'Arms & hands',exact:true});
+  const legs=group.getByRole('button',{name:'Legs & feet',exact:true});
+  const core=group.getByRole('button',{name:'Head & torso',exact:true});
+  const all=group.getByRole('button',{name:'All',exact:true});
+  const initial=await download(page,'#project'), image=await canvas.screenshot();
+  await arm.click();
+  await expect(visible).toHaveCount(12);
+  await expect(arm).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#joint-21')).toBeVisible();
+  await expect(page.locator('#joint-6')).toBeHidden();
+  expect((await canvas.screenshot()).equals(image)).toBe(true);
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  await page.locator('#joint-21').press('ArrowRight');
+  await expect(page.locator('#pose-value-21')).toHaveText('5°');
+  const edited=await download(page,'#project');
+  await legs.click();await expect(visible).toHaveCount(8);
+  await expect(page.locator('#joint-23')).toBeVisible();
+  await expect(page.locator('#joint-21')).toBeHidden();
+  expect((await download(page,'#project')).equals(edited)).toBe(true);
+  await core.click();await expect(visible).toHaveCount(5);
+  await expect(page.locator('#joint-19')).toBeVisible();
+  await all.click();await expect(visible).toHaveCount(25);
+  await expect(page.locator('#joint-21')).toHaveValue('50');
+  await page.locator('#undo').click();
+  expect((await download(page,'#project')).equals(initial)).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  await legs.click();await expect(visible).toHaveCount(8);
+  await page.screenshot({path:info.outputPath('mobile-pose-filter.png'),fullPage:false});
+});

@@ -1,4 +1,4 @@
-use formwright_engine::{Appearance, Character, Command, Editor, Morph};
+use formwright_engine::{Appearance, Character, Command, Editor, Joint, Morph};
 use formwright_web::BrowserModel;
 #[test]
 fn browser_model_matches_shared_engine_and_roundtrips() {
@@ -328,4 +328,15 @@ fn body_preset_is_selective_atomic_and_rejects_invalid_indices() {
         assert_eq!(model.snapshot(), expected.character().encode());
         assert!(model.undo());
     }
+}
+
+#[test]
+fn pose_region_metadata_is_bounded_and_read_only() {
+    let model = BrowserModel::new();
+    let original = model.snapshot();
+    for (index, joint) in Joint::ALL.into_iter().enumerate() {
+        assert_eq!(model.joint_region(index as u32), joint.region() as i32);
+    }
+    assert_eq!(model.joint_region(u32::MAX), -1);
+    assert_eq!(model.snapshot(), original);
 }
