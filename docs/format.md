@@ -182,3 +182,15 @@ The editor and replay reject a mismatched version even with a repaired
 checksum. No new project fields or size limit. Replay header
 `formwright-replay 22 default` permits `appearance hair 5`;
 earlier versions reject that command.
+
+## V23 independent head pitch
+
+Magic FWRIGHTN, 125 bytes: eight header bytes, 25 signed morph fields
+(50 bytes), seven appearances, 26 signed joint values (52 bytes), and
+eight checksum bytes. Head pitch at offset 115 is a signed i16 in
+[-300, 300] tenths of a degree. Negative values lift the chin, positive
+values lower it. This last joint leaves all previous joint indices
+unchanged and composes independently with head yaw. V23 is canonical
+only when pitch is nonzero; clearing pitch restores the exact applicable
+V1–V22 snapshot, including both newer hairstyles. Older replay headers
+reject `joint head-pitch VALUE`; `formwright-replay 23 default` permits it.

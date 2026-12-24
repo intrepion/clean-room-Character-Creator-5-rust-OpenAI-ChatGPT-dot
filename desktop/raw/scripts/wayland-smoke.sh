@@ -428,6 +428,29 @@ python3 - "$d/test.formwright" <<'HIP'
 import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 HIP
+# Head pitch is the third field on the existing hip/head page.
+if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
+grim "$d/head-pitch-neutral.png"
+if [[ "$panel_mode" == panel ]]; then click 206 606; click 206 606; else key 7; key 7; fi
+grim "$d/head-pitch.png"
+key F5
+cp "$d/test.formwright" "$d/head-pitch-v23.formwright"
+python3 - "$d/test.formwright" <<'HEADPITCH'
+import sys,struct
+b=open(sys.argv[1],'rb').read();assert len(b)==125 and b[:8]==b'FWRIGHTN';assert struct.unpack_from('<h',b,115)==(300,)
+HEADPITCH
+[[ ! -e "$d/test.glb" && ! -e "$d/test.rigged.glb" ]]
+key F6
+mv "$d/test.glb" "$d/head-pitch.glb"
+key F7
+mv "$d/test.rigged.glb" "$d/head-pitch-rigged.glb"
+key z; key z; key F5
+grim "$d/head-pitch-reset.png"
+python3 - "$d/test.formwright" <<'NEUTRALHEAD'
+import sys
+b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
+NEUTRALHEAD
+if [[ "$panel_mode" == panel ]]; then click 160 20; else key b; fi
 # Seventh page exposes original atomic pose presets on the panel and keys 5–8.
 if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
 cp "$d/test.formwright" "$d/pose-preset-neutral.formwright"
@@ -958,6 +981,8 @@ twist={name:Image.open(d/('twist-'+name+'.png')).convert('RGB').crop((0,0,900,h)
 assert twist['neutral']!=twist['posed'] and twist['neutral']==twist['reset']
 hip={name:Image.open(d/('hip-'+name+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for name in ('neutral','spread','reset')}
 assert hip['neutral']!=hip['spread'] and hip['neutral']==hip['reset']
+head=[Image.open(d/(n+'.png')).convert('RGB').crop((0,0,900,h)).tobytes() for n in ('head-pitch-neutral','head-pitch','head-pitch-reset')]
+assert head[0]==head[2]!=head[1]
 expression_neutral=Image.open(d/'expression-neutral.png').convert('RGB').crop((0,0,900,h))
 expression_open=Image.open(d/'expression-open.png').convert('RGB').crop((0,0,900,h))
 assert expression_neutral.tobytes()!=expression_open.tobytes()

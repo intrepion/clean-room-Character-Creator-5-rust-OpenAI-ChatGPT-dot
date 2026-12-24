@@ -1374,7 +1374,7 @@ test('pose regions filter without changing pose, history or viewport',async({pag
   await load(page,'./?backend=webgl');
   const group=page.getByRole('group',{name:'Pose region'}),canvas=page.locator('#viewport');
   const visible=page.locator('[data-pose-row]:visible');
-  await expect(visible).toHaveCount(25);
+  await expect(visible).toHaveCount(26);
   const arm=group.getByRole('button',{name:'Arms & hands',exact:true});
   const legs=group.getByRole('button',{name:'Legs & feet',exact:true});
   const core=group.getByRole('button',{name:'Head & torso',exact:true});
@@ -1394,13 +1394,35 @@ test('pose regions filter without changing pose, history or viewport',async({pag
   await expect(page.locator('#joint-23')).toBeVisible();
   await expect(page.locator('#joint-21')).toBeHidden();
   expect((await download(page,'#project')).equals(edited)).toBe(true);
-  await core.click();await expect(visible).toHaveCount(5);
-  await expect(page.locator('#joint-19')).toBeVisible();
-  await all.click();await expect(visible).toHaveCount(25);
+  await core.click();await expect(visible).toHaveCount(6);
+  await expect(page.locator('#joint-19')).toBeVisible();await expect(page.locator('#joint-25')).toBeVisible();
+  await all.click();await expect(visible).toHaveCount(26);
   await expect(page.locator('#joint-21')).toHaveValue('50');
   await page.locator('#undo').click();
   expect((await download(page,'#project')).equals(initial)).toBe(true);
   await page.setViewportSize({width:390,height:844});
   await legs.click();await expect(visible).toHaveCount(8);
   await page.screenshot({path:info.outputPath('mobile-pose-filter.png'),fullPage:false});
+});
+
+test('head pitch uses canonical v23 without changing yaw and survives save and reload',async({page},info)=>{
+  await load(page,'./?backend=webgl');
+  const initial=await download(page,'#project');
+  await changedFrame(page,()=>page.locator('#face-view').click());
+  const neutral=await page.locator('#viewport').screenshot();
+  await page.locator('[data-pose-group="core"]').click();
+  await changedFrame(page,()=>page.locator('#joint-25').press('End'));
+  await expect(page.locator('#pose-value-25')).toHaveText('30°');
+  await expect(page.locator('#joint-0')).toHaveValue('0');
+  const pitched=await download(page,'#project');
+  expect(pitched.length).toBe(125);expect(pitched.subarray(0,8).toString()).toBe('FWRIGHTN');expect(pitched.readInt16LE(115)).toBe(300);
+  expect((await page.locator('#viewport').screenshot()).equals(neutral)).toBe(false);
+  await writeFile(info.outputPath('head-pitch.formwright'),pitched);
+  await writeFile(info.outputPath('head-pitch.glb'),await download(page,'#export'));
+  await writeFile(info.outputPath('head-pitch-rigged.glb'),await download(page,'#export-rigged'));
+  await changedFrame(page,()=>page.locator('#undo').click());expect((await download(page,'#project')).equals(initial)).toBe(true);
+  await changedFrame(page,()=>page.locator('#redo').click());expect((await download(page,'#project')).equals(pitched)).toBe(true);
+  await page.locator('#save').click();await expect(page.locator('#state')).toHaveText('Saved locally');
+  await page.reload();await expect(page.locator('#viewport')).toHaveAttribute('data-rendered','true');
+  expect((await download(page,'#project')).equals(pitched)).toBe(true);
 });

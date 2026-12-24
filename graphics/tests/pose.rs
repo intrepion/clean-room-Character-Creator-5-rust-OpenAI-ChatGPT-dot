@@ -286,3 +286,46 @@ fn hip_abduction_widens_each_stance_lane_about_the_authored_hip_pivot() {
         );
     }
 }
+
+#[test]
+fn head_pitch_rotates_facial_parts_about_the_existing_head_pivot() {
+    let neutral = character_scene(&Character::default()).unwrap();
+    for pitch in [-300, 300] {
+        let mut e = Editor::default();
+        e.apply(Command::SetJoint(Joint::HeadPitch, pitch)).unwrap();
+        let posed = character_scene(e.character()).unwrap();
+        let (s, c) = (f32::from(pitch) * 0.1).to_radians().sin_cos();
+        for (a, b) in neutral.parts.iter().zip(&posed.parts) {
+            assert_eq!(a.mesh.indices, b.mesh.indices);
+            assert_eq!(a.mesh.uvs, b.mesh.uvs);
+            if [
+                "Iris",
+                "Pupil",
+                "Eyebrows",
+                "Lips",
+                "Original sculpted hair",
+            ]
+            .contains(&a.material.name)
+            {
+                for (p, q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                    let y = p[1] - 1.48;
+                    let z = p[2] + 0.010;
+                    let expected = [p[0], 1.48 + c * y - s * z, -0.010 + s * y + c * z];
+                    assert!(
+                        expected.iter().zip(q).all(|(x, y)| (x - y).abs() < 3e-5),
+                        "{} {p:?} {q:?}",
+                        a.material.name
+                    );
+                }
+            }
+            if a.material.name == "Skin palette" {
+                for (p, q) in a.mesh.positions.iter().zip(&b.mesh.positions) {
+                    if p[1] < 1.3 {
+                        assert_eq!(p, q);
+                    }
+                }
+            }
+        }
+        assert!(formwright_geometry::rigged_character_glb(e.character()).is_some());
+    }
+}
