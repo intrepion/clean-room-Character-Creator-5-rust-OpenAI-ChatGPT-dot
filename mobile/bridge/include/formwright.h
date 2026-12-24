@@ -51,6 +51,8 @@ int32_t fw_pose_tool(FwModel *model, uint32_t operation);
 int32_t fw_undo(FwModel *model);
 int32_t fw_redo(FwModel *model);
 int32_t fw_restore(FwModel *model, const uint8_t *bytes, size_t len);
+/* Transfer only the validated source joint pose; preserves history. */
+int32_t fw_copy_pose(FwModel *model, const uint8_t *bytes, size_t len);
 /* Export kind: 0 project, 1 static GLB, 2 rigged GLB, 3 preview, 5 expression rig. */
 FwBlob *fw_export(const FwModel *model, uint32_t kind);
 /* Selected shape rest cage; NULL for an invalid index or model. */

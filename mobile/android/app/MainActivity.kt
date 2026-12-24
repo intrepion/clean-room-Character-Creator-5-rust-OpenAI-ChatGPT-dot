@@ -178,7 +178,11 @@ class MainActivity : Activity() {
         poseTools[0].setOnClickListener { anchor ->
             PopupMenu(this,anchor).apply {
                 listOf("Neutral pose","Relaxed pose","Open arms","Step pose").forEachIndexed { i,title -> menu.add(0,i,i,title) }
-                setOnMenuItemClickListener { item -> changed(session.posePreset(item.itemId)); true }
+                menu.add(0,4,4,"Copy pose from project…")
+                setOnMenuItemClickListener { item ->
+                    if(item.itemId==4) pickProject(copyPose=true) else changed(session.posePreset(item.itemId))
+                    true
+                }
                 show()
             }
         }
@@ -311,8 +315,8 @@ class MainActivity : Activity() {
         else pickProject()
     }
     @Suppress("DEPRECATION")
-    private fun pickProject() {
-        pendingKind=4
+    private fun pickProject(copyPose:Boolean=false) {
+        pendingKind=if(copyPose) 7 else 4
         pendingCageIndex=-1
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE);type="*/*"
@@ -327,11 +331,17 @@ class MainActivity : Activity() {
         pendingKind=0
         pendingCageIndex=-1
         val uri=data?.data
-        if(result!=RESULT_OK || kind !in 1..6 || uri==null) return
-        if(kind==4) {
+        if(result!=RESULT_OK || kind !in 1..7 || uri==null) return
+        if(kind==4 || kind==7) {
             val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
                 .getOrNull()
-            if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
+            if(kind==7) {
+                when(imported?.let(session::copyPose)) {
+                    1 -> { redraw();report("Pose copied") }
+                    0 -> report("Pose already matches")
+                    else -> report("Invalid pose source; current edits preserved")
+                }
+            } else if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
             else report("Invalid project; current edits preserved")
             return
         }

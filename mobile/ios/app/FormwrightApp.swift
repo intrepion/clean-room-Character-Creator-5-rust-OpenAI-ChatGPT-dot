@@ -56,6 +56,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private var selected = 0
     private lazy var storage = ProjectStorage(url:projectURL)
     private var exportFolder: URL?
+    private var copyingPose=false
     private var projectURL: URL {
         FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("character.formwright")
     }
@@ -155,7 +156,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 UIAction(title:title) { [weak self] _ in
                     if let self { changed(session.posePreset(UInt32(index))) }
                 }
-            })
+            } + [UIAction(title:"Copy pose from project…") { [weak self] _ in self?.pickProject(copyPose:true) }])
         posePresets.showsMenuAsPrimaryAction=true
         let expressionPresets=button("Expr…","expression-presets") {}
         expressionPresets.accessibilityLabel="Expression starting points"
@@ -306,7 +307,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         alert.addAction(UIAlertAction(title:"Open",style:.destructive) { [weak self] _ in self?.pickProject() })
         present(alert,animated:true)
     }
-    private func pickProject() {
+    private func pickProject(copyPose:Bool=false) {
+        copyingPose=copyPose
         let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.data],asCopy:true)
         picker.delegate=self
         present(picker,animated:true)
@@ -340,16 +342,26 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             present(picker,animated:true)
         } catch { try? FileManager.default.removeItem(at:folder);report("Export failed") }
     }
-    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { clearExport() }
+    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { copyingPose=false;clearExport() }
     func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
         if exportFolder != nil { clearExport();report("Exported file");return }
+        let copy=copyingPose;copyingPose=false
         guard let url=urls.first else { return }
         let scoped=url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            guard session.open(try ProjectStorage.readBounded(url)) else { report("Invalid project; current edits preserved");return }
-            report("Project opened");refresh()
-        } catch { report("Open failed; current edits preserved") }
+            let bytes=try ProjectStorage.readBounded(url)
+            if copy {
+                switch session.copyPose(bytes) {
+                case 1: report("Pose copied");refresh()
+                case 0: report("Pose already matches")
+                default: report("Invalid pose source; current edits preserved")
+                }
+            } else {
+                guard session.open(bytes) else { report("Invalid project; current edits preserved");return }
+                report("Project opened");refresh()
+            }
+        } catch { report(copy ? "Pose copy failed; current edits preserved" : "Open failed; current edits preserved") }
     }
     private func clearExport() {
         if let folder=exportFolder { try? FileManager.default.removeItem(at:folder);exportFolder=nil }

@@ -95,12 +95,16 @@ jobs:
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-body-only.formwright" "$out/${{ matrix.mode }}-body-only.preview"
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-head-pitch.glb" "$out/${{ matrix.mode }}-head-pitch-rigged.glb"
           node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-head-roll.glb" "$out/${{ matrix.mode }}-head-roll-rigged.glb"
+          node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-copied-pose.glb" "$out/${{ matrix.mode }}-copied-pose-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-head-pitch.glb" "$out/${{ matrix.mode }}-head-pitch-rigged.glb"
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-head-roll.glb" "$out/${{ matrix.mode }}-head-roll-rigged.glb"
+          node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-copied-pose.glb" "$out/${{ matrix.mode }}-copied-pose-rigged.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-head-pitch.preview" "$out/${{ matrix.mode }}-head-pitch.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-head-roll.preview" "$out/${{ matrix.mode }}-head-roll.glb"
+          node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-copied-pose.preview" "$out/${{ matrix.mode }}-copied-pose.glb"
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-head-pitch.formwright" "$out/${{ matrix.mode }}-head-pitch.preview"
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-head-roll.formwright" "$out/${{ matrix.mode }}-head-roll.preview"
+          mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-copied-pose.formwright" "$out/${{ matrix.mode }}-copied-pose.preview"
       - name: Install software GLES on ephemeral hosted Linux runner
         if: matrix.mode == 'kotlin'
         run: sudo apt-get update && sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri

@@ -39,6 +39,11 @@ final class NativeModel {
             fw_restore(model, span.bindMemory(to: UInt8.self).baseAddress, span.count) == 1
         }
     }
+    func copyPose(_ data: Data) -> Int32 {
+        data.withUnsafeBytes { span in
+            fw_copy_pose(model, span.bindMemory(to: UInt8.self).baseAddress, span.count)
+        }
+    }
     func preview() -> PreviewPacket? { export(3).flatMap(PreviewPacket.init) }
     func export(_ kind: UInt32) -> Data? {
         return copyBlob(fw_export(model, kind))
