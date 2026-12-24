@@ -81,6 +81,7 @@ final class StudioSession {
 
     private(set) var fineMode=false
     func toggleFine() { fineMode.toggle() }
+    func rigDimensions() -> [Int32] { (0..<4).map { model.rigDimension(UInt32($0)) } }
     func text(_ kind:UInt32,_ index:UInt32)->String {
         let value=get(kind,index)
         guard value != Int32.min else { return "—" }

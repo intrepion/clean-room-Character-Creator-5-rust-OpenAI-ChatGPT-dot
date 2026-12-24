@@ -479,3 +479,25 @@ fn pose_presets_validate_index_and_match_shared_atomic_edit() {
         fw_free(m);
     }
 }
+
+#[test]
+fn read_only_rig_dimensions_reject_invalid_inputs_and_use_working_shape() {
+    unsafe {
+        assert_eq!(fw_rig_dimension(std::ptr::null(), 0), i32::MIN);
+        let m = fw_new();
+        let before = bytes(fw_export(m, 0));
+        let dimensions = |m| (0..4).map(|i| fw_rig_dimension(m, i)).collect::<Vec<_>>();
+        assert_eq!(dimensions(m), [348, 172, 422, 816]);
+        assert_eq!(fw_rig_dimension(m, 4), i32::MIN);
+        assert_eq!(fw_rig_dimension(m, u32::MAX), i32::MIN);
+        assert_eq!(bytes(fw_export(m, 0)), before);
+        assert_eq!(fw_reference(m, 0), 0); // default reference already equals working state
+        assert_eq!(fw_set(m, 0, 1, 1000), 1);
+        assert_eq!(fw_rig_dimension(m, 0), 393);
+        assert_eq!(fw_reference(m, 1), 1);
+        assert_eq!(fw_rig_dimension(m, 0), 393);
+        assert_eq!(fw_undo(m), 1);
+        assert_eq!(dimensions(m), [348, 172, 422, 816]);
+        fw_free(m);
+    }
+}

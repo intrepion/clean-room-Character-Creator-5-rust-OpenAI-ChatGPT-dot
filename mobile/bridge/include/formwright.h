@@ -25,6 +25,8 @@ size_t fw_max_project_bytes(void);
 FwModel *fw_new(void);
 void fw_free(FwModel *model);
 int32_t fw_get(const FwModel *model, uint32_t kind, uint32_t index);
+/* Rest working-character rig dimensions in mm: shoulder, hip, arm, leg; INT32_MIN invalid. */
+int32_t fw_rig_dimension(const FwModel *model, uint32_t index);
 int32_t fw_set(FwModel *model, uint32_t kind, uint32_t index, int32_t value);
 /* Shape-only presets: 0 balanced, 1 longline, 2 broad, 3 compact. */
 int32_t fw_preset(FwModel *model, uint32_t index);

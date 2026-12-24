@@ -79,6 +79,7 @@ class StudioSession : AutoCloseable {
     var fineMode=false
         private set
     fun toggleFine() { fineMode=!fineMode }
+    fun rigDimensions():List<Int> = (0 until 4).map { model.rigDimension(it) }
     fun text(kind:Int,index:Int):String {
         val value=get(kind,index)
         if(value==Int.MIN_VALUE) return "—"

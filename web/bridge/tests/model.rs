@@ -265,3 +265,20 @@ fn pose_presets_are_shared_atomic_edits_and_reject_invalid_indices() {
         assert_eq!(model.snapshot(), snapshot);
     }
 }
+
+#[test]
+fn rig_dimensions_are_read_only_and_follow_working_not_reference_character() {
+    let mut m = BrowserModel::new();
+    let original = m.snapshot();
+    let neutral = m.rig_dimensions();
+    assert_eq!(neutral, &[348, 172, 422, 816]);
+    assert_eq!(m.snapshot(), original);
+    m.mark_reference();
+    assert!(m.set_morph(1, 1000));
+    let edited = m.rig_dimensions();
+    assert!(edited[0] > neutral[0]);
+    assert!(m.toggle_comparison());
+    assert_eq!(m.rig_dimensions(), edited);
+    assert!(m.undo());
+    assert_eq!(m.rig_dimensions(), neutral);
+}

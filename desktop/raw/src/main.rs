@@ -553,6 +553,12 @@ impl App {
                 self.title();
                 return;
             }
+            Key::Named(NamedKey::F2) => {
+                let [s, h, a, l] = self.session.rig_dimensions();
+                self.status = format!("RIG MM S{s} H{h} A{a} L{l}");
+                self.title();
+                return;
+            }
             Key::Named(NamedKey::F4) => {
                 self.discard_armed = false;
                 self.status = match self.session.save_recovery_copy(&self.project) {

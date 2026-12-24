@@ -1243,3 +1243,24 @@ test('coiled crop is a fifth original preset and preserves v21 through save, rel
   await changedFrame(page,()=>page.locator('#hair').selectOption('0'));
   expect((await download(page,'#project')).equals(original)).toBe(true);
 });
+
+test('read-only rig dimensions follow working dimensions under pose and reference comparison',async({page})=>{
+  await load(page,'./');
+  await expect(page.locator('#rig-shoulder')).toHaveText('348 mm');
+  await expect(page.locator('#rig-hip')).toHaveText('172 mm');
+  await expect(page.locator('#rig-arm')).toHaveText('422 mm');
+  await expect(page.locator('#rig-leg')).toHaveText('816 mm');
+  const neutral=await download(page,'#project');
+  await page.locator('#mark-reference').click();
+  await changedFrame(page,()=>page.locator('#morph-1').press('End'));
+  await expect(page.locator('#rig-shoulder')).toHaveText('393 mm');
+  const size=await page.locator('#rig-arm').textContent();
+  await changedFrame(page,()=>page.locator('#joint-3').press('End'));
+  await expect(page.locator('#rig-arm')).toHaveText(size!);
+  await changedFrame(page,()=>page.locator('#compare').click());
+  await expect(page.locator('#rig-shoulder')).toHaveText('393 mm');
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await changedFrame(page,()=>page.locator('#undo').click());
+  await expect(page.locator('#rig-shoulder')).toHaveText('348 mm');
+  expect((await download(page,'#project')).equals(neutral)).toBe(true);
+});

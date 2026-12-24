@@ -693,3 +693,19 @@ fn fifth_hair_cycle_wraps_and_undo_restores_new_project() {
     assert!(session.apply(Action::Undo).geometry);
     assert_eq!(session.character().encode(), saved);
 }
+
+#[test]
+fn rig_dimensions_read_working_character_without_mutation() {
+    let mut session = Session::new();
+    let before = session.character().encode();
+    assert_eq!(session.rig_dimensions(), [348, 172, 422, 816]);
+    assert_eq!(session.character().encode(), before);
+    session.apply(Action::MarkReference);
+    session.apply(Action::Adjust(Morph::ShoulderWidth, 1000));
+    let edited = session.rig_dimensions();
+    assert_eq!(edited[0], 393);
+    session.apply(Action::ToggleComparison);
+    assert_eq!(session.rig_dimensions(), edited);
+    session.apply(Action::Undo);
+    assert_eq!(session.rig_dimensions(), [348, 172, 422, 816]);
+}

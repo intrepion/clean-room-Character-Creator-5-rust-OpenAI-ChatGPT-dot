@@ -71,6 +71,19 @@ pub unsafe extern "C" fn fw_get(model: *const Model, kind: u32, index: u32) -> i
     .unwrap_or(i32::MIN)
 }
 
+/// # Safety
+/// Null or a live model, with no concurrent access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fw_rig_dimension(model: *const Model, index: u32) -> i32 {
+    // SAFETY: borrowed only for this call by the serialized owner.
+    let Some(model) = (unsafe { model.as_ref() }) else {
+        return i32::MIN;
+    };
+    formwright_geometry::rig_dimensions_mm(model.0.character())
+        .get(index as usize)
+        .map_or(i32::MIN, |&v| v as i32)
+}
+
 fn command(kind: u32, index: u32, value: i32) -> Option<Command> {
     Some(match kind {
         0 => Command::SetMorph(*Morph::ALL.get(index as usize)?, i16::try_from(value).ok()?),

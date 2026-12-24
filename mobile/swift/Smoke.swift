@@ -515,6 +515,12 @@ import Foundation
         try hair.export(2)!.write(to:dir.appendingPathComponent("swift-hair-color-rigged.glb"))
         try hair.preview()!.data.write(to:dir.appendingPathComponent("swift-hair-color.preview"))
         precondition(hair.undo()==1 && hair.undo()==1 && hair.export(0)==hairOriginal)
+        let sizes=StudioSession()
+        let sizesNeutral=sizes.export(0)!
+        precondition(sizes.rigDimensions()==[348,172,422,816])
+        precondition(sizes.export(0)==sizesNeutral)
+        precondition(sizes.set(0,1,1000)==1 && sizes.rigDimensions()[0]==393)
+        precondition(sizes.undo()==1 && sizes.export(0)==sizesNeutral)
         let coiled=StudioSession()
         let cropNeutral=coiled.export(0)!
         precondition(coiled.set(1,2,4)==1 && coiled.text(1,2)=="Coiled crop")

@@ -132,6 +132,9 @@ cmp "$d/coiled.glb" "$d/coiled-reopened.glb"
 close
 launch "$d/test.glb"
 grim "$d/front.png"
+key F2
+window | grep "RIG MM S348 H172 A422 L816"
+
 # Lighting is a camera-only change; switch three modes on the same model.
 for light in soft raking studio; do
     if [[ "$panel_mode" == panel ]]; then click 108 714; else key s; fi
