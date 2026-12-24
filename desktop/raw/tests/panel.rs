@@ -644,3 +644,23 @@ fn lighting_button_cycles_label_without_exceeding_panel_budget() {
         assert!(vertices.len() <= 160_000);
     }
 }
+
+#[test]
+fn pose_page_previous_wraps_and_has_a_distinct_hit_target() {
+    use formwright_desktop::panel::{Command, Layout, POSE_PAGE_COUNT, previous_pose_page};
+    for page in 0..POSE_PAGE_COUNT {
+        assert_eq!(
+            previous_pose_page(page),
+            (page + POSE_PAGE_COUNT - 1) % POSE_PAGE_COUNT
+        );
+        let layout = Layout::new([1280, 900]).unwrap().with_pose_page(page);
+        assert_eq!(
+            layout.command(layout.point(19., 540.)),
+            Some(Command::PreviousPosePage)
+        );
+        assert_eq!(
+            layout.command(layout.point(70., 540.)),
+            Some(Command::TogglePosePage)
+        );
+    }
+}

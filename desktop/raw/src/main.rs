@@ -414,6 +414,10 @@ impl App {
                 self.pose_page = (self.pose_page + 1) % panel::POSE_PAGE_COUNT;
                 self.title();
             }
+            PanelCommand::PreviousPosePage => {
+                self.pose_page = panel::previous_pose_page(self.pose_page);
+                self.title();
+            }
             PanelCommand::ResetJoint(j) => {
                 self.action(Action::AdjustJoint(j, -self.session.character().joint(j)))
             }
@@ -536,7 +540,12 @@ impl App {
                 self.title();
                 return;
             }
-            Key::Character(c) if c.eq_ignore_ascii_case("p") => {
+            Key::Character(c) if c == "[" => {
+                self.pose_page = panel::previous_pose_page(self.pose_page);
+                self.title();
+                return;
+            }
+            Key::Character(c) if c.eq_ignore_ascii_case("p") || c == "]" => {
                 self.pose_page = (self.pose_page + 1) % panel::POSE_PAGE_COUNT;
                 self.title();
                 return;

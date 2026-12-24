@@ -344,6 +344,16 @@ import sys
 b=open(sys.argv[1],'rb').read();assert len(b)==44 and b[:8]==b'FWRIGHT1'
 THIGH
 if [[ "$panel_mode" == panel ]]; then click 200 20; else key h; fi
+# Previous pose page wraps to presets; returning restores the full panel,
+# with identical camera and saved project bytes and no shape/pose edit.
+cp "$d/test.formwright" "$d/pose-page-before.formwright"
+grim "$d/pose-page-before.png"
+if [[ "$panel_mode" == panel ]]; then click 19 540; else key bracketleft; fi
+grim "$d/pose-page-previous.png"
+if [[ "$panel_mode" == panel ]]; then click 70 540; else key bracketright; fi
+grim "$d/pose-page-return.png"
+key F5
+cmp "$d/pose-page-before.formwright" "$d/test.formwright"
 # Fifth pose page controls eye gaze and forearm twist; undo restores neutral.
 for _ in 1 2 3 4; do
     if [[ "$panel_mode" == panel ]]; then click 70 540; else key p; fi
@@ -893,6 +903,10 @@ for name, frame in frames.items():
     counts=Counter(frame.getdata())
     assert counts[(36,43,53)] > 100_000, name
     assert sum(n for (r,g,b),n in counts.items() if r>100 and r>g>b) > 5000, name
+# Pose-page selection changes only the overlay, and wraps both directions.
+page_frames=[Image.open(d/(name+'.png')).convert('RGB') for name in ('pose-page-before','pose-page-previous','pose-page-return')]
+assert page_frames[0].tobytes()==page_frames[2].tobytes()!=page_frames[1].tobytes()
+assert len({f.crop((0,0,900,f.height)).tobytes() for f in page_frames})==1
 # Compare viewport pixels independent of the panel status text.
 w,h=frames['outfit'].size
 assert frames['outfit'].crop((0,0,900,h)).tobytes()==frames['tank-undo'].crop((0,0,900,h)).tobytes()

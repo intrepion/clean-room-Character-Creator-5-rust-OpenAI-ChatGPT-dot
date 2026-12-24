@@ -71,6 +71,7 @@ pub enum Command {
     ToggleFine,
     ToggleShapeGroup,
     TogglePosePage,
+    PreviousPosePage,
     MirrorPose,
     ResetPose,
     ResetJoint(Joint),
@@ -129,6 +130,10 @@ impl Rect {
 }
 pub const POSE_PRESET_PAGE: usize = 6;
 pub const POSE_PAGE_COUNT: usize = 7;
+/// Move backwards without requiring six forward-page selections.
+pub fn previous_pose_page(page: usize) -> usize {
+    (page % POSE_PAGE_COUNT + POSE_PAGE_COUNT - 1) % POSE_PAGE_COUNT
+}
 /// Every pose layout and keyboard shortcut uses one stable joint range.
 pub fn pose_range(page: usize) -> std::ops::Range<usize> {
     if page < 4 {
@@ -197,7 +202,8 @@ fn controls(pose_page: usize, fine: bool, shape_group: ShapeGroup, f: impl FnMut
         Rect::new(172., 498., 44., 30.),
         Command::Cycle(Appearance::HairColor),
     );
-    f(Rect::new(8., 532., 102., 16.), Command::TogglePosePage);
+    f(Rect::new(8., 532., 24., 16.), Command::PreviousPosePage);
+    f(Rect::new(34., 532., 76., 16.), Command::TogglePosePage);
     f(Rect::new(114., 532., 49., 16.), Command::MirrorPose);
     f(Rect::new(167., 532., 49., 16.), Command::ResetPose);
     if pose_page == POSE_PRESET_PAGE {
@@ -537,16 +543,17 @@ pub fn build(
                 Command::ResetSelected => c.text(r.x + 4., r.y + 3., "RESET FIELD", 1., TEXT, 12),
                 Command::MirrorPose => c.text(r.x + 3., r.y + 4., "MIRROR", 1., TEXT, 7),
                 Command::ResetPose => c.text(r.x + 3., r.y + 4., "RESET", 1., TEXT, 7),
+                Command::PreviousPosePage => c.text(r.x + 1., r.y + 4., "BACK", 0.85, ACCENT, 4),
                 Command::TogglePosePage => c.text(
                     r.x + 5.,
                     r.y + 4.,
                     match layout.pose_page {
-                        0 => "UPPER POSE / P",
-                        1 => "LOWER POSE / P",
-                        2 => "DISTAL POSE / P",
-                        3 => "HAND POSE / P",
-                        4 => "GAZE/TWIST / P",
-                        5 => "HIP SPREAD / P",
+                        0 => "UPPER / P",
+                        1 => "LOWER / P",
+                        2 => "DISTAL / P",
+                        3 => "HANDS / P",
+                        4 => "GAZE/TWIST/P",
+                        5 => "HIP SPREAD/P",
                         _ => "PRESETS / P",
                     },
                     1.,

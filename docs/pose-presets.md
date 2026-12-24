@@ -2,7 +2,7 @@
 
 Four deterministic joint presets share one implementation across the editor clients: Neutral, Relaxed, Open arms and Step. Each replaces only the existing joint controls as one undoable operation (all 25 axes, including gaze; shape, appearance and facial morph expression are unchanged). An existing pose is never partially blended or silently changed on load. Reapplying the same preset is a no-op and preserves redo. The canonical save format and rig exports are unchanged.
 
-In the browser select the corresponding button in Pose. In the desktop, advance Pose to the Presets page with P; use its buttons or 5–8. The native Swift and Kotlin app sources expose a Pose menu beside mirror/reset. Subsequent individual joint edits remain available. Step is an authored inspection starting point, not an animated gait, balance simulation or foot-grounding solution.
+In the browser select the corresponding button in Pose. In the desktop, advance Pose to the Presets page with P or `]`, or move backward with `[` or Back; use its buttons or 5–8. The native Swift and Kotlin app sources expose a Pose menu beside mirror/reset. Subsequent individual joint edits remain available. Step is an authored inspection starting point, not an animated gait, balance simulation or foot-grounding solution.
 
 ![Four original poses in front, three-quarter and side software diagnostic views](evidence/pose-presets.png)
 
