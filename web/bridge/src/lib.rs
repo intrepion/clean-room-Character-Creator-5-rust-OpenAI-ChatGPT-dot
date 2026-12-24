@@ -59,6 +59,11 @@ impl BrowserModel {
             .apply(Command::SetAppearance(kind, value))
             .unwrap_or(false)
     }
+    pub fn joint_region(&self, index: u32) -> i32 {
+        Joint::ALL
+            .get(index as usize)
+            .map_or(-1, |joint| joint.region() as i32)
+    }
     pub fn joint(&self, index: u32) -> i32 {
         Joint::ALL
             .get(index as usize)

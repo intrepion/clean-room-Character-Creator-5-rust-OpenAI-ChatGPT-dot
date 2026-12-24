@@ -282,6 +282,18 @@ async function main(){
     range.addEventListener('change',()=>commit(Number(range.value)));
     bindRangeKeys(range,50,commit);
   }
+  const poseGroupButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pose-group]'));
+  const poseRegionRows=poseRanges.map(range=>({
+    row:range.closest<HTMLElement>('[data-pose-row]')!,
+    region:['core','arms','legs'][model.joint_region(Number(range.dataset.joint))]
+  }));
+  for(const button of poseGroupButtons){
+    button.addEventListener('click',()=>{
+      const group=button.dataset.poseGroup;
+      for(const item of poseRegionRows)item.row.hidden=group!=='all'&&item.region!==group;
+      for(const item of poseGroupButtons)item.setAttribute('aria-pressed',String(item===button));
+    });
+  }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reset-morph]')){
     button.addEventListener('click',()=>{model.set_morph(Number(button.dataset.resetMorph),0);update();});
   }

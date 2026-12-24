@@ -280,7 +280,43 @@ pub enum Joint {
     LeftHipAbduction,
     RightHipAbduction,
 }
+/// Session-only inspection groups, with stable adapter identifiers.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PoseRegion {
+    Core,
+    Arms,
+    Legs,
+}
 impl Joint {
+    /// Exhaustive classification keeps new pose controls visible in a region.
+    pub const fn region(self) -> PoseRegion {
+        match self {
+            Self::HeadYaw | Self::SpineYaw | Self::SpineBend | Self::EyeYaw | Self::EyePitch => {
+                PoseRegion::Core
+            }
+            Self::LeftArmRaise
+            | Self::RightArmRaise
+            | Self::LeftElbowBend
+            | Self::RightElbowBend
+            | Self::LeftWristFlex
+            | Self::RightWristFlex
+            | Self::LeftFingerCurl
+            | Self::RightFingerCurl
+            | Self::LeftThumbCurl
+            | Self::RightThumbCurl
+            | Self::LeftForearmTwist
+            | Self::RightForearmTwist => PoseRegion::Arms,
+            Self::LeftHipFlex
+            | Self::RightHipFlex
+            | Self::LeftKneeBend
+            | Self::RightKneeBend
+            | Self::LeftAnkleFlex
+            | Self::RightAnkleFlex
+            | Self::LeftHipAbduction
+            | Self::RightHipAbduction => PoseRegion::Legs,
+        }
+    }
     pub const ALL: [Self; 25] = [
         Self::HeadYaw,
         Self::LeftArmRaise,

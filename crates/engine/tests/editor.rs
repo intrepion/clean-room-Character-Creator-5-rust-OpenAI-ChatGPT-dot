@@ -1403,3 +1403,15 @@ fn body_starting_points_preserve_identity_expression_appearance_and_pose() {
     assert!(neutral.apply_body_preset(ProportionPreset::Compact));
     assert!(!neutral.is_comparing());
 }
+
+#[test]
+fn pose_regions_cover_every_joint_without_changing_saved_order() {
+    use formwright_engine::PoseRegion::{Arms, Core, Legs};
+    assert_eq!(
+        Joint::ALL.map(Joint::region),
+        [
+            Core, Arms, Arms, Arms, Arms, Core, Legs, Legs, Legs, Legs, Arms, Arms, Legs, Legs,
+            Core, Arms, Arms, Arms, Arms, Core, Core, Arms, Arms, Legs, Legs
+        ]
+    );
+}
