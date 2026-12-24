@@ -84,3 +84,39 @@ class BootReadinessTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             verify.verify(Path("/exact/Formwright.app"))
         self.assertEqual([a[0] for a,k in calls][-2:],["shutdown","delete"])
+
+class RuntimeCatalogTests(unittest.TestCase):
+    def test_read_only_timeout_retries_before_selecting_any_device(self):
+        import json
+        import subprocess
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        catalog={"runtimes":[runtime("27.2")]}
+        with patch.object(verify, "sim", side_effect=[
+            subprocess.TimeoutExpired(("list","runtimes","-j"),40),
+            SimpleNamespace(stdout=json.dumps(catalog)),
+        ]) as sim, patch.object(verify.time,"sleep") as sleep:
+            self.assertEqual(verify.runtime_catalog(),catalog)
+            self.assertEqual([c.args for c in sim.call_args_list],[("list","runtimes","-j")]*2)
+            self.assertEqual([c.kwargs["timeout"] for c in sim.call_args_list],[40,60])
+            self.assertEqual([c.kwargs["capture"] for c in sim.call_args_list],[True,True])
+            sleep.assert_called_once_with(2)
+
+    def test_repeated_catalog_timeout_fails_before_create_or_install(self):
+        import subprocess
+        from unittest.mock import patch
+        with patch.object(verify,"sim",side_effect=subprocess.TimeoutExpired(("list","runtimes","-j"),60)) as sim, patch.object(verify.time,"sleep"), patch.object(verify,"command") as command:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                verify.verify(Path("/exact/Formwright.app"))
+            self.assertEqual([c.args for c in sim.call_args_list],[("list","runtimes","-j")]*2)
+            command.assert_not_called()
+
+    def test_malformed_catalog_is_not_retried_or_used(self):
+        import json
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with patch.object(verify,"sim",return_value=SimpleNamespace(stdout="invalid JSON")) as sim, patch.object(verify,"command") as command:
+            with self.assertRaises(json.JSONDecodeError):
+                verify.verify(Path("/exact/Formwright.app"))
+            sim.assert_called_once()
+            command.assert_not_called()

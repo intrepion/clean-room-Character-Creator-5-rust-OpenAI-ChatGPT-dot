@@ -13,6 +13,20 @@ def command(*args, timeout=40, capture=False, check=True):
 def sim(*args, **kwargs):
     return command("xcrun","simctl",*args,**kwargs)
 
+def runtime_catalog():
+    # A cold hosted CoreSimulator service can take longer than the usual
+    # 40-second command budget just to enumerate runtimes. Only this
+    # read-only request is retried, once, with a bounded longer timeout.
+    # A second timeout, malformed catalog or command error still fails
+    # before creating a device or attempting to launch the app.
+    try:
+        result=sim("list","runtimes","-j",capture=True,timeout=40)
+    except subprocess.TimeoutExpired:
+        print("Runtime listing timed out after 40s; retrying once (60s)",file=sys.stderr,flush=True)
+        time.sleep(2)
+        result=sim("list","runtimes","-j",capture=True,timeout=60)
+    return json.loads(result.stdout)
+
 def choose(catalog):
     options=[]
     for runtime in catalog["runtimes"]:
@@ -63,7 +77,7 @@ def cleanup_owned(phone):
         raise errors[0]
 
 def verify(app):
-    runtime,device=choose(json.loads(sim("list","runtimes","-j",capture=True).stdout))
+    runtime,device=choose(runtime_catalog())
     with tempfile.TemporaryDirectory(prefix="formwright-ios-smoke-") as folder:
         out=Path(folder)
         sampler=out/"pixels"
