@@ -964,6 +964,14 @@ impl Editor {
         }
         self.replace_morphs(morphs)
     }
+    /// Transfer the three expression morphs without changing identity, pose or appearance.
+    pub fn copy_expression(&mut self, source: &Character) -> bool {
+        let mut morphs = self.character.morphs;
+        for field in ExpressionPreset::FIELDS {
+            morphs[field as usize] = source.morph(field);
+        }
+        self.replace_morphs(morphs)
+    }
     /// Transfer a validated character's body or structural face shape only.
     /// Facial expressions are deliberately excluded from the Face region.
     pub fn copy_shape(&mut self, source: &Character, region: ShapeRegion) -> bool {

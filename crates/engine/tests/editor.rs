@@ -1663,3 +1663,47 @@ fn transfer_structural_face_and_body_are_independent_undoable_edits() {
     assert_eq!(target.character(), &initial);
     assert_eq!(source.character().encode(), source_bytes);
 }
+
+#[test]
+fn copy_expression_preserves_identity_and_history() {
+    let mut source = Editor::default();
+    let mut target = Editor::default();
+    for field in Morph::ALL {
+        source.apply(Command::SetMorph(field, -300)).unwrap();
+        target.apply(Command::SetMorph(field, 300)).unwrap();
+    }
+    source
+        .apply(Command::SetJoint(Joint::HeadRoll, -250))
+        .unwrap();
+    target
+        .apply(Command::SetJoint(Joint::HeadPitch, 250))
+        .unwrap();
+    source
+        .apply(Command::SetAppearance(Appearance::Hair, 5))
+        .unwrap();
+    target
+        .apply(Command::SetAppearance(Appearance::Skin, 1))
+        .unwrap();
+    let original = target.character().clone();
+    let source_bytes = source.character().encode();
+    assert!(target.copy_expression(source.character()));
+    let copied = target.character().clone();
+    for field in Morph::ALL {
+        let expression = matches!(field, Morph::Smile | Morph::JawOpening | Morph::LidClosure);
+        assert_eq!(copied.morph(field), if expression { -300 } else { 300 });
+    }
+    for field in Joint::ALL {
+        assert_eq!(copied.joint(field), original.joint(field));
+    }
+    for field in Appearance::ALL {
+        assert_eq!(copied.appearance(field), original.appearance(field));
+    }
+    assert_eq!(Character::decode(&copied.encode()).unwrap(), copied);
+    assert!(!target.copy_expression(source.character()));
+    assert!(target.undo());
+    assert_eq!(target.character(), &original);
+    assert!(!target.copy_expression(&original));
+    assert!(target.redo());
+    assert_eq!(target.character(), &copied);
+    assert_eq!(source.character().encode(), source_bytes);
+}
