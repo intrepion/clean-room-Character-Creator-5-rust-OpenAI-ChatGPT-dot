@@ -44,3 +44,20 @@ validated, skin reconstruction and preview/export comparison matched;
 branch outcomes, preview 57/57 lines and 30/30 branches. Swift app source
 parsed. This is not a physical mobile document-picker or APK/simulator
 launch verification; full native matrix remains pending.
+
+For desktop, start the editor using an explicit optional source:
+
+```sh
+formwright-desktop destination.formwright character.glb --expression-from source.formwright
+```
+
+The copied expression is an unsaved edit. F5 saves, Z undoes, Y redoes;
+an identical source opens cleanly. Malformed or missing source paths
+are rejected before creating the window. A focused real-window smoke
+under isolated software GL/Wayland verified undo, redo, save, exact
+reopen, export and clean close. The saved destination matched the
+headless operation byte-for-byte; source remained unchanged. Three
+GLBs validated and the copied rig reconstructs within floating-point
+tolerance. Desktop session coverage is 293/293 lines and 20/20 branches;
+panel coverage remains 654/654 lines and 112/112 branches. Full
+cross-platform integration is pending.

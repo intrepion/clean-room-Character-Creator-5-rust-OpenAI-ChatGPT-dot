@@ -797,7 +797,7 @@ impl ApplicationHandler for App {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let project = PathBuf::from(args.next().ok_or(
-        "Usage: formwright-desktop PROJECT.formwright OUTPUT.glb [--pose-from SOURCE.formwright | --shape-from SOURCE.formwright body|face]",
+        "Usage: formwright-desktop PROJECT.formwright OUTPUT.glb [--pose-from SOURCE.formwright | --shape-from SOURCE.formwright body|face | --expression-from SOURCE.formwright]",
     )?);
     let export = PathBuf::from(
         args.next()
@@ -806,12 +806,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use formwright_engine::ShapeRegion;
     enum Transfer {
         Pose(PathBuf),
+        Expression(PathBuf),
         Shape(PathBuf, ShapeRegion),
     }
     let transfer = match args.next() {
         None => None,
         Some(flag) if flag == "--pose-from" => Some(Transfer::Pose(PathBuf::from(
             args.next().ok_or("--pose-from requires a source project")?,
+        ))),
+        Some(flag) if flag == "--expression-from" => Some(Transfer::Expression(PathBuf::from(
+            args.next().ok_or("--expression-from requires a source project")?,
         ))),
         Some(flag) if flag == "--shape-from" => {
             let source = PathBuf::from(args.next().ok_or("--shape-from requires a source project")?);
@@ -822,7 +826,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             Some(Transfer::Shape(source, region))
         }
-        Some(_) => return Err("Expected optional --pose-from SOURCE.formwright or --shape-from SOURCE.formwright body|face".into()),
+        Some(_) => return Err("Expected optional --pose-from SOURCE.formwright or --shape-from SOURCE.formwright body|face or --expression-from SOURCE.formwright".into()),
     };
     if args.next().is_some() || project == export {
         return Err(
@@ -841,6 +845,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "Pose copied; F5 saves, Z undoes".to_owned()
             } else {
                 "Pose already matches".to_owned()
+            }
+        }
+        Some(Transfer::Expression(source)) => {
+            if session.copy_expression_from(&source)?.geometry {
+                "Expression copied; F5 saves, Z undoes".to_owned()
+            } else {
+                "Expression already matches".to_owned()
             }
         }
         Some(Transfer::Shape(source, region)) => {
