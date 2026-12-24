@@ -21,6 +21,7 @@ typedef struct Blob FwBlob;
 uint32_t fw_abi_version(void);
 /* Morph metadata: 0 body, 1 face, -1 invalid index. */
 int32_t fw_morph_region(uint32_t index);
+int32_t fw_joint_region(uint32_t index);
 size_t fw_max_project_bytes(void);
 FwModel *fw_new(void);
 void fw_free(FwModel *model);

@@ -22,3 +22,23 @@ retention, undo, exact saved bytes, unchanged viewport pixels and the
 Wasm model 134/134 lines and 8/8 branches. No new dependency, format or
 geometry change. Native desktop pose pages and mobile menus remain
 unchanged; further native grouping is separate work.
+
+## Native mobile field selection
+
+Swift's editing-field menu now separates the pose fields into the same
+three regions. Android retains its existing All and whole-Pose options
+and adds the three region choices to Editing category. Selection remains
+on its current joint when that joint is visible; otherwise the first
+visible field is selected. This changes only selection, not the character.
+The C/JNI/Swift adapters reuse the same bounded read-only Rust region
+metadata. No new project bytes, dependencies, or ABI-breaking changes.
+
+The native ABI test was written before the new entry point. All 20 mobile
+Rust tests, strict Clippy and the Swift and Kotlin host tests passed.
+Both host sessions verify the exact 5/12/8 joint membership, invalid IDs,
+unchanged project, preview/revision and undo history. All 134 preceding
+GLBs, 71 projects, 32 cameras and 53 preview packets are byte-identical;
+all GLBs independently validate and software GLES smoke passed. Mobile
+ABI coverage 198/198 lines and 54/54 branch outcomes, preview 57/57 and
+30/30. Swift app source parsing passed. Hosted iOS/Android SDK builds and
+physical-device menu interactions remain separate, not claimed here.

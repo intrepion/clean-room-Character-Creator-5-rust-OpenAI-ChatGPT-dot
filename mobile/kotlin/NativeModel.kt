@@ -7,6 +7,7 @@ class NativeModel : AutoCloseable {
     private fun live(): Long = model.also { check(it != 0L) { "Editor closed" } }
 
     fun morphRegion(index:Int):Int = region(index)
+    fun jointRegion(index:Int):Int = poseRegion(index)
     @Synchronized fun get(kind: Int, index: Int): Int = read(live(), kind, index)
     @Synchronized fun set(kind: Int, index: Int, value: Int): Int =
         write(live(), kind, index, value)
@@ -38,6 +39,7 @@ class NativeModel : AutoCloseable {
     private external fun create(): Long
     private external fun destroy(handle: Long)
     private external fun region(index:Int):Int
+    private external fun poseRegion(index:Int):Int
     private external fun read(handle: Long, kind: Int, index: Int): Int
     private external fun write(handle: Long, kind: Int, index: Int, value: Int): Int
     private external fun applyPreset(handle: Long, index: Int): Int

@@ -245,6 +245,10 @@ fun main(args: Array<String>) {
         check((0 until 25).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23,24))
         check((0 until 25).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
+        check((0 until 25).filter { regions.jointRegion(it)==0 }==listOf(0,5,14,19,20))
+        check((0 until 25).filter { regions.jointRegion(it)==1 }==listOf(1,2,3,4,10,11,15,16,17,18,21,22))
+        check((0 until 25).filter { regions.jointRegion(it)==2 }==listOf(6,7,8,9,12,13,23,24))
+        check(regions.jointRegion(-1)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->
         val body=hands.uniforms(384,384)!!

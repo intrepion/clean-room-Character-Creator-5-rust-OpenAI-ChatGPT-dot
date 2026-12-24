@@ -237,7 +237,9 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         ("Body",fields.indices.filter { fields[$0].kind==0 && session.morphRegion(fields[$0].index)==0 }),
         ("Face",fields.indices.filter { fields[$0].kind==0 && session.morphRegion(fields[$0].index)==1 }),
         ("Appearance",fields.indices.filter { fields[$0].kind==1 }),
-        ("Pose",fields.indices.filter { fields[$0].kind==2 })
+        ("Head & torso",fields.indices.filter { fields[$0].kind==2 && session.jointRegion(fields[$0].index)==0 }),
+        ("Arms & hands",fields.indices.filter { fields[$0].kind==2 && session.jointRegion(fields[$0].index)==1 }),
+        ("Legs & feet",fields.indices.filter { fields[$0].kind==2 && session.jointRegion(fields[$0].index)==2 })
     ]
     private func refresh(render:Bool=true) {
         selector.setTitle(fields[selected].name,for:.normal)
