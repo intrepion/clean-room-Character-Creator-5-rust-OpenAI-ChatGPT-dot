@@ -715,3 +715,31 @@ fn rig_dimensions_read_working_character_without_mutation() {
     session.apply(Action::Undo);
     assert_eq!(session.rig_dimensions(), [348, 172, 422, 816]);
 }
+
+#[test]
+fn expression_preset_edits_once_and_preserves_character_pose() {
+    use formwright_engine::{ExpressionPreset, Joint};
+    let mut s = Session::new();
+    s.apply(Action::Adjust(Morph::Height, 100));
+    s.apply(Action::AdjustJoint(Joint::HeadYaw, 150));
+    let baseline = s.character().clone();
+    assert!(
+        !s.apply(Action::ExpressionPreset(ExpressionPreset::Neutral))
+            .geometry
+    );
+    assert!(
+        s.apply(Action::ExpressionPreset(ExpressionPreset::OpenMouth))
+            .geometry
+    );
+    assert_eq!(s.character().morph(Morph::JawOpening), 350);
+    assert_eq!(s.character().morph(Morph::Smile), 100);
+    assert_eq!(s.character().joint(Joint::HeadYaw), 150);
+    assert_eq!(s.character().morph(Morph::Height), 100);
+    assert!(
+        !s.apply(Action::ExpressionPreset(ExpressionPreset::OpenMouth))
+            .geometry
+    );
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &baseline);
+    assert!(s.apply(Action::Redo).geometry);
+}

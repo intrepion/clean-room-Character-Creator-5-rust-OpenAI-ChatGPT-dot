@@ -590,7 +590,7 @@ fn face_group_header_selects_face_presets_without_moving_body_buttons() {
 #[test]
 fn pose_preset_page_has_four_selectable_controls_and_fits_overlay() {
     use formwright_desktop::panel::{POSE_PAGE_COUNT, pose_range};
-    use formwright_engine::PosePreset;
+    use formwright_engine::{ExpressionPreset, PosePreset};
     assert_eq!(POSE_PAGE_COUNT, 7);
     assert!(pose_range(6).is_empty());
     for size in [[1280, 900], [640, 480]] {
@@ -598,6 +598,13 @@ fn pose_preset_page_has_four_selectable_controls_and_fits_overlay() {
         for (i, preset) in PosePreset::ALL.into_iter().enumerate() {
             let point = layout.point(59. + 106. * (i % 2) as f32, 565. + 34. * (i / 2) as f32);
             assert_eq!(layout.command(point), Some(Command::PosePreset(preset)));
+        }
+        for (i, preset) in ExpressionPreset::ALL.into_iter().enumerate() {
+            let point = layout.point(59. + 106. * (i % 2) as f32, 629. + 24. * (i / 2) as f32);
+            assert_eq!(
+                layout.command(point),
+                Some(Command::ExpressionPreset(preset))
+            );
         }
         let mut vertices = Vec::new();
         build(

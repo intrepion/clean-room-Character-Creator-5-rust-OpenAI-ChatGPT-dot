@@ -282,3 +282,24 @@ fn rig_dimensions_are_read_only_and_follow_working_not_reference_character() {
     assert!(m.undo());
     assert_eq!(m.rig_dimensions(), neutral);
 }
+
+#[test]
+fn expression_preset_matches_shared_model_and_invalid_is_noop() {
+    use formwright_engine::{Command, Editor, ExpressionPreset, Morph};
+    let mut model = BrowserModel::new();
+    let mut expected = Editor::default();
+    assert!(model.set_morph(0, 400));
+    expected
+        .apply(Command::SetMorph(Morph::Height, 400))
+        .unwrap();
+    for (i, preset) in ExpressionPreset::ALL.into_iter().enumerate() {
+        assert_eq!(
+            model.expression_preset(i as u32),
+            expected.apply_expression_preset(preset)
+        );
+        assert_eq!(model.snapshot(), expected.character().encode());
+        let saved = model.snapshot();
+        assert!(!model.expression_preset(99));
+        assert_eq!(model.snapshot(), saved);
+    }
+}

@@ -83,6 +83,12 @@ jobs:
           node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-bob.glb" "$out/${{ matrix.mode }}-bob-rigged.glb"
           node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-bob.preview" "$out/${{ matrix.mode }}-bob.glb"
           mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-bob.formwright" "$out/${{ matrix.mode }}-bob.preview"
+          for i in 1 2 3; do
+            node graphics/validation/validate.mjs "$out/${{ matrix.mode }}-expr-preset-$i.glb" "$out/${{ matrix.mode }}-expr-preset-$i-rigged.glb"
+            node graphics/validation/compare_skin.mjs "$out/${{ matrix.mode }}-expr-preset-$i.glb" "$out/${{ matrix.mode }}-expr-preset-$i-rigged.glb"
+            node mobile/bridge/scripts/compare-preview.mjs "$out/${{ matrix.mode }}-expr-preset-$i.preview" "$out/${{ matrix.mode }}-expr-preset-$i.glb"
+            mobile/bridge/scripts/compare-desktop-preview.sh "$out/${{ matrix.mode }}-expr-preset-$i.formwright" "$out/${{ matrix.mode }}-expr-preset-$i.preview"
+          done
       - name: Install software GLES on ephemeral hosted Linux runner
         if: matrix.mode == 'kotlin'
         run: sudo apt-get update && sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri

@@ -591,6 +591,19 @@ import Foundation
             precondition(posePreset.posePreset(UInt32(index))==0 && posePreset.posePreset(UInt32.max)==(-1))
             precondition(posePreset.undo()==1 && posePreset.save()==poseBefore)
         }
+        let expressionPreset=StudioSession()
+        precondition(expressionPreset.set(0,0,100)==1 && expressionPreset.set(2,1,150)==1 && expressionPreset.set(1,2,5)==1)
+        let expressionBefore=expressionPreset.save()
+        for index in 1...3 {
+            precondition(expressionPreset.expressionPreset(UInt32(index))==1)
+            precondition(expressionPreset.get(0,0)==100 && expressionPreset.get(2,1)==150 && expressionPreset.get(1,2)==5)
+            try expressionPreset.save().write(to:dir.appendingPathComponent("swift-expr-preset-\(index).formwright"))
+            try expressionPreset.export(1)!.write(to:dir.appendingPathComponent("swift-expr-preset-\(index).glb"))
+            try expressionPreset.export(2)!.write(to:dir.appendingPathComponent("swift-expr-preset-\(index)-rigged.glb"))
+            try expressionPreset.preview.data.write(to:dir.appendingPathComponent("swift-expr-preset-\(index).preview"))
+            precondition(expressionPreset.expressionPreset(UInt32(index))==0 && expressionPreset.expressionPreset(UInt32.max)==(-1))
+            precondition(expressionPreset.undo()==1 && expressionPreset.save()==expressionBefore)
+        }
         print("Swift native host smoke passed")
     }
 }

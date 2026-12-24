@@ -330,6 +330,40 @@ impl Joint {
         }
     }
 }
+/// Editable facial expressions, independent of structural shape and pose.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExpressionPreset {
+    Neutral,
+    GentleSmile,
+    OpenMouth,
+    Blink,
+}
+impl ExpressionPreset {
+    pub const ALL: [Self; 4] = [
+        Self::Neutral,
+        Self::GentleSmile,
+        Self::OpenMouth,
+        Self::Blink,
+    ];
+    const FIELDS: [Morph; 3] = [Morph::Smile, Morph::JawOpening, Morph::LidClosure];
+    /// Current preset advances to the next; a custom expression returns to neutral.
+    pub fn next_for(character: &Character) -> Self {
+        let current = Self::FIELDS.map(|field| character.morph(field));
+        Self::ALL
+            .into_iter()
+            .position(|preset| preset.values() == current)
+            .map_or(Self::Neutral, |i| Self::ALL[(i + 1) % Self::ALL.len()])
+    }
+    fn values(self) -> [i16; 3] {
+        match self {
+            Self::Neutral => [0, 0, 0],
+            Self::GentleSmile => [450, 0, 0],
+            Self::OpenMouth => [100, 350, 0],
+            Self::Blink => [0, 0, 1000],
+        }
+    }
+}
 /// Original editable pose starting points; no change to the project format.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -817,6 +851,14 @@ impl Editor {
     pub fn apply_face_preset(&mut self, preset: FacePreset) -> bool {
         let mut morphs = self.character.morphs;
         for (field, value) in FacePreset::FIELDS.into_iter().zip(preset.values()) {
+            morphs[field as usize] = value;
+        }
+        self.replace_morphs(morphs)
+    }
+    /// Replace just the three expression fields as one undoable edit.
+    pub fn apply_expression_preset(&mut self, preset: ExpressionPreset) -> bool {
+        let mut morphs = self.character.morphs;
+        for (field, value) in ExpressionPreset::FIELDS.into_iter().zip(preset.values()) {
             morphs[field as usize] = value;
         }
         self.replace_morphs(morphs)

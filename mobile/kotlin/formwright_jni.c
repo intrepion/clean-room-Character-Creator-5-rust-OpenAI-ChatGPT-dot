@@ -33,6 +33,10 @@ JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_applyFacePreset(JNIEnv *e
     (void)env; (void)self;
     return fw_face_preset(model(handle), (uint32_t)index);
 }
+JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_applyExpressionPreset(JNIEnv *env, jobject self, jlong handle, jint index) {
+    (void)env; (void)self;
+    return fw_expression_preset(model(handle), (uint32_t)index);
+}
 JNIEXPORT jint JNICALL Java_org_formwright_NativeModel_applyPosePreset(JNIEnv *env, jobject self, jlong handle, jint index) {
     (void)env; (void)self;
     return fw_pose_preset(model(handle), (uint32_t)index);

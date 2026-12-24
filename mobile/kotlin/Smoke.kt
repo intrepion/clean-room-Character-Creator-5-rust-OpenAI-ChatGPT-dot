@@ -668,5 +668,20 @@ fun main(args: Array<String>) {
             check(posePreset.undo()==1 && posePreset.save().contentEquals(before))
         }
     }
+    StudioSession().use { expressionPreset ->
+        check(expressionPreset.set(0,0,100)==1 && expressionPreset.set(2,1,150)==1 && expressionPreset.set(1,2,5)==1)
+        val before=expressionPreset.save()
+        for(index in 1..3) {
+            check(expressionPreset.expressionPreset(index)==1)
+            check(expressionPreset.get(0,0)==100 && expressionPreset.get(2,1)==150 && expressionPreset.get(1,2)==5)
+            File(args[0],"kotlin-expr-preset-$index.formwright").writeBytes(expressionPreset.save())
+            File(args[0],"kotlin-expr-preset-$index.glb").writeBytes(expressionPreset.export(1)!!)
+            File(args[0],"kotlin-expr-preset-$index-rigged.glb").writeBytes(expressionPreset.export(2)!!)
+            val packet=expressionPreset.preview.data()
+            File(args[0],"kotlin-expr-preset-$index.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+            check(expressionPreset.expressionPreset(index)==0 && expressionPreset.expressionPreset(-1)==-1)
+            check(expressionPreset.undo()==1 && expressionPreset.save().contentEquals(before))
+        }
+    }
     println("Kotlin JVM native host smoke passed")
 }

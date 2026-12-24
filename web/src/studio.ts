@@ -297,6 +297,9 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-face-preset]')){
     button.addEventListener('click',()=>{model.face_preset(Number(button.dataset.facePreset));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-expression-preset]')){
+    button.addEventListener('click',()=>{if(model.expression_preset(Number(button.dataset.expressionPreset)))update();});
+  }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-pose-preset]')){
     button.addEventListener('click',()=>{if(model.pose_preset(Number(button.dataset.posePreset)))update();});
   }

@@ -147,7 +147,16 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 }
             })
         posePresets.showsMenuAsPrimaryAction=true
-        let poseTools=UIStackView(arrangedSubviews:[posePresets,
+        let expressionPresets=button("Expr…","expression-presets") {}
+        expressionPresets.accessibilityLabel="Expression starting points"
+        expressionPresets.menu=UIMenu(title:"Expression starting points",children:
+            ["Neutral expression","Gentle smile","Open mouth","Blink"].enumerated().map { index,title in
+                UIAction(title:title) { [weak self] _ in
+                    if let self { changed(session.expressionPreset(UInt32(index))) }
+                }
+            })
+        expressionPresets.showsMenuAsPrimaryAction=true
+        let poseTools=UIStackView(arrangedSubviews:[posePresets,expressionPresets,
             button("Mirror pose","mirror-pose") { [weak self] in if let self { changed(session.poseTool(0)) } },
             button("Reset pose","reset-pose") { [weak self] in if let self { changed(session.poseTool(1)) } }
         ])
