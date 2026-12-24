@@ -573,10 +573,10 @@ fn face_group_header_selects_face_presets_without_moving_body_buttons() {
         for group in [ShapeGroup::All, ShapeGroup::Body, ShapeGroup::Face] {
             let layout = Layout::new(size).unwrap().with_shape_group(group);
             for i in 0..4 {
-                let expected = if group == ShapeGroup::Face {
-                    Command::FacePreset(FacePreset::ALL[i])
-                } else {
-                    Command::Preset(ProportionPreset::ALL[i])
+                let expected = match group {
+                    ShapeGroup::Face => Command::FacePreset(FacePreset::ALL[i]),
+                    ShapeGroup::Body => Command::BodyPreset(ProportionPreset::ALL[i]),
+                    ShapeGroup::All => Command::Preset(ProportionPreset::ALL[i]),
                 };
                 assert_eq!(
                     layout.command(layout.point(30. + 53. * i as f32, 44.)),

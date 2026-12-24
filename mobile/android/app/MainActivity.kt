@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         }
         val presets=row("Base" to { changed(session.preset(0)) }, "Tall" to { changed(session.preset(1)) },
             "Broad" to { changed(session.preset(2)) }, "Compact" to { changed(session.preset(3)) },
-            "Face…" to {})
+            "Face…" to {}, "Body…" to {})
         presets[4].contentDescription="Face starting shapes"
         presets[4].setOnClickListener { anchor ->
             PopupMenu(this,anchor).apply {
@@ -144,6 +144,18 @@ class MainActivity : Activity() {
                 }
                 setOnMenuItemClickListener { item ->
                     changed(session.facePreset(item.itemId)); true
+                }
+                show()
+            }
+        }
+        presets[5].contentDescription="Body starting shapes, preserve face"
+        presets[5].setOnClickListener { anchor ->
+            PopupMenu(this,anchor).apply {
+                listOf("Balanced body","Longline body","Broad body","Compact body").forEachIndexed { i,title ->
+                    menu.add(0,i,i,title)
+                }
+                setOnMenuItemClickListener { item ->
+                    changed(session.bodyPreset(item.itemId)); true
                 }
                 show()
             }

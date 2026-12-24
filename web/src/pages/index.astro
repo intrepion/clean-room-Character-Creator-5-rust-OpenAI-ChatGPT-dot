@@ -26,7 +26,9 @@ const morphs=['Height','Shoulder width','Waist width','Hip width','Head width','
     <aside aria-label="Editing controls" class="panel">
       <fieldset><legend>Shape</legend>
         <div class="actions" aria-label="Starting proportions">{['Balanced','Longline','Broad','Compact'].map((name,i)=><button type="button" data-preset={i}>{name}</button>)}</div>
-        <p>Change proportions only. Undo restores your previous shape. Arrow keys adjust in larger steps; hold Shift for precise adjustments.</p>
+        <p>Whole-shape presets also replace facial shape and expression. Undo restores your previous shape. Arrow keys adjust in larger steps; hold Shift for precise adjustments.</p>
+        <p>Body starting shapes (preserve face, expression, pose and appearance)</p>
+        <div class="actions" aria-label="Body starting shapes">{['Balanced body','Longline body','Broad body','Compact body'].map((name,i)=><button type="button" data-body-preset={i}>{name}</button>)}</div>
         <p>Face starting shapes (preserve body, expression and appearance)</p>
         <div class="actions" aria-label="Face starting shapes">{['Neutral face','Soft','Angular','Narrow'].map((name,i)=><button type="button" data-face-preset={i}>{name}</button>)}</div>
         <div class="actions shape-regions" role="group" aria-label="Shape region">

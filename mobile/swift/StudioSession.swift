@@ -102,6 +102,7 @@ final class StudioSession {
         update(model.set(kind,index,value))
     }
     @discardableResult func preset(_ index: UInt32) -> Int32 { update(model.preset(index)) }
+    @discardableResult func bodyPreset(_ index: UInt32) -> Int32 { update(model.bodyPreset(index)) }
     @discardableResult func facePreset(_ index: UInt32) -> Int32 { update(model.facePreset(index)) }
     @discardableResult func posePreset(_ index: UInt32) -> Int32 { update(model.posePreset(index)) }
     @discardableResult func expressionPreset(_ index: UInt32) -> Int32 { update(model.expressionPreset(index)) }

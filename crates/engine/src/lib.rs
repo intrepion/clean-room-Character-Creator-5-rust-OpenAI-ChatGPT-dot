@@ -847,6 +847,18 @@ impl Editor {
     pub fn apply_preset(&mut self, preset: ProportionPreset) -> bool {
         self.replace_morphs(preset.morphs())
     }
+    /// Apply the body subset of a starting shape without changing facial
+    /// identity, expression, appearance, or the authored joint pose.
+    pub fn apply_body_preset(&mut self, preset: ProportionPreset) -> bool {
+        let mut morphs = self.character.morphs;
+        let values = preset.morphs();
+        for field in Morph::ALL {
+            if field.region() == ShapeRegion::Body {
+                morphs[field as usize] = values[field as usize];
+            }
+        }
+        self.replace_morphs(morphs)
+    }
     /// Replace structural face parameters only; preserve expression and body.
     pub fn apply_face_preset(&mut self, preset: FacePreset) -> bool {
         let mut morphs = self.character.morphs;

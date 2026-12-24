@@ -11,6 +11,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun set(kind: Int, index: Int, value: Int): Int =
         write(live(), kind, index, value)
     @Synchronized fun preset(index: Int): Int = applyPreset(live(), index)
+    @Synchronized fun bodyPreset(index: Int): Int = applyBodyPreset(live(), index)
     @Synchronized fun facePreset(index: Int): Int = applyFacePreset(live(), index)
     @Synchronized fun posePreset(index: Int): Int = applyPosePreset(live(), index)
     @Synchronized fun expressionPreset(index: Int): Int = applyExpressionPreset(live(),index)
@@ -40,6 +41,7 @@ class NativeModel : AutoCloseable {
     private external fun read(handle: Long, kind: Int, index: Int): Int
     private external fun write(handle: Long, kind: Int, index: Int, value: Int): Int
     private external fun applyPreset(handle: Long, index: Int): Int
+    private external fun applyBodyPreset(handle: Long, index: Int): Int
     private external fun applyFacePreset(handle: Long, index: Int): Int
     private external fun applyPosePreset(handle: Long, index: Int): Int
     private external fun applyExpressionPreset(handle: Long, index: Int): Int

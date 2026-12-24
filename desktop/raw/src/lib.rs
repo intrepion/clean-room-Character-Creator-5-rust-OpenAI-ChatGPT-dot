@@ -17,6 +17,7 @@ pub enum Action {
     AdjustJoint(Joint, i16),
     Cycle(Appearance),
     Preset(ProportionPreset),
+    BodyPreset(ProportionPreset),
     FacePreset(FacePreset),
     PosePreset(PosePreset),
     ExpressionPreset(ExpressionPreset),
@@ -158,6 +159,7 @@ impl Session {
                     .expect("bounded palette")
             }
             Action::Preset(preset) => self.editor.apply_preset(preset),
+            Action::BodyPreset(preset) => self.editor.apply_body_preset(preset),
             Action::FacePreset(preset) => self.editor.apply_face_preset(preset),
             Action::PosePreset(preset) => self.editor.apply_pose_preset(preset),
             Action::ExpressionPreset(preset) => self.editor.apply_expression_preset(preset),

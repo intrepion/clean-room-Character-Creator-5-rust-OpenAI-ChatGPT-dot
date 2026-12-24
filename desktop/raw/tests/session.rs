@@ -743,3 +743,37 @@ fn expression_preset_edits_once_and_preserves_character_pose() {
     assert_eq!(s.character(), &baseline);
     assert!(s.apply(Action::Redo).geometry);
 }
+
+#[test]
+fn body_preset_preserves_face_and_expression_and_is_one_undo() {
+    use formwright_engine::{Joint, ProportionPreset};
+    let mut s = Session::new();
+    assert!(s.apply(Action::Adjust(Morph::JawWidth, 400)).geometry);
+    assert!(s.apply(Action::Adjust(Morph::Smile, 300)).geometry);
+    assert!(s.apply(Action::Adjust(Morph::JawOpening, 350)).geometry);
+    assert!(
+        s.apply(Action::AdjustJoint(Joint::LeftElbowBend, 400))
+            .geometry
+    );
+    let before = s.character().clone();
+    assert!(
+        s.apply(Action::BodyPreset(ProportionPreset::Broad))
+            .geometry
+    );
+    let after = s.character().clone();
+    assert_eq!(after.morph(Morph::JawWidth), 400);
+    assert_eq!(after.morph(Morph::Smile), 300);
+    assert_eq!(after.morph(Morph::JawOpening), 350);
+    assert_eq!(after.morph(Morph::ShoulderWidth), 500);
+    assert_eq!(after.joint(Joint::LeftElbowBend), 400);
+    assert!(!s.apply(Action::BodyPreset(ProportionPreset::Broad)).redraw);
+    assert!(s.apply(Action::Undo).geometry);
+    assert_eq!(s.character(), &before);
+    assert!(s.apply(Action::Redo).geometry);
+    assert_eq!(s.character(), &after);
+    assert!(s.apply(Action::MarkReference).redraw);
+    assert!(s.apply(Action::Adjust(Morph::JawWidth, 100)).geometry);
+    assert!(s.apply(Action::ToggleComparison).geometry);
+    assert!(!s.apply(Action::BodyPreset(ProportionPreset::Broad)).redraw);
+    assert!(s.is_comparing());
+}

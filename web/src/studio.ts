@@ -294,6 +294,9 @@ async function main(){
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]')){
     button.addEventListener('click',()=>{model.preset(Number(button.dataset.preset));update();});
   }
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-body-preset]')){
+    button.addEventListener('click',()=>{if(model.body_preset(Number(button.dataset.bodyPreset)))update();});
+  }
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-face-preset]')){
     button.addEventListener('click',()=>{model.face_preset(Number(button.dataset.facePreset));update();});
   }

@@ -683,5 +683,20 @@ fun main(args: Array<String>) {
             check(expressionPreset.undo()==1 && expressionPreset.save().contentEquals(before))
         }
     }
+    StudioSession().use { bodyPreset ->
+        check(bodyPreset.facePreset(2)==1 && bodyPreset.expressionPreset(2)==1 && bodyPreset.set(1,2,5)==1 && bodyPreset.posePreset(1)==1)
+        val before=bodyPreset.save()
+        check(bodyPreset.bodyPreset(2)==1)
+        check(bodyPreset.get(0,1)==500 && bodyPreset.get(0,5)==600 && bodyPreset.get(0,20)==350 && bodyPreset.get(2,1)==120 && bodyPreset.get(1,2)==5)
+        val bodyBytes=bodyPreset.save()
+        File(args[0],"kotlin-body-only.formwright").writeBytes(bodyBytes)
+        File(args[0],"kotlin-body-only.glb").writeBytes(bodyPreset.export(1)!!)
+        File(args[0],"kotlin-body-only-rigged.glb").writeBytes(bodyPreset.export(2)!!)
+        val packet=bodyPreset.preview.data()
+        File(args[0],"kotlin-body-only.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(bodyPreset.bodyPreset(2)==0 && bodyPreset.bodyPreset(-1)==-1)
+        check(bodyPreset.undo()==1 && bodyPreset.save().contentEquals(before))
+        check(bodyPreset.redo()==1 && bodyPreset.save().contentEquals(bodyBytes))
+    }
     println("Kotlin JVM native host smoke passed")
 }

@@ -836,7 +836,48 @@ if [[ "$panel_mode" == panel ]]; then click 206 77; else key equal; fi
 window | grep 'HeadWidth: 100'
 key z
 window | grep 'HeadWidth: 0'
-if [[ "$panel_mode" == panel ]]; then click 112 59; else key g; fi
+# Body-only header/keyboard preserves the newly authored angular face.
+if [[ "$panel_mode" == panel ]]; then click 136 44; else key e; fi
+key F5
+cmp "$d/face-preset-angular.formwright" "$d/test.formwright"
+if [[ "$panel_mode" == panel ]]; then click 112 59; click 112 59; click 136 44; else key g; key g; key e; fi
+key F5
+cp "$d/test.formwright" "$d/body-only.formwright"
+python3 - "$d/face-preset-angular.formwright" "$d/body-only.formwright" <<'BODYONLY'
+import struct,sys
+a,b=[open(p,'rb').read() for p in sys.argv[1:]]
+assert a[:8]==b[:8]==b'FWRIGHT9' and len(a)==len(b)==95
+body={0,1,2,3,10,11}
+for i in range(18):
+    av,bv=struct.unpack_from('<h',a,8+2*i)[0],struct.unpack_from('<h',b,8+2*i)[0]
+    if i not in body: assert av==bv,(i,av,bv)
+assert struct.unpack_from('<h',b,10)[0]==500
+assert a[44:-8]==b[44:-8]
+BODYONLY
+# The current window was launched with reopened.glb, not test.glb.
+# Preserve and restore its earlier exact exports so neither can be mistaken
+# for the newly exported body-only fixture.
+mv "$d/reopened.glb" "$d/reopened-before-body.glb"
+mv "$d/reopened.rigged.glb" "$d/reopened-before-body.rigged.glb"
+key F6
+window | grep 'GLB exported'
+test -s "$d/reopened.glb"
+mv "$d/reopened.glb" "$d/body-only.glb"
+key F7
+window | grep 'Rigged GLB exported'
+test -s "$d/reopened.rigged.glb"
+mv "$d/reopened.rigged.glb" "$d/body-only-rigged.glb"
+mv "$d/reopened-before-body.glb" "$d/reopened.glb"
+mv "$d/reopened-before-body.rigged.glb" "$d/reopened.rigged.glb"
+cmp "$d/test.glb" "$d/reopened.glb"
+cmp "$d/test.rigged.glb" "$d/reopened.rigged.glb"
+key z
+key F5
+cmp "$d/face-preset-angular.formwright" "$d/test.formwright"
+key z
+key F5
+cmp "$d/pose-original.formwright" "$d/test.formwright"
+if [[ "$panel_mode" == panel ]]; then click 112 59; click 112 59; else key g; key g; fi
 key F5
 cmp "$d/pose-original.formwright" "$d/test.formwright"
 close
