@@ -403,3 +403,32 @@ fn browser_shape_transfer_is_selective_bounded_and_undoable() {
     assert_eq!(target.snapshot(), after);
     assert_eq!(source.snapshot(), bytes);
 }
+
+#[test]
+fn browser_expression_transfer_is_selective_bounded_and_undoable() {
+    let mut source = BrowserModel::new();
+    assert!(source.set_morph(Morph::HeadWidth as u32, -500));
+    assert!(source.set_morph(Morph::JawOpening as u32, 350));
+    assert!(source.set_morph(Morph::LidClosure as u32, 600));
+    let bytes = source.snapshot();
+    let mut target = BrowserModel::new();
+    assert!(target.set_morph(Morph::HeadWidth as u32, 700));
+    assert!(target.set_morph(Morph::Smile as u32, 450));
+    assert!(target.set_joint(Joint::HeadRoll as u32, 250));
+    assert!(target.set_appearance(Appearance::Hair as u32, 5));
+    let initial = target.snapshot();
+    assert_eq!(target.copy_expression(b"bad"), -1);
+    assert_eq!(target.snapshot(), initial);
+    let mut expected = Editor::new(Character::decode(&initial).unwrap());
+    assert!(expected.copy_expression(&Character::decode(&bytes).unwrap()));
+    assert_eq!(target.copy_expression(&bytes), 1);
+    let after = target.snapshot();
+    assert_eq!(after, expected.character().encode());
+    assert_eq!(target.copy_expression(&bytes), 0);
+    assert!(target.undo());
+    assert_eq!(target.snapshot(), initial);
+    assert_eq!(target.copy_expression(&initial), 0);
+    assert!(target.redo());
+    assert_eq!(target.snapshot(), after);
+    assert_eq!(source.snapshot(), bytes);
+}

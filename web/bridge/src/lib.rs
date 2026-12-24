@@ -116,6 +116,13 @@ impl BrowserModel {
         };
         i32::from(self.editor.copy_pose(&source))
     }
+    /// Copy only the three expression morphs: invalid=-1, identical=0, changed=1.
+    pub fn copy_expression(&mut self, bytes: &[u8]) -> i32 {
+        let Ok(source) = Character::decode(bytes) else {
+            return -1;
+        };
+        i32::from(self.editor.copy_expression(&source))
+    }
     /// Copy only the requested body or structural face shape.
     pub fn copy_shape(&mut self, bytes: &[u8], region: u32) -> i32 {
         let region = match region {

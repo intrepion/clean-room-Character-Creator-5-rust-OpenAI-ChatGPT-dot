@@ -29,7 +29,7 @@ button:hover{background:#354957}button:focus-visible,select:focus-visible,input:
 #project-dirty{margin:0;padding:.3rem .6rem;min-width:8.5rem;text-align:center;border:1px solid #506572;border-radius:4px;color:#a8e6dd;white-space:nowrap}
 #project-dirty[data-dirty="true"]{color:#ffd8a0;border-color:#d89a4d;background:#32281b}
 .import-label{display:block;margin-top:.7rem;color:#a8e6dd;font-size:.85rem}
-#import-file,#pose-import-file,#shape-import-file{max-width:100%;font-size:.8rem;margin:.4rem 0}
+#import-file,#pose-import-file,#shape-import-file,#expression-import-file{max-width:100%;font-size:.8rem;margin:.4rem 0}
 #import-pending{margin-top:.5rem;padding:.5rem;border:1px solid #a8e6dd;border-radius:4px;font-size:.84rem}
 #import-pending p{margin:.25rem 0 .5rem}
 
