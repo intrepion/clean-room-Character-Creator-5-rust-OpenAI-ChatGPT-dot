@@ -176,7 +176,13 @@ impl Rig {
         let body_pivots = body_pivots(scale);
         let body_rotations = [
             [0., 0., 0., 1.],
-            quaternion(1, radians(c, Joint::HeadYaw)),
+            // Pitch uses the existing head joint in its yawed local plane.
+            // Preserve the exact legacy yaw-only quaternion at zero pitch.
+            if c.joint(Joint::HeadPitch) == 0 {
+                quaternion(1, radians(c, Joint::HeadYaw))
+            } else {
+                spine_quaternion(radians(c, Joint::HeadYaw), radians(c, Joint::HeadPitch))
+            },
             quaternion(2, -radians(c, Joint::LeftArmRaise)),
             quaternion(0, -radians(c, Joint::LeftElbowBend)),
             quaternion(2, radians(c, Joint::RightArmRaise)),

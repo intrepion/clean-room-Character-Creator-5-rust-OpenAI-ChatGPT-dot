@@ -1202,7 +1202,7 @@ fn fifth_hair_style_uses_v21_and_restores_earlier_canonical_bytes() {
             .unwrap()
     );
     let saved = editor.character().encode();
-    assert_eq!(saved.len(), formwright_engine::PROJECT_BYTES);
+    assert_eq!(saved.len(), formwright_engine::PROJECT_V22_BYTES);
     assert_eq!(&saved[..8], b"FWRIGHTL");
     assert_eq!(Character::decode(&saved).unwrap(), *editor.character());
     assert!(editor.undo());
@@ -1257,7 +1257,7 @@ fn longer_bob_has_distinct_v22_and_preserves_v21() {
             .unwrap()
     );
     let bob = editor.character().encode();
-    assert_eq!(bob.len(), formwright_engine::PROJECT_BYTES);
+    assert_eq!(bob.len(), formwright_engine::PROJECT_V22_BYTES);
     assert_eq!(&bob[..8], b"FWRIGHTM");
     assert_eq!(Character::decode(&bob).unwrap(), *editor.character());
     assert!(editor.undo());
@@ -1411,7 +1411,74 @@ fn pose_regions_cover_every_joint_without_changing_saved_order() {
         Joint::ALL.map(Joint::region),
         [
             Core, Arms, Arms, Arms, Arms, Core, Legs, Legs, Legs, Legs, Arms, Arms, Legs, Legs,
-            Core, Arms, Arms, Arms, Arms, Core, Core, Arms, Arms, Legs, Legs
+            Core, Arms, Arms, Arms, Arms, Core, Core, Arms, Arms, Legs, Legs, Core
         ]
+    );
+}
+
+#[test]
+fn head_pitch_is_independent_mirrored_and_canonical() {
+    let mut e = Editor::default();
+    let neutral = e.character().encode();
+    assert!(
+        e.apply(Command::SetAppearance(Appearance::Hair, 5))
+            .unwrap()
+    );
+    let bob = e.character().encode();
+    assert_eq!(bob.len(), 123);
+    assert_eq!(&bob[..8], b"FWRIGHTM");
+    assert!(e.apply(Command::SetJoint(Joint::HeadPitch, 300)).unwrap());
+    let pitched = e.character().encode();
+    assert_eq!(pitched.len(), 125);
+    assert_eq!(&pitched[..8], b"FWRIGHTN");
+    assert_eq!(Character::decode(&pitched).unwrap(), *e.character());
+    let mut wrong_magic = pitched.clone();
+    wrong_magic[..8].copy_from_slice(b"FWRIGHTM");
+    let end = wrong_magic.len() - 8;
+    let checksum = wrong_magic[..end]
+        .iter()
+        .fold(0xcbf29ce484222325u64, |h, v| {
+            (h ^ u64::from(*v)).wrapping_mul(0x100000001b3)
+        });
+    wrong_magic[end..].copy_from_slice(&checksum.to_le_bytes());
+    assert_eq!(Character::decode(&wrong_magic), Err(Error::InvalidFile));
+    let mut invalid = pitched.clone();
+    let end = invalid.len() - 8;
+    invalid[end - 2..end].fill(0);
+    let checksum = invalid[..end].iter().fold(0xcbf29ce484222325u64, |h, v| {
+        (h ^ u64::from(*v)).wrapping_mul(0x100000001b3)
+    });
+    invalid[end..].copy_from_slice(&checksum.to_le_bytes());
+    assert_eq!(Character::decode(&invalid), Err(Error::InvalidFile));
+    assert_eq!(e.character().joint(Joint::HeadYaw), 0);
+    assert_eq!(e.character().joint(Joint::HeadPitch), 300);
+    assert_eq!(
+        e.apply(Command::SetJoint(Joint::HeadPitch, 301)),
+        Err(Error::OutOfRange)
+    );
+    assert!(!e.mirror_pose());
+    assert!(e.undo());
+    assert_eq!(e.character().encode(), bob);
+    assert!(e.redo());
+    assert_eq!(e.character().encode(), pitched);
+    assert!(e.apply(Command::SetJoint(Joint::HeadYaw, 200)).unwrap());
+    assert!(e.mirror_pose());
+    assert_eq!(e.character().joint(Joint::HeadPitch), 300);
+    assert_eq!(e.character().joint(Joint::HeadYaw), -200);
+    assert!(e.reset_pose());
+    assert_eq!(e.character().encode(), bob);
+    assert!(
+        e.apply(Command::SetAppearance(Appearance::Hair, 0))
+            .unwrap()
+    );
+    assert_eq!(e.character().encode(), neutral);
+    assert!(e.apply(Command::SetJoint(Joint::HeadPitch, -300)).unwrap());
+    let negative = e.character().encode();
+    assert_eq!(negative.len(), 125);
+    assert_eq!(
+        Character::decode(&negative)
+            .unwrap()
+            .joint(Joint::HeadPitch),
+        -300
     );
 }

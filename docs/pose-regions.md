@@ -62,3 +62,10 @@ Both full native walkthroughs passed with the previous 20 GLBs per mode
 and 29/28 saved project artifacts byte-identical. All 40 GLBs validated
 with zero errors or warnings. No changes to the renderer, shape or pose
 model, exports or saved format; physical GPU acceptance is separate.
+
+## Independent head pitch
+
+The Head & torso region now contains six controls and All contains 26.
+Arms & hands (12) and Legs & feet (8) are unchanged. The desktop's existing
+hip/head page includes the new pitch field; Swift and Kotlin use the same
+appended joint ID. See [head pitch](head-pitch.md).

@@ -553,7 +553,7 @@ pub fn build(
                         2 => "DISTAL / P",
                         3 => "HANDS / P",
                         4 => "GAZE/TWIST/P",
-                        5 => "HIP SPREAD/P",
+                        5 => "HIP/HEAD/P",
                         _ => "PRESETS / P",
                     },
                     1.,
@@ -563,6 +563,7 @@ pub fn build(
                 Command::ResetJoint(j) => {
                     let name = match j {
                         Joint::HeadYaw => "HEAD YAW",
+                        Joint::HeadPitch => "HEAD PITCH",
                         Joint::LeftArmRaise => "L ARM",
                         Joint::RightArmRaise => "R ARM",
                         Joint::LeftElbowBend => "L ELBOW",

@@ -245,9 +245,9 @@ fun main(args: Array<String>) {
         check((0 until 25).filter { regions.morphRegion(it)==0 }==listOf(0,1,2,3,10,11,18,19,22,23,24))
         check((0 until 25).count { regions.morphRegion(it)==1 }==14)
         check(regions.morphRegion(99)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
-        check((0 until 25).filter { regions.jointRegion(it)==0 }==listOf(0,5,14,19,20))
-        check((0 until 25).filter { regions.jointRegion(it)==1 }==listOf(1,2,3,4,10,11,15,16,17,18,21,22))
-        check((0 until 25).filter { regions.jointRegion(it)==2 }==listOf(6,7,8,9,12,13,23,24))
+        check((0 until 26).filter { regions.jointRegion(it)==0 }==listOf(0,5,14,19,20,25))
+        check((0 until 26).filter { regions.jointRegion(it)==1 }==listOf(1,2,3,4,10,11,15,16,17,18,21,22))
+        check((0 until 26).filter { regions.jointRegion(it)==2 }==listOf(6,7,8,9,12,13,23,24))
         check(regions.jointRegion(-1)==-1 && regions.save().contentEquals(saved) && regions.preview===packet && regions.undo()==0)
     }
     StudioSession().use { hands ->
@@ -701,6 +701,20 @@ fun main(args: Array<String>) {
         check(bodyPreset.bodyPreset(2)==0 && bodyPreset.bodyPreset(-1)==-1)
         check(bodyPreset.undo()==1 && bodyPreset.save().contentEquals(before))
         check(bodyPreset.redo()==1 && bodyPreset.save().contentEquals(bodyBytes))
+    }
+    StudioSession().use { headPitch ->
+        val neutral=headPitch.save()
+        check(headPitch.set(2,25,300)==1 && headPitch.get(2,25)==300 && headPitch.get(2,0)==0)
+        val pitched=headPitch.save()
+        check(pitched.size==125 && pitched.copyOfRange(0,8).decodeToString()=="FWRIGHTN")
+        File(args[0],"kotlin-head-pitch.formwright").writeBytes(pitched)
+        File(args[0],"kotlin-head-pitch.glb").writeBytes(headPitch.export(1)!!)
+        File(args[0],"kotlin-head-pitch-rigged.glb").writeBytes(headPitch.export(2)!!)
+        val packet=headPitch.preview.data()
+        File(args[0],"kotlin-head-pitch.preview").writeBytes(ByteArray(packet.remaining()).also{packet.get(it)})
+        check(headPitch.set(2,25,301)==-1 && headPitch.save().contentEquals(pitched))
+        check(headPitch.undo()==1 && headPitch.save().contentEquals(neutral))
+        check(headPitch.redo()==1 && headPitch.save().contentEquals(pitched))
     }
     println("Kotlin JVM native host smoke passed")
 }
