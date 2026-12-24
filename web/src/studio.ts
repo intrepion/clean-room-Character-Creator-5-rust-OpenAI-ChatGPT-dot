@@ -362,6 +362,12 @@ async function main(){
     poseImportFile.value='';
     if(file)void readComponentImport(file,'Pose',data=>model.copy_pose(data));
   });
+  const expressionImportFile=field<HTMLInputElement>('expression-import-file');
+  expressionImportFile.addEventListener('change',()=>{
+    const file=expressionImportFile.files?.[0];
+    expressionImportFile.value='';
+    if(file)void readComponentImport(file,'Expression',data=>model.copy_expression(data));
+  });
   const shapeImportFile=field<HTMLInputElement>('shape-import-file');
   shapeImportFile.addEventListener('change',()=>{
     const file=shapeImportFile.files?.[0];
