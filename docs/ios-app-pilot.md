@@ -46,8 +46,9 @@ background pixels, rather than accepting a clear screen.
 
 **Status:** Swift host smoke and cross-target Rust archive builds passed.
 Swift platform source syntax, plist, shell syntax and runtime-picker tests
-pass on Omarchy. Apple SDK/UIKit/Metal compile and exact simulator launch
-are not yet verified, because Omarchy is not a macOS/Xcode host. The new
-hosted macOS CI job performs them when this stage reaches its PR. iOS
-physical-device GPU, touch, file provider and distribution signing remain
-separate; no SDK installed or app published.
+pass on Omarchy. The [merged milestone's hosted iOS job](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-ChatGPT-dot/actions/runs/51465508009/job/159041321201)
+passed on exact PR head `37494b6`: Apple SDK/UIKit/Metal compilation,
+disposable simulator installation/launch and independent actual Metal
+pixel verification. This is historical simulator evidence, not a
+physical-device GPU, touch, file provider or distribution-signing check.
+No SDK installed on Omarchy or app published.
