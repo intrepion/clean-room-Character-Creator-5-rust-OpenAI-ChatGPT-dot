@@ -1219,3 +1219,72 @@ fn copy_shape_cli_preserves_other_regions_and_fails_closed() {
     );
     assert_eq!(fs::read(dir.0.join("target.formwright")).unwrap(), after);
 }
+
+#[test]
+fn copy_expression_cli_preserves_shape_and_other_project_data() {
+    use formwright_engine::{Appearance, Character, Joint, Morph};
+    let dir = Scratch::new();
+    for file in ["target.formwright", "source.formwright"] {
+        assert!(run(&dir, &["new", file]).status.success());
+    }
+    for args in [
+        ["set-morph", "target.formwright", "head-width", "700"],
+        ["set-morph", "target.formwright", "height", "400"],
+        ["set-morph", "target.formwright", "smile", "500"],
+        ["set-appearance", "target.formwright", "hair", "5"],
+        ["set-joint", "target.formwright", "head-roll", "250"],
+        ["set-morph", "source.formwright", "head-width", "-500"],
+        ["set-morph", "source.formwright", "height", "-300"],
+        ["set-morph", "source.formwright", "jaw-opening", "350"],
+        ["set-morph", "source.formwright", "lid-closure", "600"],
+    ] {
+        assert!(run(&dir, &args).status.success());
+    }
+    let target_path = dir.0.join("target.formwright");
+    let source_path = dir.0.join("source.formwright");
+    let before = Character::decode(&fs::read(&target_path).unwrap()).unwrap();
+    let source_bytes = fs::read(&source_path).unwrap();
+    let source = Character::decode(&source_bytes).unwrap();
+    assert!(
+        run(
+            &dir,
+            &["copy-expression", "target.formwright", "source.formwright"]
+        )
+        .status
+        .success()
+    );
+    let bytes = fs::read(&target_path).unwrap();
+    let after = Character::decode(&bytes).unwrap();
+    for field in Morph::ALL {
+        let from = if matches!(field, Morph::Smile | Morph::JawOpening | Morph::LidClosure) {
+            &source
+        } else {
+            &before
+        };
+        assert_eq!(after.morph(field), from.morph(field));
+    }
+    for field in Joint::ALL {
+        assert_eq!(after.joint(field), before.joint(field));
+    }
+    for field in Appearance::ALL {
+        assert_eq!(after.appearance(field), before.appearance(field));
+    }
+    assert_eq!(fs::read(&source_path).unwrap(), source_bytes);
+    for src in ["target.formwright", "source.formwright"] {
+        assert!(
+            run(&dir, &["copy-expression", "target.formwright", src])
+                .status
+                .success()
+        );
+        assert_eq!(fs::read(&target_path).unwrap(), bytes);
+    }
+    fs::write(dir.0.join("invalid.formwright"), b"invalid").unwrap();
+    for src in ["missing.formwright", "invalid.formwright"] {
+        assert!(
+            !run(&dir, &["copy-expression", "target.formwright", src])
+                .status
+                .success()
+        );
+        assert_eq!(fs::read(&target_path).unwrap(), bytes);
+    }
+}
