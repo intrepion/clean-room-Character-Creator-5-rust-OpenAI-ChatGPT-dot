@@ -1306,7 +1306,7 @@ fn opened_mouth_has_recessed_individual_dental_rows_and_tongue() {
             .apply(Command::SetMorph(Morph::JawOpening, opening))
             .unwrap();
         let scene = character_scene(editor.character()).unwrap();
-        let names = ["Upper teeth", "Lower teeth", "Tongue"];
+        let names = ["Upper teeth", "Lower teeth", "Tongue", "Gingiva"];
         if opening <= 0 {
             assert!(
                 scene
@@ -1372,7 +1372,12 @@ fn dental_crowns_and_tongue_are_closed_and_follow_head_pose() {
             .apply(Command::SetJoint(Joint::HeadYaw, 300))
             .unwrap();
         let posed = character_scene(editor.character()).unwrap();
-        for (name, count) in [("Upper teeth", 6), ("Lower teeth", 6), ("Tongue", 1)] {
+        for (name, count) in [
+            ("Upper teeth", 6),
+            ("Lower teeth", 6),
+            ("Tongue", 1),
+            ("Gingiva", 2),
+        ] {
             let mesh = &part(&bind.parts, name).mesh;
             let other = &part(&posed.parts, name).mesh;
             assert_eq!(mesh.indices, other.indices);
@@ -1439,7 +1444,7 @@ fn oral_vertices_stay_inside_uncut_skin_with_extreme_proportions() {
                 .unwrap();
             let exterior = formwright_geometry::standing_body(e.character());
             let scene = character_scene(e.character()).unwrap();
-            for name in ["Upper teeth", "Lower teeth", "Tongue"] {
+            for name in ["Upper teeth", "Lower teeth", "Tongue", "Gingiva"] {
                 let mesh = &part(&scene.parts, name).mesh;
                 let bounds: [[f32; 2]; 2] = std::array::from_fn(|axis| {
                     mesh.positions
@@ -1978,6 +1983,60 @@ fn dental_rows_do_not_interpenetrate_at_small_or_wide_openings() {
                         lower_edge - upper_edge
                     );
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn recessed_gingiva_supports_the_two_dental_rows_without_closed_mouth_geometry() {
+    let mut editor = Editor::default();
+    for value in [0, -1000, 1, 350, 1000] {
+        editor
+            .apply(Command::SetMorph(Morph::JawOpening, value))
+            .unwrap();
+        let scene = character_scene(editor.character()).unwrap();
+        let gingiva = scene
+            .parts
+            .iter()
+            .find(|part| part.material.name == "Gingiva");
+        if value <= 0 {
+            assert!(gingiva.is_none());
+            continue;
+        }
+        let gum = &gingiva
+            .expect("visible oral anatomy needs gingiva behind the crowns")
+            .mesh;
+        assert_eq!(gum.positions.len(), 174);
+        assert_eq!(gum.indices.len(), 960);
+        let (rows, remaining) = gum.positions.as_chunks::<87>();
+        assert_eq!(rows.len(), 2);
+        assert!(remaining.is_empty());
+        let upper_min = rows[0].iter().map(|v| v[1]).fold(f32::INFINITY, f32::min);
+        let lower_max = rows[1]
+            .iter()
+            .map(|v| v[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(upper_min > lower_max);
+        assert!(gum.positions.iter().flatten().all(|v| v.is_finite()));
+        assert!(
+            gum.normals
+                .iter()
+                .all(|n| (n.iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 1e-3)
+        );
+        assert_eq!(gum.positions.len(), gum.normals.len());
+        assert_eq!(gum.positions.len(), gum.uvs.len());
+        // At a wide opening the central incisor gap exposes gum ahead
+        // of the dark lining, below/above the two lip rims respectively.
+        if value == 1000 {
+            let lining = &part(&scene.parts, "Mouth interior").mesh;
+            let original_skin = formwright_geometry::standing_body(editor.character());
+            let cut_skin = &part(&scene.parts, "Skin palette").mesh;
+            for y in [1.5955, 1.579] {
+                let z = front_z(gum, 0., y);
+                assert!(front_z(cut_skin, 0., y) < 0.);
+                assert!(z > front_z(lining, 0., y) + 0.0002);
+                assert!(z < front_z(&original_skin, 0., y) - 0.0002);
             }
         }
     }
