@@ -60,3 +60,29 @@ reference, and both preview packets match the desktop packer exactly at
 25,431 vertices and 141,246 indices. The new native rig reconstructions
 match the static meshes within the established independent tolerances.
 Physical mobile file-picker acceptance is separate.
+
+The native desktop editor accepts an explicit optional source at startup:
+
+```sh
+cargo run --manifest-path desktop/raw/Cargo.toml --locked -- \
+  destination.formwright character.glb --pose-from source.formwright
+```
+
+The source is validated before a window opens. The target's previously
+saved project remains untouched until F5; the copied pose starts as one
+unsaved edit that Z can undo. A matching pose starts clean. F6 and F7
+export the displayed working character normally. This is a deliberate
+launch-time file selection, not a desktop file-picker feature; the
+headless `copy-pose` command remains the direct noninteractive route.
+
+The focused isolated real-window smoke passed: malformed arguments and
+invalid source exit before creating a window, target bytes remain
+unchanged before explicit Save, the copied pose is dirty, undo restores
+the old viewport, redo exactly restores the copied viewport, and F5
+saves the same project bytes as the CLI. Reopening with an identical
+source starts clean. All three static/rigged GLBs validated; the
+reopened export is byte-identical, and independent native mesh and
+skin comparisons match the CLI reference. The entire desktop session
+and panel unit suites passed with 270/270 and 654/654 measured lines
+and 20/20 and 112/112 branch outcomes. This is a targeted native
+acceptance test of the new startup path, not a new physical GPU test.

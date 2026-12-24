@@ -271,6 +271,16 @@ impl Session {
             geometry: false,
         }
     }
+    /// Copy a validated source pose without replacing the working document
+    /// or its saved baseline; a changed pose is one undoable geometry edit.
+    pub fn copy_pose_from(&mut self, path: &Path) -> Result<Change, formwright_storage::Error> {
+        let source = formwright_storage::load(path)?;
+        let changed = self.editor.copy_pose(&source);
+        Ok(Change {
+            redraw: changed,
+            geometry: changed,
+        })
+    }
     pub fn reload(&mut self, path: &Path) -> Result<(), formwright_storage::Error> {
         let character = formwright_storage::load(path)?;
         self.saved = character.clone();
