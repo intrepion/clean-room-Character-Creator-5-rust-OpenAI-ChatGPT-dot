@@ -91,9 +91,9 @@ for(const [i,r] of rig.doc.meshes[0].primitives.entries()){
     const material=rig.doc.materials[r.material].name;
     for(const [k,p] of dp.entries()){
       if(p.some(v=>v!==0)){
-        assert.ok(['Eyelid skin','Upper lashes'].includes(material));morphed++;
+        assert.ok(['Eyelid skin','Upper lashes','Lower lashes'].includes(material));morphed++;
       }
-      if(dn[k].some(v=>v!==0))assert.ok(['Eyelid skin','Upper lashes'].includes(material));
+      if(dn[k].some(v=>v!==0))assert.ok(['Eyelid skin','Upper lashes','Lower lashes'].includes(material));
     }
   }
   for(let j=0;j<pos.length;j++){
