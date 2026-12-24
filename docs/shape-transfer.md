@@ -36,3 +36,21 @@ Native/Wasm static mesh comparison bounds are 1.20e-7 position and
 1.64e-6 normal; the new skin reconstructions match within 1.55e-7
 position and 1.08e-7 normal. All measured core and browser model
 line/branch coverage checks pass at 100%.
+
+In the Swift and Kotlin clients, the **Body…** and **Face…** menus
+include the corresponding **Copy shape from project…** action. Both
+use the existing system file picker, with a bounded source read and
+the same shared structural-field selection. Canceling or selecting an
+invalid or identical region leaves the working preview and history
+unchanged. A successful copy is an unsaved, undoable edit. Ordinary
+Open remains a separate document-replacement operation.
+
+All 22 native ABI tests, Swift and Kotlin host tests, Swift app source
+parsing, and software GLES checks passed. All 150 native GLBs
+independently validated without errors or warnings. The previous 146
+GLBs, 77 projects, 32 camera packets and 59 previews are byte-identical.
+The two copied-shape projects and static meshes exactly match the
+CLI reference, and both preview packets match the native desktop
+packer at 26,595 vertices and 147,522 indices. Source ABI coverage
+is 227/227 lines and 74/74 branch outcomes with unchanged preview
+coverage. Physical-device document picker acceptance is separate.

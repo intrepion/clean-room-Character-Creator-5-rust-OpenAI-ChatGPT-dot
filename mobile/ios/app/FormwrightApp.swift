@@ -56,7 +56,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
     private var selected = 0
     private lazy var storage = ProjectStorage(url:projectURL)
     private var exportFolder: URL?
-    private var copyingPose=false
+    private enum ImportKind { case project, pose, body, face }
+    private var importKind=ImportKind.project
     private var projectURL: URL {
         FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("character.formwright")
     }
@@ -108,7 +109,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 UIAction(title:title) { [weak self] _ in
                     if let self { changed(session.facePreset(UInt32(index))) }
                 }
-            })
+            } + [UIAction(title:"Copy face shape from project…") { [weak self] _ in self?.pickProject(kind:.face) }])
         facePresets.showsMenuAsPrimaryAction=true
         presets.addArrangedSubview(facePresets)
         let bodyPresets=button("Body…","body-presets") {}
@@ -118,7 +119,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 UIAction(title:title) { [weak self] _ in
                     if let self { changed(session.bodyPreset(UInt32(index))) }
                 }
-            })
+            } + [UIAction(title:"Copy body shape from project…") { [weak self] _ in self?.pickProject(kind:.body) }])
         bodyPresets.showsMenuAsPrimaryAction=true
         presets.addArrangedSubview(bodyPresets)
         presets.distribution = .fillEqually
@@ -156,7 +157,7 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
                 UIAction(title:title) { [weak self] _ in
                     if let self { changed(session.posePreset(UInt32(index))) }
                 }
-            } + [UIAction(title:"Copy pose from project…") { [weak self] _ in self?.pickProject(copyPose:true) }])
+            } + [UIAction(title:"Copy pose from project…") { [weak self] _ in self?.pickProject(kind:.pose) }])
         posePresets.showsMenuAsPrimaryAction=true
         let expressionPresets=button("Expr…","expression-presets") {}
         expressionPresets.accessibilityLabel="Expression starting points"
@@ -307,8 +308,8 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
         alert.addAction(UIAlertAction(title:"Open",style:.destructive) { [weak self] _ in self?.pickProject() })
         present(alert,animated:true)
     }
-    private func pickProject(copyPose:Bool=false) {
-        copyingPose=copyPose
+    private func pickProject(kind:ImportKind = .project) {
+        importKind=kind
         let picker=UIDocumentPickerViewController(forOpeningContentTypes:[.data],asCopy:true)
         picker.delegate=self
         present(picker,animated:true)
@@ -342,26 +343,28 @@ private final class StudioController: UIViewController, UIDocumentPickerDelegate
             present(picker,animated:true)
         } catch { try? FileManager.default.removeItem(at:folder);report("Export failed") }
     }
-    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { copyingPose=false;clearExport() }
+    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { importKind = .project;clearExport() }
     func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
         if exportFolder != nil { clearExport();report("Exported file");return }
-        let copy=copyingPose;copyingPose=false
+        let kind=importKind;importKind = .project
         guard let url=urls.first else { return }
         let scoped=url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let bytes=try ProjectStorage.readBounded(url)
-            if copy {
-                switch session.copyPose(bytes) {
-                case 1: report("Pose copied");refresh()
-                case 0: report("Pose already matches")
-                default: report("Invalid pose source; current edits preserved")
-                }
-            } else {
+            if kind == .project {
                 guard session.open(bytes) else { report("Invalid project; current edits preserved");return }
                 report("Project opened");refresh()
+            } else {
+                let label=kind == .pose ? "Pose" : kind == .body ? "Body shape" : "Face shape"
+                let result=kind == .pose ? session.copyPose(bytes) : session.copyShape(bytes,kind == .body ? 0 : 1)
+                switch result {
+                case 1: report(label+" copied");refresh()
+                case 0: report(label+" already matches")
+                default: report("Invalid copy source; current edits preserved")
+                }
             }
-        } catch { report(copy ? "Pose copy failed; current edits preserved" : "Open failed; current edits preserved") }
+        } catch { report(kind == .project ? "Open failed; current edits preserved" : "Copy failed; current edits preserved") }
     }
     private func clearExport() {
         if let folder=exportFolder { try? FileManager.default.removeItem(at:folder);exportFolder=nil }

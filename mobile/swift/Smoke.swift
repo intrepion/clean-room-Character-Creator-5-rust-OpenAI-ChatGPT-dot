@@ -668,6 +668,27 @@ import Foundation
         try copyTarget.export(1)!.write(to:dir.appendingPathComponent("swift-copied-pose.glb"))
         try copyTarget.export(2)!.write(to:dir.appendingPathComponent("swift-copied-pose-rigged.glb"))
         try copiedPacket.write(to:dir.appendingPathComponent("swift-copied-pose.preview"))
+        let shapeSource=StudioSession()
+        precondition(shapeSource.set(0,4,-1000)==1 && shapeSource.set(0,0,-1000)==1 && shapeSource.set(0,20,-1000)==1)
+        precondition(shapeSource.set(1,0,1)==1 && shapeSource.set(2,26,-250)==1)
+        let shapeBytes=shapeSource.save()
+        let shapeTarget=StudioSession()
+        precondition(shapeTarget.set(0,4,1000)==1 && shapeTarget.set(0,0,1000)==1 && shapeTarget.set(0,16,100)==1 && shapeTarget.set(0,20,350)==1)
+        precondition(shapeTarget.set(1,0,4)==1 && shapeTarget.set(1,2,5)==1 && shapeTarget.set(2,26,250)==1)
+        let beforeShape=shapeTarget.save(), beforeShapeRevision=shapeTarget.revision
+        precondition(shapeTarget.copyShape(shapeBytes,99)==(-1) && shapeTarget.copyShape(Data([1,2]),0)==(-1))
+        precondition(shapeTarget.copyShape(Data(repeating:0,count:128),1)==(-1) && shapeTarget.revision==beforeShapeRevision && shapeTarget.save()==beforeShape)
+        precondition(shapeTarget.copyShape(shapeBytes,1)==1 && shapeTarget.get(0,4)==(-1000) && shapeTarget.get(0,0)==1000 && shapeTarget.get(0,20)==350)
+        precondition(shapeTarget.copyShape(shapeBytes,0)==1 && shapeTarget.get(0,0)==(-1000) && shapeTarget.get(2,26)==250 && shapeTarget.get(1,2)==5)
+        let copiedShape=shapeTarget.save(), copiedShapePacket=shapeTarget.preview.data
+        precondition(shapeTarget.copyShape(shapeBytes,0)==0 && shapeTarget.revision==beforeShapeRevision+2)
+        precondition(shapeTarget.undo()==1 && shapeTarget.undo()==1 && shapeTarget.save()==beforeShape)
+        precondition(shapeTarget.redo()==1 && shapeTarget.redo()==1 && shapeTarget.save()==copiedShape && shapeTarget.preview.data==copiedShapePacket)
+        precondition(shapeSource.save()==shapeBytes)
+        try copiedShape.write(to:dir.appendingPathComponent("swift-copied-shape.formwright"))
+        try shapeTarget.export(1)!.write(to:dir.appendingPathComponent("swift-copied-shape.glb"))
+        try shapeTarget.export(2)!.write(to:dir.appendingPathComponent("swift-copied-shape-rigged.glb"))
+        try copiedShapePacket.write(to:dir.appendingPathComponent("swift-copied-shape.preview"))
         print("Swift native host smoke passed")
     }
 }

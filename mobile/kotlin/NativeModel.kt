@@ -26,6 +26,7 @@ class NativeModel : AutoCloseable {
     @Synchronized fun undo(): Int = step(live(), false)
     @Synchronized fun redo(): Int = step(live(), true)
     @Synchronized fun copyPose(bytes:ByteArray):Int = loadPose(live(),bytes)
+    @Synchronized fun copyShape(bytes:ByteArray,region:Int):Int = loadShape(live(),bytes,region)
     @Synchronized fun restore(bytes: ByteArray): Boolean = load(live(), bytes) == 1
     @Synchronized fun preview(): PreviewPacket? = save(live(), 3)?.let(PreviewPacket::takeOwnership)
     @Synchronized fun export(kind: Int): ByteArray? = save(live(), kind)
@@ -58,6 +59,7 @@ class NativeModel : AutoCloseable {
     private external fun step(handle: Long, redo: Boolean): Int
     private external fun load(handle: Long, bytes: ByteArray): Int
     private external fun loadPose(handle: Long, bytes: ByteArray): Int
+    private external fun loadShape(handle: Long, bytes: ByteArray, region:Int): Int
     private external fun save(handle: Long, kind: Int): ByteArray?
     private external fun saveCage(handle: Long, index: Int): ByteArray?
 

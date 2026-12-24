@@ -604,3 +604,55 @@ fn copy_pose_abi_validates_bounds_and_preserves_identity_and_history() {
         fw_free(target);
     }
 }
+
+#[test]
+fn copy_shape_abi_validates_region_and_source_and_preserves_other_fields() {
+    use formwright_engine::ShapeRegion;
+    // SAFETY: unique live models or null, input readable for accepted bounds.
+    unsafe {
+        let source = fw_new();
+        let target = fw_new();
+        assert_eq!(fw_set(source, 0, 4, -1000), 1);
+        assert_eq!(fw_set(source, 0, 0, -1000), 1);
+        assert_eq!(fw_set(source, 0, 20, -1000), 1);
+        assert_eq!(fw_set(source, 1, 0, 1), 1);
+        assert_eq!(fw_set(source, 2, 26, -250), 1);
+        let src = bytes(fw_export(source, 0));
+        assert_eq!(fw_set(target, 0, 4, 1000), 1);
+        assert_eq!(fw_set(target, 0, 0, 1000), 1);
+        assert_eq!(fw_set(target, 0, 16, 100), 1);
+        assert_eq!(fw_set(target, 0, 20, 350), 1);
+        assert_eq!(fw_set(target, 1, 0, 4), 1);
+        assert_eq!(fw_set(target, 1, 2, 5), 1);
+        assert_eq!(fw_set(target, 2, 26, 250), 1);
+        let before = bytes(fw_export(target, 0));
+        assert_eq!(
+            fw_copy_shape(ptr::null_mut(), src.as_ptr(), src.len(), 0),
+            -1
+        );
+        assert_eq!(fw_copy_shape(target, ptr::null(), src.len(), 0), -1);
+        assert_eq!(fw_copy_shape(target, src.as_ptr(), 0, 0), -1);
+        assert_eq!(fw_copy_shape(target, src.as_ptr(), usize::MAX, 0), -1);
+        assert_eq!(fw_copy_shape(target, src.as_ptr(), src.len(), 99), -1);
+        assert_eq!(fw_copy_shape(target, b"bad".as_ptr(), 3, 1), -1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        let mut expected = Editor::new(Character::decode(&before).unwrap());
+        let source_char = Character::decode(&src).unwrap();
+        for (kind, region) in [(1, ShapeRegion::Face), (0, ShapeRegion::Body)] {
+            assert!(expected.copy_shape(&source_char, region));
+            assert_eq!(fw_copy_shape(target, src.as_ptr(), src.len(), kind), 1);
+            assert_eq!(bytes(fw_export(target, 0)), expected.character().encode());
+            assert_eq!(fw_copy_shape(target, src.as_ptr(), src.len(), kind), 0);
+        }
+        let after = bytes(fw_export(target, 0));
+        assert_eq!(fw_undo(target), 1);
+        assert_eq!(fw_undo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), before);
+        assert_eq!(fw_redo(target), 1);
+        assert_eq!(fw_redo(target), 1);
+        assert_eq!(bytes(fw_export(target, 0)), after);
+        assert_eq!(bytes(fw_export(source, 0)), src);
+        fw_free(source);
+        fw_free(target);
+    }
+}

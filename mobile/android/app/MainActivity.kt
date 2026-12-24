@@ -142,8 +142,10 @@ class MainActivity : Activity() {
                 listOf("Neutral face","Soft","Angular","Narrow").forEachIndexed { i,title ->
                     menu.add(0,i,i,title)
                 }
+                menu.add(0,4,4,"Copy face shape from project…")
                 setOnMenuItemClickListener { item ->
-                    changed(session.facePreset(item.itemId)); true
+                    if(item.itemId==4) pickProject(kind=9) else changed(session.facePreset(item.itemId))
+                    true
                 }
                 show()
             }
@@ -154,8 +156,10 @@ class MainActivity : Activity() {
                 listOf("Balanced body","Longline body","Broad body","Compact body").forEachIndexed { i,title ->
                     menu.add(0,i,i,title)
                 }
+                menu.add(0,4,4,"Copy body shape from project…")
                 setOnMenuItemClickListener { item ->
-                    changed(session.bodyPreset(item.itemId)); true
+                    if(item.itemId==4) pickProject(kind=8) else changed(session.bodyPreset(item.itemId))
+                    true
                 }
                 show()
             }
@@ -180,7 +184,7 @@ class MainActivity : Activity() {
                 listOf("Neutral pose","Relaxed pose","Open arms","Step pose").forEachIndexed { i,title -> menu.add(0,i,i,title) }
                 menu.add(0,4,4,"Copy pose from project…")
                 setOnMenuItemClickListener { item ->
-                    if(item.itemId==4) pickProject(copyPose=true) else changed(session.posePreset(item.itemId))
+                    if(item.itemId==4) pickProject(kind=7) else changed(session.posePreset(item.itemId))
                     true
                 }
                 show()
@@ -315,8 +319,8 @@ class MainActivity : Activity() {
         else pickProject()
     }
     @Suppress("DEPRECATION")
-    private fun pickProject(copyPose:Boolean=false) {
-        pendingKind=if(copyPose) 7 else 4
+    private fun pickProject(kind:Int=4) {
+        pendingKind=kind
         pendingCageIndex=-1
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE);type="*/*"
@@ -331,18 +335,22 @@ class MainActivity : Activity() {
         pendingKind=0
         pendingCageIndex=-1
         val uri=data?.data
-        if(result!=RESULT_OK || kind !in 1..7 || uri==null) return
-        if(kind==4 || kind==7) {
+        if(result!=RESULT_OK || kind !in 1..9 || uri==null) return
+        if(kind==4 || kind in 7..9) {
             val imported=runCatching { checkNotNull(contentResolver.openInputStream(uri)).use(::readBounded) }
                 .getOrNull()
-            if(kind==7) {
-                when(imported?.let(session::copyPose)) {
-                    1 -> { redraw();report("Pose copied") }
-                    0 -> report("Pose already matches")
-                    else -> report("Invalid pose source; current edits preserved")
+            if(kind==4) {
+                if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
+                else report("Invalid project; current edits preserved")
+            } else {
+                val label=when(kind) { 7->"Pose";8->"Body shape";else->"Face shape" }
+                val changed=imported?.let { if(kind==7) session.copyPose(it) else session.copyShape(it,kind-8) }
+                when(changed) {
+                    1 -> { redraw();report("$label copied") }
+                    0 -> report("$label already matches")
+                    else -> report("Invalid copy source; current edits preserved")
                 }
-            } else if(imported!=null && session.open(imported)) { redraw();report("Project opened") }
-            else report("Invalid project; current edits preserved")
+            }
             return
         }
         runCatching {

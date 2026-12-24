@@ -117,6 +117,7 @@ final class StudioSession {
     @discardableResult func toggleComparison() -> Int32 { update(model.reference(1)) }
     @discardableResult func poseTool(_ operation:UInt32)->Int32 { update(model.poseTool(operation)) }
     @discardableResult func copyPose(_ bytes:Data)->Int32 { update(model.copyPose(bytes)) }
+    @discardableResult func copyShape(_ bytes:Data,_ region:UInt32)->Int32 { update(model.copyShape(bytes,region)) }
     @discardableResult func undo() -> Int32 { update(model.undo()) }
     @discardableResult func redo() -> Int32 { update(model.redo()) }
     func save() -> Data { model.export(0)! }
